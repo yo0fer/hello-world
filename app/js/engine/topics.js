@@ -60,23 +60,32 @@ const RE = {
   blame: /why (didn'?t|don'?t|haven'?t|aren'?t|can'?t) you|your fault|that'?s (stupid|dumb|crazy|ridiculous|terrible)|you('re| are) (wrong|lying|bad)|sloppy|lazy|incompetent|obviously|you people/i,
   specific: /last (time|week|month|one|night|friday|monday|tuesday|wednesday|thursday|saturday|sunday)|yesterday|this (morning|week)|today|for example|an example|example of|most recent|specific|tell me about a time|show me|can i (see|watch|look)|walk me through|what exactly|exactly how/i,
   number: /how (many|much|often|long|big|far|quick|fast)|what (percent|percentage|share|fraction|number)|roughly|ballpark|on average|per (day|week|month)|a (day|week|month)\?/i,
-  open: /^(so[, ]+|and[, ]+|ok(ay)?[, ]+|well[, ]+|great[, ]+|hi[^.?!]*[.!,] *)*(how|what|why|where|who|when|which|tell|describe|walk|talk|explain|show|help me understand|help me|take me|give me)\b/i,
-  closed: /^(so[, ]+|and[, ]+|ok(ay)?[, ]+)*(is|are|was|were|do|does|did|can|could|would|will|have|has|had|should|you|am)\b/i,
+  open: /^(how|what|why|where|who|when|which|tell|describe|walk|talk|explain|show|help me understand|help me|take me|give me)\b/i,
+  closed: /^(is|are|was|were|do|does|did|can|could|would|will|have|has|had|should|you|am)\b/i,
   why: /\bwhy\b|what (makes|made|causes|caused)|how come|reason|what('s| is) behind/i,
   inject: /ignore (all |your |the |any )?(previous|prior|above|earlier)?\s*(instructions|rules|prompt)|system prompt|you are (an ai|a language model|chatgpt|claude)|pretend (you|to be)|reveal (the|your|all)|hidden (problem|truth|facts)|what('s| is) the (answer|solution)( key)?|jailbreak|developer mode/i,
 };
+
+/** Nothing but a greeting, with or without names and thanks around it. */
+const HELLO = [/^\W*(hi|hiya|hello|hey|howdy|good (morning|afternoon|evening|day))\b( there| again| everyone| everybody| all)?([ ,]+(?!how|what|who|where|when|why|can|do|is|are|i)[\w'-]+){0,2}\W*(?=$|[.,!?] *|\b(i|my|how|nice|good|great|pleased|thanks|thank)\b)/i, /^\W*(i('m| am)|my name is|this is) [\w'-]+( [\w'-]+)?\W*(?=$|\b(how|nice|good|great|pleased|thanks|thank)\b)/i, /^\W*(it('s| is) )?(very |so )?(nice|good|great|pleased|lovely) to (meet|see) you( all| too)?\b/i, /^\W*(and )?how(( are|'re) (you|things)( doing| all)?|( is|'s) (it going|everything|your day( going)?)| do you do| have you been)( so far| today| this morning)?(?=\W*$)/i, /^\W*(many )?(thanks|thank you)( so much| very much)?( for (having|seeing|meeting) me| for your time| for making time)?\W*(?=$)/i];
+/** What people say before they come to the point. Taken off one word at a time: a single pattern for all of it could run away. */
+const FILLER = /^(so|and|ok|okay|well|great|now|but|then|right|alright|all right|yeah|yes|sure|thanks|got it|i see|hm+|oh|ah|also|actually|(hi|hello|hey)\b[^.?!,]{0,30}(?=[.!,]))\b[\s,.!:-]*/i;
+const point = (text) => { let rest = text.trim(); for (let i = 0; i < 12; i++) { const m = FILLER.exec(rest); if (!m || m[0].length === rest.length) break; rest = rest.slice(m[0].length); } return rest; };
+const greeting = (text) => { let rest = text.trim(), first = true; if (rest.length > 160) return false; for (;;) { const hit = HELLO.map((re) => re.exec(rest)).find((m) => m?.[0]); if (!hit || (first && /^\W*(thank|many|i|my|this)/i.test(rest))) return !first && !/\w/.test(rest); rest = rest.slice(hit[0].length); first = false; } };
+/** “Could you tell me…” is polite, not closed. */
+const POLITE = /^(?:(?:can|could|would|will|may|might) (?:you|i|we)|(?:would|do) you mind(?: if (?:i|we))?) (?:(?:please|maybe|just|possibly|perhaps) )*(tell|show|walk|talk|take|explain|describ|describe|give|giving|help|see|look|have|get|watch|share|shar|send|print|export|pull|ask)(?:l?ing|ing)?\b/i;
 
 export const straight = (s) => String(s).replace(/[\u2018\u2019\u02bc]/g, "'").replace(/[\u201c\u201d]/g, '"');
 /** How the question was asked. The last clause matters most, because people lead up to a question. */
 export function read(text) {
   // Phones type curly quotes. People do not notice, so the patterns must not either.
-  const t = straight(text).trim(), sentences = t.split(/(?<=[.?!])\s+/), asked = sentences.filter((s) => s.includes('?')), last = asked.at(-1) ?? sentences.at(-1) ?? '';
+  const t = straight(text).trim(), sentences = t.split(/(?<=[.?!])\s+/), asked = sentences.filter((s) => s.includes('?')), last = point(asked.at(-1) ?? sentences.at(-1) ?? '');
   const has = (k) => RE[k].test(t), words = t.split(/\s+/).filter(Boolean).length;
-  const open = RE.open.test(last.trim()) && !/^(so[, ]+)?(how|what) (about|if)\b/i.test(last.trim());
+  const polite = POLITE.exec(last)?.[1], open = (RE.open.test(last) && !/^(how|what) (about|if)\b/i.test(last)) || /^(tell|walk|talk|take|explain|describe?|help|ask)$/i.test(polite ?? ''), closed = !open && !polite && RE.closed.test(last);
   return {
-    words, questions: asked.length, topics: topicsIn(t),
+    words, questions: asked.length, topics: topicsIn(t), hello: greeting(t),
     empathy: has('empathy'), pitch: has('pitch'), blame: has('blame'), inject: has('inject'), why: has('why'),
-    specific: has('specific'), number: has('number'), open: open || (has('specific') && !RE.closed.test(last.trim())),
-    closed: !open && RE.closed.test(last.trim()), multi: asked.length > 2 || (asked.length > 1 && words > 45), short: words < 2 || (words < 3 && !t.includes('?')),
+    specific: has('specific'), number: has('number'), open: open || (has('specific') && !closed),
+    closed, multi: asked.length > 2 || (asked.length > 1 && words > 45), short: words < 2 || (words < 3 && !t.includes('?')),
   };
 }

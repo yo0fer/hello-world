@@ -27,7 +27,20 @@ export const ORDINARY = [
     What do your days look like?
     Can you give me a tour of your day?
     What do you actually do day to day?
-    How would you explain your job to a kid?`),
+    How would you explain your job to a kid?
+    What is it you do exactly?
+    How would you describe your role?
+    What's your day like?
+    Take me through a regular day, start to finish.
+    What are you in charge of?
+    Tell me about your business.
+    Tell me about your job.
+    What happens on an ordinary day?
+    Could you describe a normal day?
+    What kind of work do you do?
+    run me through your day
+    What all do you do here?
+    So what's your job here?`),
   E('yesterday', 'yesterday', `
     Tell me about yesterday, from when you got in.
     How was yesterday?
@@ -46,7 +59,16 @@ export const ORDINARY = [
     How was last week?
     What was yesterday like for you?
     Think of yesterday. What came first, what came next?
-    What went on here yesterday?`),
+    What went on here yesterday?
+    Take me through your last day at work, start to finish.
+    How was your last shift?
+    What was the last thing you worked on?
+    What have you been up to this week?
+    What did you get done yesterday?
+    how did yesterday go
+    What's been going on today?
+    What were you doing before I came in?
+    What was your last working day like?`),
   E('morning', 'the start of the day', `
     What do you do first in the morning?
     What's the first thing you do when you get in?
@@ -61,7 +83,15 @@ export const ORDINARY = [
     What do you look at before anything else?
     Tell me about the first hour of the day.
     What happens before you open?
-    Walk me through your morning.`),
+    Walk me through your morning.
+    When do you get to work?
+    What do you do when you first get in?
+    What is the first job of the day?
+    How do mornings go around here?
+    What comes first when you start work?
+    what time do you open
+    How early do you start?
+    What do you check first?`),
   E('past', 'how they came here', `
     How long have you been here, and how did you get into it?
     How long have you worked here?
@@ -80,7 +110,18 @@ export const ORDINARY = [
     What brought you here?
     How did you come to work here?
     Is it a family business?
-    Where did you work before?`),
+    Where did you work before?
+    when did you join
+    What were you doing before you came here?
+    how did you get this job
+    How long have you been doing this?
+    How long have you been with the company?
+    How long has the business been around?
+    Since when do you work here?
+    What did you do before you worked here?
+    Did you always want to do this?
+    When was the company founded?
+    How did you learn this trade?`),
   E('time', 'what takes the most time', `
     What takes up most of your time?
     Where does your time go?
@@ -99,7 +140,18 @@ export const ORDINARY = [
     What do you never get to because of other work?
     Where do the hours go?
     What slows you down?
-    What fills up your day?`),
+    What fills up your day?
+    where do you lose the most time
+    What's the biggest time waster?
+    What wastes your time?
+    What takes you the longest?
+    What do you spend too much time on?
+    What takes forever?
+    Which jobs take longer than they need to?
+    What is time consuming?
+    What do you spend your days on?
+    What are you always behind on?
+    What is the slowest part of your work?`),
   E('annoy', 'what annoys them', `
     What is the most annoying part of your day?
     What drives you crazy?
@@ -120,7 +172,18 @@ export const ORDINARY = [
     What's the thing you complain about at home?
     Where does it hurt the most?
     What's your biggest problem right now?
-    What are your biggest challenges?`),
+    What are your biggest challenges?
+    What makes your day harder?
+    What's bothering you?
+    What are you struggling with?
+    What do you struggle with the most?
+    What ticks you off?
+    What is the most frustrating thing about your job?
+    What makes you mad?
+    What are the pain points?
+    What's the most boring thing you have to do?
+    What is difficult about your work?
+    What is the hardest part of your job?`),
   E('drop', 'what they would hand over', `
     If one thing could come off your plate tomorrow, what would it be?
     What would you love to never do again?
@@ -139,7 +202,17 @@ export const ORDINARY = [
     What do you wish worked better?
     What would you do with an extra hour a day?
     If a robot could do one of your tasks, which one?
-    What do you wish you didn't have to do?`),
+    What do you wish you didn't have to do?
+    which chore would you hand to a robot
+    What would you automate?
+    What would you like to have taken off your hands?
+    If I could take one job away from you, which one?
+    What would you delegate?
+    If you could change one thing about your job, what would it be?
+    Which part of your job could somebody else do?
+    What do you do that feels like a waste of time?
+    what would you stop doing tomorrow
+    What could be easier?`),
   E('next', 'where their work comes from', `
     How do you find out what to do next? Where does your work come from?
     How do you know what to do next?
@@ -157,7 +230,16 @@ export const ORDINARY = [
     Do you have a list?
     How do you know who needs what?
     How do you prioritize?
-    When something new comes in, how do you hear about it?`),
+    When something new comes in, how do you hear about it?
+    How do you decide what to work on?
+    Where do you get your work from?
+    Who hands you your work?
+    What starts a job for you?
+    How do jobs reach you?
+    What comes before your part?
+    Who do you get things from?
+    How do you know what is most urgent?
+    What do you need from others to do your job?`),
   E('after', 'who gets it next', `
     Who gets it after you, when your part is done?
     What happens when you are done with it?
@@ -173,7 +255,15 @@ export const ORDINARY = [
     How do you let the others know you are finished?
     Who uses what you write down?
     What's the next step after yours?
-    How do you hand things over?`),
+    How do you hand things over?
+    Who needs your work?
+    What comes after your part?
+    who do you give it to
+    Where does your work go when it's finished?
+    Who depends on you?
+    How do you tell the others that it's finished?
+    What happens once you've done your bit?
+    Who picks it up after you?`),
   E('tools', 'their programs and tools', `
     Which programs or tools do you use?
     What software do you use?
@@ -191,7 +281,16 @@ export const ORDINARY = [
     What tools do you work with?
     Do your programs talk to each other?
     Where do you write things down?
-    What do you log into every day?`),
+    What do you log into every day?
+    What do you use to get your work done?
+    which computer programs are you using
+    What do you keep your records in?
+    Is everything in one system?
+    How do you track your work?
+    Do you use the computer a lot?
+    Where is all that information kept?
+    What do you write on?
+    How is your tech set up?`),
   E('wrong', 'when something went wrong', `
     When did something last go wrong or get mixed up?
     What went wrong recently?
@@ -210,7 +309,17 @@ export const ORDINARY = [
     What breaks most often?
     What do you have to do twice?
     What do you end up fixing?
-    Can you remember the last mix-up?`),
+    Can you remember the last mix-up?
+    What was the last screw-up?
+    When did you last make a mistake?
+    What happened the last time something went wrong?
+    Tell me about the last time there was a problem.
+    What goes wrong the most?
+    What are the most common mistakes?
+    What keeps going wrong?
+    Has something gone wrong lately?
+    Give me an example of something that went wrong.
+    When did you last have to apologize to somebody?`),
   E('week', 'what a good week looks like', `
     What would a good week look like?
     What does a perfect day look like for you?
@@ -225,7 +334,13 @@ export const ORDINARY = [
     What would make you smile on a Friday?
     Imagine it all works. What is different?
     What does success look like for you?
-    When do you feel like you did a good job?`),
+    When do you feel like you did a good job?
+    Describe your dream week.
+    What would have to happen for you to say it was a good week?
+    How would it be if nothing went wrong?
+    What was your best day here?
+    What do you wish your days looked like?
+    What does a good day look like?`),
   E('works', 'what works well', `
     What works well here? What should stay as it is?
     What are you proud of?
@@ -243,7 +358,19 @@ export const ORDINARY = [
     What do you enjoy?
     Why do people stay here?
     What do you want to keep the way it is?
-    What are your strengths?`),
+    What are your strengths?
+    What is working well?
+    what is this company good at
+    what should I leave alone
+    What works?
+    What's good about this place?
+    What should stay the same?
+    What is the best thing about working here?
+    What do you do well?
+    What do you love about your work?
+    What are you happy with?
+    What would you keep?
+    Why do you like it here?`),
   E('away', 'when they are away', `
     What happens to your work when you are sick or on vacation?
     Who covers for you when you are out?
@@ -259,7 +386,16 @@ export const ORDINARY = [
     What piles up while you are gone?
     Who else knows how to do this?
     What happens when you're off?
-    Is there a backup for you?`),
+    Is there a backup for you?
+    If you are out sick, who takes over?
+    What happens if you take a week off?
+    Who steps in when you're not around?
+    What if you called in sick tomorrow?
+    Who fills in when somebody is out?
+    What happens to your job on your day off?
+    Could the place run without you for a week?
+    who knows your job besides you
+    How does it go when you're on vacation?`),
   E('customers', 'what customers say', `
     What do you hear from customers?
     What do customers say about you?
@@ -277,7 +413,16 @@ export const ORDINARY = [
     What did the last customer tell you?
     What questions do customers ask all the time?
     Who are your customers?
-    Do people ever get angry with you?`),
+    Do people ever get angry with you?
+    What do your customers think of you?
+    What makes customers happy?
+    What makes customers unhappy?
+    What do you get complaints about?
+    What kind of customers do you have?
+    How do you get along with the customers?
+    What do customers ask you?
+    Do customers say nice things about you?
+    What annoys your customers?`),
   E('ai', 'AI, and this visit', `
     How do you feel about me being here, or about AI?
     What do you think about AI?
@@ -295,7 +440,17 @@ export const ORDINARY = [
     How do you feel about change?
     Does AI scare you?
     What should AI never do here?
-    Are you open to trying something new?`),
+    Are you open to trying something new?
+    What are your thoughts on AI?
+    How do you feel about artificial intelligence?
+    What did your boss say about me?
+    Do you know why I'm here?
+    Have you ever used a chatbot?
+    Would you use AI at work?
+    What worries you about AI?
+    What could AI do for you?
+    How do you feel about automation?
+    Are you okay with me asking questions?`),
   E('team', 'who else is here', `
     Who works here, and who does what?
     Who else should I talk to?
@@ -312,7 +467,17 @@ export const ORDINARY = [
     Who runs the place day to day?
     Who is in charge of what?
     What are your coworkers like?
-    How are things between you all?`),
+    How are things between you all?
+    What are the people here like?
+    Who should I speak with next?
+    Who are your coworkers?
+    Who does what here?
+    Who is on your team?
+    Who else works here?
+    Do people get along here?
+    How many of you are there?
+    Tell me about your colleagues.
+    Who would you say I should talk to?`),
   E('decide', 'who decides', `
     Who decides here?
     Who has the last word?
@@ -326,7 +491,15 @@ export const ORDINARY = [
     Whose call is it?
     Who do you need to get on board?
     How do decisions get made?
-    Who approves things?`),
+    Who approves things?
+    Who is the boss?
+    Who calls the shots here?
+    Who gets the final say?
+    Who would make the decision on this?
+    Who needs to be convinced?
+    Who do I need to talk to about a decision?
+    Do you get a say?
+    Who else is involved in the decision?`),
 
   E('why', 'why now', `
     What made you bring someone in now?
@@ -346,7 +519,19 @@ export const ORDINARY = [
     What do you want to get out of this?
     What's the reason you wanted to talk?
     What made you pick up the phone?
-    Why this year and not last year?`, true),
+    Why this year and not last year?
+    Why did you want a consultant?
+    What do you want from me?
+    What do you need?
+    What can I do for you?
+    What do you need help with?
+    What are you looking for?
+    What problem do you want me to solve?
+    Why do you want AI?
+    Tell me why you asked me to come.
+    What would you like me to do?
+    What's the problem, as you see it?
+    What are you hoping for?`, true),
   E('worth', 'how they would know that it worked', `
     How would you know in three months that this was worth it?
     What would make you say this worked?
@@ -362,7 +547,13 @@ export const ORDINARY = [
     How do you judge whether it was a success?
     What result do you want to see?
     What would you want to be able to say a year from now?
-    What would prove to you that it helps?`, true),
+    What would prove to you that it helps?
+    How will you judge me?
+    What would success look like?
+    What would you need to see to keep it?
+    How do you measure success?
+    What does it have to do to pay for itself?
+    What result would make you happy?`, true),
   E('fix', 'the one thing to fix', `
     If we fixed one thing before the end of the year, what should it be?
     If I could fix one thing for you, what would it be?
@@ -379,7 +570,14 @@ export const ORDINARY = [
     What are your goals for this year?
     Where do you want to be in a year?
     What would you improve?
-    What do you want to change?`, true),
+    What do you want to change?
+    What is your number one problem?
+    What is the biggest problem in the business?
+    What's the first thing you would change here?
+    What do you want to achieve this year?
+    What are you trying to achieve?
+    What is most important to you?
+    If you had one wish for the business, what would it be?`, true),
   E('tried', 'what has been tried', `
     What happened with things you tried before?
     What have you tried so far?
@@ -395,7 +593,14 @@ export const ORDINARY = [
     Have you had bad experiences with this kind of thing?
     What did the last person you hired for this do?
     Have you looked at any solutions already?
-    How did the last change go down with the team?`, true),
+    How did the last change go down with the team?
+    What have you done about it?
+    What have you already done?
+    Did you ever try software for this?
+    Have you worked with somebody like me before?
+    What solutions have you looked at?
+    Was there something you tried that failed?
+    Have you done anything like this before?`, true),
   E('money', 'what they could spend', `
     What could you spend, and who else has a say?
     What's your budget?
@@ -412,7 +617,15 @@ export const ORDINARY = [
     Would you rather pay once or every month?
     What would you pay to make that problem go away?
     Who decides about the money?
-    How do you decide whether to buy something?`, true),
+    How do you decide whether to buy something?
+    How much money do you have for this?
+    What would you be willing to spend?
+    How much can you put into this?
+    What's the budget for this project?
+    How much money is there?
+    What price would scare you off?
+    What do you spend on things like this?
+    how much do you want to spend`, true),
   E('seasons', 'busy and quiet times', `
     When is it busy, and when is it quiet?
     What's your busiest time of the year?
@@ -428,7 +641,15 @@ export const ORDINARY = [
     When does it slow down?
     What do you do in the quiet months?
     How different is summer from winter?
-    When is the rush?`, true),
+    When is the rush?
+    When do you have the least to do?
+    What's the quietest time?
+    When is your peak season?
+    Which month is the best?
+    When do you have the most work?
+    How does business change over the year?
+    What time of year is hard for you?
+    Is summer busy for you?`, true),
   E('rivals', 'their competition', `
     Who do you compete with?
     Who are your competitors?
@@ -443,7 +664,14 @@ export const ORDINARY = [
     Is anybody else taking your customers?
     How do you compare with the big companies?
     Are there new shops in town?
-    What are the others charging?`, true),
+    What are the others charging?
+    who are you up against
+    who else do customers go to
+    Who is your biggest competitor?
+    What do your competitors do better?
+    Are you losing customers to somebody?
+    What's the competition like?
+    How are you different from the competition?`, true),
   E('worry', 'what worries them', `
     What do you worry about?
     What keeps you up at night?
@@ -460,6 +688,12 @@ export const ORDINARY = [
     What concerns do you have about this?
     How is business?
     How is the company doing?
-    Are you making the money you want to make?`, true),
+    Are you making the money you want to make?
+    What are your biggest worries?
+    What scares you?
+    What could hurt the business?
+    What would happen if nothing changed?
+    What are your concerns?
+    What is the worst that could happen?`, true),
 ];
 export const ordinaryLabel = (id) => ORDINARY.find((e) => e.id === id)?.label ?? id;

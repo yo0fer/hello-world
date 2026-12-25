@@ -24,7 +24,7 @@ let pictures = 0;
 const ODD = /undefined|\bNaN\b|\[object|%%/;
 /** A window of its own. desk false: as the hosted page shows the academy, without the lab's own functions. python false: as a page that comes without Python. docs: progress to begin with. */
 export async function open(docs = {}, { size = [1280, 900], scheme = 'light', desk = false, python = true } = {}) {
-  const context = await browser.newContext({ viewport: { width: size[0], height: size[1] }, colorScheme: scheme, acceptDownloads: true, storageState: { cookies: [], origins: [{ origin: lab.url, localStorage: Object.entries(docs).map(([k, v]) => ({ name: 'academy:' + k, value: JSON.stringify(v) })) }] } }), page = await context.newPage(), wrong = []; page.setDefaultTimeout(15000);
+  const context = await browser.newContext({ viewport: { width: size[0], height: size[1] }, hasTouch: size[0] < 800, colorScheme: scheme, acceptDownloads: true, storageState: { cookies: [], origins: [{ origin: lab.url, localStorage: Object.entries(docs).map(([k, v]) => ({ name: 'academy:' + k, value: JSON.stringify(v) })) }] } }), page = await context.newPage(), wrong = []; page.setDefaultTimeout(15000);
   if (!desk) await page.route('**/api/**', (r) => r.fulfill({ status: 404, body: '' }));
   if (!python) await context.route('**/vendor/**', (r) => r.fulfill({ status: 404, body: '' }));
   page.on('console', (m) => ['error', 'warning'].includes(m.type()) && !/404|favicon/.test(m.text()) && wrong.push(m.text().slice(0, 300))); page.on('pageerror', (e) => wrong.push(e.message));

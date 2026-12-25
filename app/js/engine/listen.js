@@ -1,9 +1,12 @@
 // Which of the things a person knows answers this question?
 //
 // Every fact comes with a few example questions. What the learner types is compared with all of them, word by word, after
-// both have been boiled down: small words dropped, "went" and "going" made the same, "client" and "customer" close. Rare
-// words count more than common ones. It is instant, free, and the same every time. No AI is involved.
-import { straight } from './topics.js';
+// both have been boiled down: small words count little, "went" and "going" are the same, "client" and "customer" are close.
+// Rare words count more than common ones. Patterns, subjects and the words of the answer itself have a say as well. How much
+// each of these counts was fitted to a few hundred questions from somebody who had not seen the examples, see
+// tools/listening.mjs. It is instant, free, and the same every time. No AI is involved.
+import { read, straight } from './topics.js';
+import { ORDINARY } from './ordinary.js';
 
 /** Whole phrases first, because their words mean something else one by one. */
 const PHRASES = [
@@ -131,28 +134,56 @@ export function terms(text, names = []) {
 }
 
 const sentences = (text) => { const all = straight(text).split(/(?<=[.?!;])\s+|\n+/).map((s) => s.trim()).filter(Boolean); return all.length > 1 ? [text, ...all] : [text]; };
+const plain = (s) => straight(s).toLowerCase().replace(/'/g, '').replace(/[^a-z0-9]+/g, ' ').trim();
 /** One letter wrong, missing, too many, or two swapped. */
 function near(a, b) {
   if (Math.abs(a.length - b.length) > 1) return false; let i = 0; while (i < a.length && a[i] === b[i]) i++; if (i === a.length && i === b.length) return true;
   return a.slice(i + 1) === b.slice(i + 1) || a.slice(i) === b.slice(i + 1) || a.slice(i + 1) === b.slice(i) || (a[i] === b[i + 1] && a[i + 1] === b[i] && a.slice(i + 2) === b.slice(i + 2));
 }
+/** The terms, and on top of them every word as it stands and every pair of neighbors, which say something about the order. */
+const spread = (text, names) => { const m = terms(text, names), w = plain(text).split(' ').filter(Boolean); w.forEach((x, i) => { if (!m.has(x)) m.set('=' + x, 0.2); if (i) m.set(w[i - 1] + ' ' + x, 0.4); }); return m; };
 
-/** Prepares the example questions of every fact of a client. */
+const EVERYDAY = new Map(ORDINARY.map((e) => [e.id, e.like])), patterns = new Map();
+const pattern = (source) => { if (!patterns.has(source)) patterns.set(source, new RegExp(source, 'i')); return patterns.get(source); };
+
+/** What speaks for a fact, in this order, and how much it counts. */
+export const SIGNALS = ['the closest example', 'the second closest', 'the five closest', 'words of the answer', 'patterns', 'any pattern', 'subjects', 'share of the subjects', 'small talk', 'a pattern was needed', 'word for word'];
+export const WEIGHTS = [4.2, 3.4, 3.2, 2, 1.7, 1.3, 1, 0.8, -0.9, -0.6, 6];
+
+const listeners = new WeakMap();
+/** The ears of a client's people. Prepared once, because there are thousands of examples. */
 export function listener(client) {
-  const first = (p) => p.name.toLowerCase().split(' ')[0], names = client.people.map(first), df = new Map(), index = new Map(); let n = 0;
-  for (const p of client.people) index.set(p.id, p.facts.map((f) => {
-    const like = (f.like ?? []).map((q) => terms(q, names.filter((x) => x !== first(p)))), seen = new Set(like.flatMap((m) => [...m.keys()])); n++; for (const k of seen) df.set(k, (df.get(k) ?? 0) + 1); return { id: f.id, like };
+  if (listeners.has(client)) return listeners.get(client);
+  const first = (p) => p.name.toLowerCase().split(' ')[0], names = client.people.map(first), others = new Map(client.people.map((p) => [p.id, names.filter((x) => x !== first(p))]));
+  const df = new Map(), said = new Map(), index = new Map(); let n = 0;
+  const count = (where, keys) => { for (const k of keys) where.set(k, (where.get(k) ?? 0) + 1); };
+  for (const p of client.people) index.set(p.id, p.facts.map((fact) => {
+    const own = others.get(p.id), like = [...(fact.like ?? []).map((q, i) => [q, `${fact.id}/${i}`]), ...(fact.every ?? []).flatMap((e) => (EVERYDAY.get(e) ?? []).map((q) => [q, e]))].map(([q, key]) => ({ key, plain: plain(q), m: spread(q, own) })), answer = terms(`${fact.say ?? ''} ${fact.note ?? ''}`);
+    n++; count(df, new Set(like.flatMap((x) => [...x.m.keys()]))); count(said, answer.keys()); return { fact, like, answer };
   }));
-  const weight = (k) => Math.log(1 + n / (0.5 + (df.get(k) ?? 0.5))), words = [...df.keys()].filter((k) => k.length > 4 && /^[a-z]/.test(k));
-  const measured = (m) => { let sum = 0; const v = new Map(); for (const [k, w] of m) { const x = w * weight(k); v.set(k, x); sum += x * x; } return { v, size: Math.sqrt(sum) }; };
-  for (const facts of index.values()) for (const f of facts) f.like = f.like.map(measured);
-  /** The question's terms, with typing errors put right where only one word can be meant. */
-  const heard = (q, own) => { const m = terms(q, names.filter((x) => x !== own)); for (const [k, w] of [...m]) if (/^[a-z]{5,}$/.test(k) && !df.has(k)) { const fit = words.filter((x) => near(k, x)); if (fit.length === 1) { m.delete(k); m.set(fit[0], w); const g = GROUP.get(fit[0]); if (g) m.set(g, w * 0.8); } } return measured(m); };
-  const alike = (a, b) => { if (!a.size || !b.size) return 0; let dot = 0; for (const [k, x] of a.v) { const y = b.v.get(k); if (y) dot += x * y; } return dot / (a.size * b.size); };
-  /** How well each fact of a person answers the question: 0 is not at all, 1 is word for word one of the examples. */
-  return (personId, text, { without = null } = {}) => {
-    const p = client.people.find((x) => x.id === personId), asked = sentences(text).map((s) => heard(s, first(p))), out = new Map();
-    for (const f of index.get(personId)) { let best = 0; for (const [i, q] of asked.entries()) { const s = f.like.map((e, j) => (without === `${f.id}/${j}` ? 0 : alike(q, e))).sort((a, b) => b - a), v = ((s[0] ?? 0) * 0.85 + (s[1] ?? 0) * 0.15) * (asked.length > 1 && !i ? 1 : 1); if (v > best) best = v; } out.set(f.id, best); }
-    return out;
+  const rare = (where, k) => Math.log(1 + n / (0.5 + (where.get(k) ?? 0))), words = [...df.keys()].filter((k) => /^[a-z]{5,}$/.test(k));
+  const measured = (m) => { let sum = 0; const v = new Map(); for (const [k, w] of m) { const x = w * rare(df, k); v.set(k, x); sum += x * x; } return { v, size: Math.sqrt(sum) }; };
+  // For each person: which examples a word occurs in. A question then only looks at the words that it has.
+  const places = new Map(); for (const [id, facts] of index) { const at = new Map(); let i = 0; for (const f of facts) { f.from = i; for (const x of f.like) { const { v, size } = measured(x.m); delete x.m; for (const [k, y] of v) { if (!at.has(k)) at.set(k, []); at.get(k).push(i, y / size); } i++; } } places.set(id, { at, n: i }); }
+  /** Typing errors are put right where only one word can be meant. */
+  const heard = (q, own) => { const m = spread(q, own); for (const [k, w] of [...m]) if (/^[a-z]{5,}$/.test(k) && !df.has(k)) { const fit = words.filter((x) => near(k, x)); if (fit.length === 1) { m.delete(k); m.set(fit[0], w); const g = GROUP.get(fit[0]); if (g) m.set(g, w * 0.8); } } return { ...measured(m), plain: plain(q) }; };
+  /** How close a question is to each example of a person, from 0 to 1. */
+  const alike = (q, { at, n }) => { const s = new Float64Array(n); if (q.size) for (const [k, x] of q.v) { const list = at.get(k); if (list) for (let i = 0; i < list.length; i += 2) s[list[i]] += x * list[i + 1] / q.size; } return s; };
+  /** What speaks for each fact of a person. without: leave one example out, to find out how much depends on it. */
+  const signals = (personId, text, without) => {
+    const own = others.get(personId), asked = sentences(text).map((s) => { const q = heard(s, own); return { ...q, near: alike(q, places.get(personId)) }; }), { topics } = read(text), line = straight(text), content = [...terms(text, own)], all = content.reduce((s, [k, w]) => s + w * rare(said, k), 0);
+    return index.get(personId).map(({ fact, like, answer, from }) => {
+      let best = [0, 0, 0], same = 0;
+      for (const q of asked) {
+        const five = [0, 0, 0, 0, 0]; like.forEach((x, i) => { if (without && (x.key === without || x.plain === q.plain)) return; if (x.plain === q.plain) same = 1; const s = x.plain === q.plain ? 1 : q.near[from + i]; if (s > five[4]) { let k = 4; while (k && five[k - 1] < s) { five[k] = five[k - 1]; k--; } five[k] = s; } });
+        if (five[0] > best[0]) best = [five[0], five[1], five.reduce((a, b) => a + b, 0) / 5];
+      }
+      const hits = (fact.ask ?? []).filter((a) => pattern(a).test(line)).length, shared = (fact.topics ?? []).filter((t) => topics.includes(t)).length, over = content.reduce((s, [k, w]) => s + (answer.has(k) ? w * rare(said, k) : 0), 0);
+      return { fact, x: [...best, all ? over / all : 0, Math.min(3, hits), hits ? 1 : 0, Math.min(3, shared), topics.length ? shared / topics.length : 0, fact.optional && !fact.ask ? 1 : 0, fact.strict && !hits ? 1 : 0, same] };
+    });
   };
+  const known = new Map();
+  /** The facts of a person that could answer this, best first: [{ fact, score }]. Below about 4 it is a guess. */
+  const rank = (personId, text) => { const key = personId + '\n' + text; if (!known.has(key)) { if (known.size > 2000) known.clear(); known.set(key, signals(personId, text).map(({ fact, x }) => ({ fact, score: x.reduce((s, v, i) => s + v * WEIGHTS[i], 0) })).sort((a, b) => b.score - a.score)); } return known.get(key); };
+  const ears = { signals, rank }; listeners.set(client, ears); return ears;
 }

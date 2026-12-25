@@ -8,6 +8,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 import { dirname, join, relative, resolve, sep } from 'node:path';
 import { gunzipSync, gzipSync } from 'node:zlib';
 import { seal, solutionFile, unseal } from '../app/js/engine/sealed.js';
+import { withQuestions } from './questions.mjs';
 
 const root = fileURLToPath(new URL('..', import.meta.url)), plain = join(root, 'authoring'), out = join(root, 'app/content/clients');
 const packed = join(root, 'tools/sources.sealed.txt');
@@ -41,8 +42,8 @@ if (command === 'keep') {
   const revive = (v) => (v && typeof v === 'object' ? ('$re' in v ? new RegExp(v.$re, v.flags) : Array.isArray(v) ? v.map(revive) : Object.fromEntries(Object.entries(v).map(([k, x]) => [k, revive(x)]))) : v);
   const street = [], outside = (c) => ({ id: c.id, name: c.name, short: c.short, industry: c.industry, place: c.place, tier: c.tier, look: c.look, people: c.people.length });
   for (const f of readdirSync(plain).filter((x) => /^[a-z-]+\.(mjs|json)$/.test(x) && x !== 'check.mjs')) {
-    const client = f.endsWith('.json') ? revive(JSON.parse(readFileSync(join(plain, f), 'utf8'))) : (await import(pathToFileURL(join(plain, f)))).default;
-    if (!client?.id) continue;
+    const bare = f.endsWith('.json') ? revive(JSON.parse(readFileSync(join(plain, f), 'utf8'))) : (await import(pathToFileURL(join(plain, f)))).default;
+    if (!bare?.id) continue; const client = await withQuestions(bare, join(plain, 'like'));
     writeFileSync(join(out, client.id + '.sealed.txt'), seal(client));
     street.push(outside(client));
     console.log(`Sealed ${client.id}`);

@@ -11,7 +11,7 @@ import { coach } from './views/people.js';
 import { questions, sheet } from './views/records.js';
 import { portrait } from './street.js';
 import { bars } from './charts.js';
-import { tick, cross, say } from './parts.js';
+import { tick, cross, say, meant } from './parts.js';
 import { addPython } from './python.js';
 import { feedback, answerAs } from '../ai/prompts.js';
 import { judge, practiceAnswer, report, BY } from '../engine/trial.js';
@@ -99,17 +99,17 @@ const add_ = (el, ...kids) => { for (const k of kids.flat(9)) if (k) el.append(k
 /** A short, real conversation with somebody from the teaching shop. */
 function talk(x, s, env) {
   const client = x.client, person = client.people.find((p) => p.id === x.person), eng = (s.eng ??= newEngagement(client, { id: 'practice' })), st = eng.people[person.id], first = person.name.split(' ')[0], left = x.limit - st.asked, got = x.goals.filter((g) => eng.facts[g.fact]);
-  const face = () => portrait(person.look, { mood: st.trust, ground: client.look.accent }), theirs = (t) => h('div', { class: 'turn' }, face(), h('div', null, h('div', { class: 'bubble' }, t.text), t.coach ? h('small', null, t.coach) : null));
+  const face = () => portrait(person.look, { mood: st.trust, ground: client.look.accent }), theirs = (t) => h('div', { class: 'turn' }, face(), h('div', null, h('div', { class: 'bubble' }, t.text), t.coach ? h('small', null, t.coach) : null, t === st.log.at(-1) ? meant(t, (o) => send(o)) : null));
   const log = h('div', { class: 'chat', role: 'log', tabindex: '0', 'aria-label': `Conversation with ${person.name}` }, theirs({ text: person.greeting }), st.log.map((t) => (t.me ? h('div', { class: 'turn me' }, h('div', null, h('div', { class: 'bubble' }, t.text))) : theirs(t))));
   requestAnimationFrame(() => { log.scrollTop = log.scrollHeight; });
   const input = h('textarea', { id: x.id + '-say', rows: 2, 'aria-label': `Ask ${first} something`, placeholder: `Ask ${first} something`, onkeydown: (e) => { if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); send(); } } });
-  async function send() {
-    const text = input.value.trim(); if (!text) return;
-    const turn = askPerson(client, eng, person.id, text, {}); st.log.at(-1).coach = coach(turn);
+  async function send(picked) {
+    const text = picked ? `I mean ${picked.label}.` : input.value.trim(); if (!text) return;
+    const turn = askPerson(client, eng, person.id, text, picked ? { about: picked.id, picked: true } : {}); if (!turn.over) Object.assign(st.log.at(-1), { coach: coach(turn), others: turn.others, doubt: turn.doubt });
     const all = x.goals.every((g) => eng.facts[g.fact]); if (all && !s.done) env.done(s, worth(st.asked <= x.goals.length + 2 ? 1 : st.asked <= x.limit ? 2 : 3)); else env.save(s);
     env.app.say(`${first}: ${turn.text}`); await env.refresh(); document.getElementById(x.id + '-say')?.focus({ preventScroll: true });
   }
-  return box(x, x.title, h('h3', null, x.title), md(x.ask), h('div', { class: 'two wide-left' }, h('div', { class: 'stack' }, log, left > 0 || s.done ? h('div', { class: 'stack tight' }, input, h('div', { class: 'row apart' }, h('button', { type: 'button', id: x.id + '-ask', onclick: send }, 'Ask'), h('small', null, s.done ? 'Keep talking if you like.' : `${left} questions left`))) : say('warn', h('p', null, `${first} has a queue. Read the coaching lines above, then start again and do better.`))),
+  return box(x, x.title, h('h3', null, x.title), md(x.ask), h('div', { class: 'two wide-left' }, h('div', { class: 'stack' }, log, left > 0 || s.done ? h('div', { class: 'stack tight' }, input, h('div', { class: 'row apart' }, h('button', { type: 'button', id: x.id + '-ask', onclick: () => send() }, 'Ask'), h('small', null, s.done ? 'Keep talking if you like.' : `${left} questions left`))) : say('warn', h('p', null, `${first} has a queue. Read the coaching lines above, then start again and do better.`))),
     h('div', { class: 'stack tight' }, h('strong', null, 'Find out'), x.goals.map((g) => h('div', { class: 'row high', style: { 'flex-wrap': 'nowrap' } }, tick(!!eng.facts[g.fact]), h('span', null, g.ask, eng.facts[g.fact] ? [h('br'), h('small', null, g.found)] : null))), got.length || st.asked ? h('div', null, h('button', { type: 'button', class: 'plain small', onclick: () => { delete s.eng; env.save(s); env.refresh(); } }, 'Start the conversation again')) : null)),
     s.done && x.after ? h('div', { class: 'stack tight' }, md(x.after)) : null);
 }

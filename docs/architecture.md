@@ -72,7 +72,7 @@ There are three kinds of run: practice cases that the learner may look at, hidde
 
 | Step | Files | What decides |
 |---|---|---|
-| Talk to people | `interview.js`, `topics.js` | Every fact has a gate: trust, something learned before, evidence shown, the way of asking. The rules decide what is said. An AI only decides how. |
+| Talk to people | `listen.js`, `topics.js`, `interview.js` | Which fact a question is about, and how it is asked. Every fact has a gate: trust, something learned before, evidence shown, the way of asking. The rules decide what is said. An AI only decides how. |
 | Read the records | `tables.js`, `explore.js` | Nothing is pointed out. The learner asks the tables. An answer is a sentence that can be read aloud, with the time it covers. The learner may put it in other words, and the source stays with it. |
 | Say what is wrong | `findings.js` | Cause, evidence from people *and* records, monthly cost. When the cost is off, the mentor names the half of the sum to look at again, never the right number. |
 | Propose and negotiate | `proposal.js` | The owner's worries, budget and patience. After a handful of rounds it is a no. |
@@ -82,6 +82,12 @@ There are three kinds of run: practice cases that the learner may look at, hidde
 | Look back | `debrief`, `reading.js`, `competency.js`, `portfolio.js` | How the true gain adds up, evidence for twelve skills, and the documents for the portfolio. A score is a hundred points less a list of what was missing, so it can always say why. Only the learner sees the reasons. |
 
 `mentor.js` looks at what the learner has done so far and names the next useful step. It never knows more than the learner does. `finals.js` judges the client without hints.
+
+**How a question finds its answer.** Every fact has examples: questions that it answers. `listen.js` compares what the learner typed with the examples of the person they are talking to, and adds up what speaks for each fact: how close the closest examples are, words of the answer, patterns, subjects. Nobody chose the weights by feeling. They were fitted to questions written by somebody who had not seen the examples, and tested on clients that were left out. When nothing stands out, people say that they do not follow, and offer up to three subjects by name. A greeting, a repeated question and a wrong guess cost a minute, a real answer three to seven.
+
+- `ordinary.js` holds the 26 subjects that everybody gets asked about, such as their day, their tools or what annoys them, with hundreds of ways to ask. Everybody at every client has an answer to them, and often it is only small talk. A fact that answers one of them says so with `every`.
+- `node tools/listening.mjs` measures how often a question is understood, and `learn` fits the weights again. It needs `authoring/`.
+- With an AI connected, a question that leaves a doubt goes to its small model, together with the examples of a few subjects. It never sees what the person knows.
 
 **Clients that nobody has seen** come from `generator.js`: a trade, a difficulty and a number make a complete client, with people, history, systems and obstacles. Each one has to pass `validate.js` before the learner gets it, exactly like the written ones: every problem can be discovered by asking ordinary questions, can be proven from two sources, and can be fixed within the budget.
 
@@ -100,6 +106,8 @@ A lesson is a list of blocks: text, and exercises such as `quiz`, `number`, `ord
 ## Sealed files
 
 Clients and solutions are stored as base64, and solutions have names that say nothing. This is a curtain, not a lock: it keeps honest people from reading an answer by accident. The authors' readable files live in `authoring/`, which Git ignores. `tools/sources.sealed.txt` is the packed copy.
+
+The questions for the interviews have files of their own in `authoring/like/`, and `seal.mjs` puts them together with the client: `<client>.mjs` with five examples or more for each fact, `<client>.more.mjs` with small talk, and `<client>.every.mjs`, which says who answers which everyday subject with what. `node authoring/like/check.mjs <client>` says what is missing.
 
 ```
 node tools/seal.mjs restore     unpack them into authoring/ (spoils every client)

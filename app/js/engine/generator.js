@@ -14,6 +14,7 @@ import { service } from './makers/service.js';
 import { visits } from './makers/visits.js';
 import { kitchen } from './makers/kitchen.js';
 import { shop } from './makers/shop.js';
+import { completed } from './makers/talk.js';
 
 const FAMILIES = [service, visits, kitchen, shop], TODAY = '2026-10-05';
 /** What the page offers: only what anybody could see from the street. */
@@ -58,7 +59,7 @@ export function draft({ seed, kind = null, tier = 2, trade = null }) {
       budget: k.pick('vague', ['“A few thousand, if it does something.”', '“Not much. But not nothing.”', '“Tell me what it does first.”', '“It has to pay for itself.”']), weeks: 6, hours: 12,
     },
     tables_open: p.tables_open, systems: p.systems,
-    people: people.map((x) => ({ id: x.id, name: x.name, role: x.role, years: x.years, patience: x.patience, trust: x.trust, look: x.look, voice: x.temper.voice, stance: x === w.owner ? BELIEFS[c.belief].note(c) : 'Would like to be asked before anything changes.', greeting: x.greeting, facts: mine(x), lines: linesOf(x) })),
+    people: people.map((x) => ({ id: x.id, name: x.name, role: x.role, years: x.years, patience: x.patience, trust: x.trust, look: x.look, voice: x.temper.voice, stance: x === w.owner ? BELIEFS[c.belief].note(c) : 'Would like to be asked before anything changes.', greeting: x.greeting, facts: completed(c, x, mine(x)), lines: linesOf(x) })),
     shadow: story.shadow, docs: story.docs,
     truths: story.truths.map(({ data, docs, ...x }) => ({ ...x, weight: x.mechanism === rank[0] ? 3 : 1.5, proof: { people: counts(x.mechanism), data, docs } })),
     decoys: [beliefDecoy(c, c.belief), ...story.decoys].filter((d, i, all) => all.findIndex((x) => x.mechanism === d.mechanism) === i && !variant.sick.includes(d.mechanism)),

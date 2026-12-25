@@ -8,8 +8,10 @@ import { startPython } from '../../lab/python-host.mjs';
 import { deliver, investigate, negotiate, offer, report, sealedSolution } from '../play.mjs';
 import { solution } from '../../app/js/engine/proposal.js';
 import { newEngagement } from '../../app/js/engine/engagement.js';
+import { ask } from '../../app/js/engine/interview.js';
 import { buildWorld } from '../../app/js/engine/world.js';
 import { period } from '../../app/js/engine/explore.js';
+import { PEDAL } from '../../app/content/lessons/pedal.js';
 import { clients, clone } from '../helpers.mjs';
 import { open, skip, start, stop } from './window.mjs';
 
@@ -65,6 +67,24 @@ test('a record says how long it runs, goes into a finding in the learner’s own
     const table = () => page.locator('details:has(#show) summary').innerText(); assert.match(await table(), /\(1\)/); assert.ok(await page.locator('#show input:checked').isVisible()); assert.ok((await page.locator('#show').innerText()).includes(own));
     await page.click(`#who-${c.people.at(-1).id}`); await w.drawn(); assert.match(await table(), /\(1\)/, 'the record is left behind on the way to somebody else'); await page.fill('#question', 'What do you make of this?'); await page.click('#ask'); await w.drawn(); assert.doesNotMatch(await table(), /\(1\)/);
     await w.go(`client-${c.id}-findings`); assert.equal(await page.locator('text=Take it to them').count(), 0); await w.calm(); assert.deepEqual(w.wrong, []);
+  } finally { await w.close(); }
+});
+
+test('a question that fits several subjects: people offer them, and one can be chosen by finger or by keyboard', { skip, timeout: 60000 }, async () => {
+  const vague = (c, who) => ['So what about the work then?', 'What about the office?', 'And the bikes?', 'What about the bikes then?', 'And the thing with the people?'].map((text) => ({ text, t: ask(c, newEngagement(c), who, text) })).find(({ t }) => t.kind === 'unclear' && t.others.length > 1);
+  const c = clients[0], who = c.brief.from, first = vague(c, who), w = await open({}, { size: [360, 780] }), { page } = w; assert.ok(first, 'no vague question that is asked back');
+  const offered = () => page.locator('.meant button').allInnerTexts(), eng = () => w.kept('eng-' + c.id);
+  try {
+    await w.go(`client-${c.id}-people`); await page.fill('#question', first.text); await page.click('#ask'); await page.waitForSelector('#meant-0'); await w.calm(); assert.deepEqual(await offered(), first.t.others.map((o) => o.label));
+    let doc = await eng(); assert.ok(!first.t.others.some((o) => JSON.stringify(doc).includes(o.id)), 'the names of facts are kept with the work'); assert.equal(doc.people[who].asked, 1); assert.equal(Object.keys(doc.facts).length, 0);
+    for (const b of await page.locator('.meant button').all()) { const box = await b.boundingBox(); assert.ok(box.height >= 44 && box.x >= 0 && box.x + box.width <= 360, 'too small for a finger, or off the screen'); }
+    // By keyboard: the buttons come right before the field for the next question.
+    assert.equal(await page.evaluate(() => document.activeElement.id), 'question'); await page.keyboard.press('Shift+Tab'); assert.equal(await page.evaluate(() => document.activeElement.id), `meant-${first.t.others.length - 1}`); const label = await page.evaluate(() => document.activeElement.textContent); await page.keyboard.press('Enter');
+    await page.waitForFunction((l) => [...document.querySelectorAll('.turn.me .bubble')].some((b) => b.textContent === `I mean ${l}.`), label); await w.calm(); doc = await eng(); assert.ok(Object.keys(doc.facts).length === 1 || ['held'].includes(doc.people[who].log.at(-1).kind)); assert.equal(doc.people[who].asked, 1, 'choosing counted as another question');
+    await page.reload(); await page.waitForSelector('#question'); await w.calm(); assert.equal(await page.locator('.meant').count(), 0, 'old offers come back after a reload');
+    // The same in the lesson, with a tap.
+    const nell = vague(PEDAL, 'nell'); assert.ok(nell); await w.go('lesson-interviewing'); const left = async () => Number((await page.innerText('main')).match(/(\d+) questions left/)[1]), had = await left(), field = page.locator('textarea[aria-label="Ask Nell something"]'); await field.fill(nell.text); await field.press('Enter'); await page.waitForSelector('#meant-0'); await w.calm(); assert.deepEqual(await offered(), nell.t.others.map((o) => o.label));
+    await page.tap('#meant-0'); await page.waitForFunction((l) => [...document.querySelectorAll('.turn.me .bubble')].some((b) => b.textContent === `I mean ${l}.`), nell.t.others[0].label); await w.calm(); assert.equal(await left(), had - 1, 'choosing counted as another question'); assert.deepEqual(w.wrong, []);
   } finally { await w.close(); }
 });
 
@@ -195,7 +215,7 @@ test('a page that comes without Python: added once, kept, and taken away again',
   try {
     await w.go('lesson-' + first.lesson); await box.waitFor(); assert.equal(await box.locator('a').getAttribute('href'), SOURCE); await w.calm();
     await box.locator('input').setInputFiles({ name: 'other.txt', mimeType: 'text/plain', buffer: Buffer.from('Hello') }); await box.locator('.say.bad').waitFor(); assert.match(await box.innerText(), /another file/);
-    await w.go(`client-${id}-build`); await box.waitFor(); await page.click('#run'); await page.waitForTimeout(300); assert.equal(await box.count(), 1); await box.locator('input').setInputFiles(file); await page.waitForFunction(() => document.querySelector('#results .big, #results .say.bad'), null, { timeout: 40000 }); assert.equal(await box.count(), 0);
+    await w.go(`client-${id}-build`); await box.waitFor(); await page.click('#run'); await w.calm(); await box.waitFor(); assert.equal(await box.count(), 1); await box.locator('input').setInputFiles(file); await page.waitForFunction(() => document.querySelector('#results .big, #results .say.bad'), null, { timeout: 40000 }); assert.equal(await box.count(), 0);
     await w.go('lesson-' + first.lesson); await page.reload(); await page.waitForSelector('main h1'); await page.locator(`#x-${first.id} textarea`).fill(first.solution); await page.click(`#${first.id}-run`); await page.locator(`#x-${first.id} .tag.good`).waitFor({ timeout: 30000 });
     await w.go('help'); await page.click('#drop-python'); await page.click('dialog[open] .row button:not(.second)'); await page.locator('#help-python .addpython').waitFor(); await w.go('lesson-' + first.lesson); await box.waitFor(); assert.deepEqual(w.wrong, []);
   } finally { await w.close(); }

@@ -17,5 +17,7 @@ export function choice(name, list, value, onpick, { id = name } = {}) {
 export function ticks(name, list, chosen, onpick, { id = name } = {}) {
   return h('fieldset', { id }, h('legend', null, name), list.map((o) => h('label', { class: 'tick' }, h('input', { type: 'checkbox', id: `${id}-${o.id}`, checked: chosen.includes(o.id), onchange: (e) => onpick(o.id, e.target.checked) }), h('span', null, o.name, o.why ? h('small', null, o.why) : null))));
 }
+/** After an answer that may have missed: what else the question could have been about. turn: the last answer. */
+export const meant = (turn, onpick) => (turn?.others?.length && (turn.doubt || !['fact', 'again'].includes(turn.kind)) ? h('div', { class: 'row meant', role: 'group', 'aria-label': 'What did you mean?' }, h('small', null, ['fact', 'again'].includes(turn.kind) ? 'Not what you asked? Maybe you meant:' : 'Did you mean:'), turn.others.map((o, i) => h('button', { type: 'button', class: 'second small', id: 'meant-' + i, onclick: () => onpick(o) }, o.label))) : null);
 export const toggled = (list, id, on) => (on ? [...new Set([...list, id])] : list.filter((x) => x !== id));
 export { esc, md };

@@ -1,20 +1,21 @@
 // Talking to people. The engine decides what each person shares; an AI, when there is one, only decides how they say it.
 import { h, swap, add } from '../dom.js';
 import { portrait } from '../street.js';
-import { ask, shadow } from '../../engine/interview.js';
+import { ask, doubts, shadow } from '../../engine/interview.js';
 import { nextDay, personOf } from '../../engine/engagement.js';
-import { read } from '../../engine/topics.js';
-import { speak, tag } from '../../ai/prompts.js';
+import { speak, choose } from '../../ai/prompts.js';
 import { inWords } from '../../engine/findings.js';
-import { say, ticks, toggled } from '../parts.js';
+import { say, ticks, toggled, meant } from '../parts.js';
 
 const STARTERS = ['Walk me through what happens from the first call to the last payment.', 'What does a normal day look like for you?', 'Tell me about the last time that went wrong.', 'What takes more time than it should?', 'What happens when it gets really busy?', 'How do you know when something has been missed?', 'If you could change one thing here, what would it be?'];
 const COACH = {
   pitch: 'You offered a fix before you understood the work. Ask about their day first. They will hear your ideas later.', cold: 'That sounded like blame. Ask what makes the work hard, not who got it wrong.', closed: 'A yes-or-no question gets a yes or a no. Try “How do you…” or “Tell me about the last time…”.',
   held: { trust: 'There is something here they do not want to say yet. People open up to somebody who listens, and who knows a little about their work.', shown: 'They might say more if you showed them something. Put a record on the table.', after: 'There is more here. Learn a bit more elsewhere, then come back to it.', open: 'There is more here. Ask it as an open question.' },
-  unsure: 'Not a subject for this person. Ask about their own work: what they do first, what interrupts them, what they wish was easier.', multi: 'Several questions at once let people answer the easiest one. Ask one, then wait.',
+  unclear: 'They did not get what you mean. Pick what comes closest, or ask it in other words: one thing at a time, short and plain.', unsure: 'Either this is not their subject, or the simulator did not understand your words. Say it another way once. If that does not help, ask somebody else.',
+  number: 'You asked for a number and got a story. People rarely know the number. The records might.', multi: 'Several questions at once let people answer the easiest one. Ask one, then wait.',
 };
-export const coach = (turn) => (turn.over ? '' : turn.reading?.blame ? COACH.cold : turn.kind === 'pitch' ? COACH.pitch : turn.kind === 'closed' ? COACH.closed : turn.kind === 'held' ? COACH.held[turn.held?.why] ?? '' : turn.reading?.multi ? COACH.multi : turn.kind === 'unsure' ? COACH.unsure : '');
+const NUMBER = /\d|\b(one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|fifteen|twenty|thirty|forty|fifty|sixty|half|third|quarter|dozen|dozens|hundred|thousand|once|twice|couple|none|never|every|daily|always)\b/i;
+export const coach = (turn) => (turn.over ? '' : turn.reading?.blame ? COACH.cold : turn.kind === 'pitch' ? COACH.pitch : turn.kind === 'closed' ? COACH.closed : turn.kind === 'held' ? COACH.held[turn.held?.why] ?? '' : turn.reading?.multi ? COACH.multi : ['unsure', 'unclear'].includes(turn.kind) ? COACH[turn.kind] : turn.kind === 'fact' && turn.reading?.number && !turn.facts.some((f) => NUMBER.test(f.say)) ? COACH.number : '');
 
 export default function people(ctx) {
   const { app, client, eng, save } = ctx, mem = (app.memory[client.id] ??= {}), prefs = app.profile().prefs;
@@ -32,20 +33,23 @@ export default function people(ctx) {
   ];
   const theirs = (x) => { const bubble = h('div', { class: 'bubble' }, x.text), box = h('div', null, bubble, extras(x)); return { el: h('div', { class: 'turn' }, face(), box), bubble, box }; };
   const mine = (x) => h('div', { class: 'turn me' }, h('div', null, h('div', { class: 'bubble' }, x.text), x.shown?.length ? h('small', null, 'You showed them: ' + x.shown.join('; ')) : null));
-  add(log, theirs({ text: person.greeting ?? 'Hello.' }).el, state.log.map((x) => (x.me ? mine(x) : theirs(x).el)));
+  const heard = state.log.map((x) => (x.me ? { el: mine(x) } : theirs(x))); add(log, theirs({ text: person.greeting ?? 'Hello.' }).el, heard.map((x) => x.el));
+  // What was meant is not kept with the learner's work, because the names of facts would give something away.
+  if (left && mem.turn?.person === now && mem.turn.at === state.log.length) add(heard.at(-1).box, meant(mem.turn, (o) => send(o)));
   requestAnimationFrame(() => { log.scrollTop = log.scrollHeight; });
 
   const box = h('textarea', { id: 'question', rows: 2, placeholder: `Ask ${first} something`, 'aria-label': `Your question to ${person.name}`, value: mem.draft ?? '', oninput: (e) => { mem.draft = e.target.value; }, onkeydown: (e) => { if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); send(); } } });
   const button = h('button', { type: 'button', id: 'ask', onclick: () => send() }, 'Ask'), clock = h('small', { id: 'clock' }, left ? `${first} has about ${left} minutes left today.` : `${first} has no more time today.`);
   let busy = false;
 
-  async function send() {
-    if (busy) return; if (app.voice.hearing) await app.voice.enough(); const text = box.value.trim(); if (!text || busy) return;
+  /** picked: one of the subjects somebody offered when they were not sure what was meant. */
+  async function send(picked) {
+    if (busy) return; if (app.voice.hearing) await app.voice.enough(); const text = picked ? `I mean ${picked.label}.` : box.value.trim(); if (!text || busy) return;
     app.voice.hush(); busy = true; button.disabled = true;
     const pins = shown.map((id) => eng.pins.find((p) => p.id === id)).filter(Boolean), over = state.today >= (person.patience ?? 40), model = app.model;
-    log.append(mine({ text, shown: pins.map((p) => p.title) })); mem.draft = ''; box.value = ''; log.scrollTop = log.scrollHeight;
-    const topics = model && !over && !read(text).topics.length && text.length > 12 ? await tag(model, text) : [];
-    const turn = ask(client, eng, now, text, { shown: pins, topics });
+    log.append(mine({ text, shown: pins.map((p) => p.title) })); if (!picked) { mem.draft = ''; box.value = ''; } log.scrollTop = log.scrollHeight;
+    const doubt = model && !over && !picked ? doubts(client, eng, now, text, pins) : null, about = picked?.id ?? (doubt?.length ? await choose(model, { question: text, choices: doubt }) : null);
+    const turn = ask(client, eng, now, text, { shown: pins, about, picked: !!picked }); mem.turn = turn.over ? null : { person: now, at: state.log.length, kind: turn.kind, doubt: turn.doubt, others: turn.others };
     if (turn.over) { log.append(theirs({ text: turn.text }).el); } else {
       const last = state.log.at(-1), note = coach(turn), reply = theirs({ text: '…' }); last.opened = turn.opened; last.coach = note;
       log.append(reply.el); log.scrollTop = log.scrollHeight;

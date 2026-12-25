@@ -24,13 +24,16 @@ export const QUESTIONS = [
   'What services do you offer, and what do you charge?', 'What languages do you need?', 'What do you write in the notes?', 'What are the busiest times?', 'What costs have gone up?', 'How do you track stock and suppliers?', 'What would make your day easier?', 'Tell me about the last time something went wrong.', 'Is there a policy for that, written down anywhere?', 'What happens at night and on weekends?',
 ];
 
-/** Play a patient, polite beginner and see what they can reach. */
-export function canvass(client, world) {
-  const eng = newEngagement(client);
+/** Play a patient, polite beginner and see what they can reach. own: they also ask what the author of each fact had in mind. */
+export function canvass(client, world, { own = false } = {}) {
+  const eng = newEngagement(client), say = (person, q, extra) => { eng.people[person.id].today = 0; return ask(client, eng, person.id, q, extra); };
   for (let round = 0; round < 5; round++) {
+    const shown = round >= 2 ? Object.keys(world.tables).filter((t) => eng.open.includes(t)).map((table) => ({ table })) : [];
     for (const person of client.people) {
-      ask(client, eng, person.id, 'Thank you for making time. That sounds like a lot to carry.');
-      for (const q of QUESTIONS) { eng.people[person.id].today = 0; ask(client, eng, person.id, q, { shown: round >= 2 ? Object.keys(world.tables).filter((t) => eng.open.includes(t)).map((table) => ({ table })) : [] }); }
+      say(person, 'Thank you for making time. That sounds like a lot to carry.');
+      // Somebody who is asked back picks the subject that comes closest.
+      for (const q of QUESTIONS) { const turn = say(person, q, { shown }); if (turn.kind === 'unclear') say(person, `I mean ${turn.others[0].label}.`, { about: turn.others[0].id, picked: true, shown }); }
+      if (own) for (const f of person.facts) if (!f.optional && !knows(eng, f.id)) for (const q of f.like ?? []) say(person, q, { shown });
     }
     for (const s of client.shadow ?? []) shadow(client, eng, s.id);
   }
@@ -47,13 +50,14 @@ export function validate(client, { spoilers = false } = {}) {
   if (margin < -0.12 || margin > 0.3) say('Profit is outside what a small business sees', margin.toFixed(2));
   for (const t of Object.values(world.tables)) for (const r of t.rows.slice(0, 50)) for (const c of t.columns) if (r[c.key] === undefined || (typeof r[c.key] === 'number' && Number.isNaN(r[c.key]))) { say('A table has an empty cell that should not be empty', `${t.id}.${c.key}`); break; }
   // Discovery
-  const eng = canvass(client, world), sizes = {};
+  const eng = canvass(client, world, { own: true }), plainly = canvass(client, world), sizes = {}, wanted = facts.filter((f) => !f.optional);
+  if (wanted.filter((f) => knows(plainly, f.id)).length < wanted.length * 0.9) say('Too much can only be found by somebody who already knows what to ask', `${wanted.filter((f) => !knows(plainly, f.id)).map((f) => f.id).join(', ')}`);
   for (const table of Object.keys(world.tables)) if (!eng.open.includes(table) && !facts.some((f) => f.opens?.includes(table))) say('A table can never be opened', table);
   for (const f of facts) {
     for (const x of [...(f.when?.after ?? []), ...(f.when?.any ?? [])]) if (!ids.has(x)) say('A fact waits for something that does not exist', `${f.id} → ${x}`);
     for (const t of f.opens ?? []) if (!world.tables[t]) say('A fact opens a table that does not exist', `${f.id} → ${t}`);
     for (const t of f.tags ?? []) if (!mechanism(t)) say('A fact has an unknown tag', `${f.id} → ${t}`);
-    if (!knows(eng, f.id) && !f.optional) say('A fact cannot be reached with ordinary questions', f.id);
+    if (!knows(eng, f.id) && !f.optional) say('A fact cannot be reached with sensible questions', f.id);
   }
   for (const t of client.truths) {
     const reach = t.proof.people.filter((id) => knows(eng, id));
