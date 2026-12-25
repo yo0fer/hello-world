@@ -1,11 +1,9 @@
 import { h } from '../dom.js';
 import { street } from '../street.js';
 import { streetIndex } from '../../content.js';
-import { nextStep, engagement, competencies, realProjects, finished, done, nextItem } from '../../progress.js';
+import { nextStep, engagement, stateOf as state, competencies, realProjects, finished, done, nextItem } from '../../progress.js';
 import { STAGES } from '../../../content/lessons/index.js';
 import { levelMark } from '../parts.js';
-
-const state = (e) => (!e ? 'Not visited yet' : e.stage === 'done' ? 'Finished' : { discovery: 'Finding out', proposal: 'Proposal', build: 'Building', pilot: 'Live pilot', report: 'Reporting' }[e.stage] ?? 'In progress');
 
 export default async function home(app) {
   const shops = await streetIndex(app.store), next = nextStep(app, shops), real = realProjects(app), realNext = nextItem(app, (i) => i.kind === 'real');

@@ -22,7 +22,7 @@ const PROPS = {
 
 const topOf = (look) => 146 - (Math.min(3, Math.max(1, look.floors ?? 2)) - 1) * 64, ridge = { parapet: 44, gable: 68, sawtooth: 38 };
 /** One storefront. 240 wide, feet at y = 300. */
-export function building(look = {}, { sign = look.sign ?? '', lit = false } = {}) {
+export function building(look = {}, { sign = look.sign ?? '', lit = false, papered = false } = {}) {
   const id = 'b' + ++n, wall = hex(look.wall, '#b9654a'), trim = hex(look.trim, '#f1e7d3'), accent = hex(look.accent, '#1f6f5c'), floors = Math.min(3, Math.max(1, look.floors ?? 2)), top = topOf(look);
   const shade = dark(wall), glass = lit ? 'var(--lamp)' : 'var(--glass)', text = String(sign).slice(0, 22), size = Math.min(23, 196 / Math.max(6, text.length * 0.56));
   const roof = {
@@ -34,6 +34,7 @@ export function building(look = {}, { sign = look.sign ?? '', lit = false } = {}
   const upper = Array.from({ length: floors - 1 }, (_, f) => [26, 98, 170].map((x) => { const y = top + 14 + f * 64; return `<path d="M${x - 4} ${y - 5}h52v5h-52z" fill="${p(trim)}"/><rect x="${x}" y="${y}" width="44" height="40" fill="${p(dark(trim, 0.15))}"/><rect x="${x + 4}" y="${y + 3}" width="36" height="34" fill="${glass}"/><path d="M${x + 4} ${y + 24}l22-21h9L${x + 4} ${y + 33}z" fill="#fff" opacity=".28"/><path d="M${x + 21} ${y + 3}h3v34h-3zM${x + 4} ${y + 18}h36v3H${x + 4}z" fill="${p(trim)}"/><path d="M${x - 3} ${y + 40}h50v5h-50z" fill="${p(trim)}"/><path d="M${x - 3} ${y + 44}h50v4h-50z" fill="#0a1420" opacity=".2"/>`; }).join('')).join('');
   const doorAt = { left: 24, center: 97, right: 170 }[look.door] ?? 170, panes = { left: [[84, 136]], center: [[22, 66], [152, 66]], right: [[22, 138]] }[look.door] ?? [[22, 138]];
   const windows = panes.map(([x, w]) => `<rect x="${x}" y="218" width="${w}" height="70" fill="${p(dark(accent, 0.1))}"/><rect x="${x + 5}" y="222" width="${w - 10}" height="54" fill="${glass}"/><path d="M${x + 5} ${264}l40-42h18l-52 54h-6z" fill="#fff" opacity=".25"/>${w > 100 ? `<path d="M${x + w / 2 - 2} 222h4v54h-4z" fill="${p(dark(accent, 0.1))}"/>` : ''}`).join('');
+  const paper = papered ? panes.map(([x, w]) => { const n = Math.max(1, Math.round((w - 10) / 42)), s = (w - 10) / n; return Array.from({ length: n }, (_, i) => `<path d="M${x + 5 + i * s} ${222 + (i % 2) * 2}h${s + 1}v${53 - (i % 2) * 3}h${-s - 1}z" fill="${p(i % 2 ? '#c4a26e' : '#cfae7b')}"/><path d="M${x + 5 + i * s + s * 0.3} 222l${s * 0.24} 52" stroke="${p('#b08e5b')}" stroke-width="1.2" fill="none"/>`).join(''); }).join('') : '';
   const door = `<rect x="${doorAt - 4}" y="212" width="54" height="88" fill="${p(dark(accent, 0.25))}"/><rect x="${doorAt}" y="216" width="46" height="84" fill="${p(accent)}"/><rect x="${doorAt + 7}" y="223" width="32" height="42" fill="${glass}"/><path d="M${doorAt + 7} 252l26-29h6v7l-32 35z" fill="#fff" opacity=".25"/><circle cx="${doorAt + 39}" cy="274" r="2.6" fill="${p(trim)}"/>`;
   const stripes = Array.from({ length: 11 }, (_, i) => `<path d="M${12 + i * 20} 0h10v26h-10z" fill="${look.awning === 'flat' ? 'transparent' : p('#ffffff')}"/>`).join('');
   const hem = look.awning === 'scallop' ? Array.from({ length: 11 }, (_, i) => `<path d="M${12 + i * 20 - 2} 206h20q-1 12-10 12t-10-12z" fill="${p(i % 2 ? '#ffffff' : accent)}"/>`).join('') : '';
@@ -41,7 +42,7 @@ export function building(look = {}, { sign = look.sign ?? '', lit = false } = {}
   const siding = Array.from({ length: Math.floor((300 - top) / 13) }, (_, i) => `M10 ${top + 10 + i * 13}h220`).join('');
   return `<clipPath id="${id}"><path d="M20 180h200l12 26H8z"/></clipPath><path d="M24 300h216l12 8H20z" fill="#0a1420" opacity=".18"/>
 <path d="M10 ${top}h220v${300 - top}H10z" fill="${p(wall)}"/><path d="${siding}" stroke="${p(shade)}" stroke-width="1" opacity=".35"/><path d="M212 ${top}h18v${300 - top}h-18z" fill="${p(shade)}" opacity=".55"/><path d="M10 ${top}h5v${300 - top}h-5z" fill="${p(pale(wall))}" opacity=".6"/>
-${roof}${upper}<path d="M10 288h220v12H10z" fill="${p(dark(wall, 0.4))}"/>${windows}${door}${awning}
+${roof}${upper}<path d="M10 288h220v12H10z" fill="${p(dark(wall, 0.4))}"/>${windows}${paper}${door}${awning}
 <path d="M14 150h212v28H14z" fill="${p(accent)}"/><path d="M14 150h212v3H14z" fill="${p(pale(accent))}"/><path d="M14 175h212v3H14z" fill="${p(dark(accent, 0.35))}"/><text x="120" y="${164 + size * 0.36}" text-anchor="middle" font-family="Overpass, 'Highway Gothic', Arial, sans-serif" font-weight="800" font-size="${size.toFixed(1)}" fill="${light(accent) ? '#14211b' : '#fff'}">${esc(text)}</text>
 ${(PROPS[look.prop] ?? (() => ''))(accent)}`;
 }

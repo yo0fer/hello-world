@@ -27,7 +27,7 @@ export function create(client, world, { mode = 'dev', week = 0, state = null, se
   const c = client.surfaces.collections, p = client.processes.billing, s = new Session({ client, surface: 'collections', entry: 'daily', mode, seed: seed + (mode === 'pilot' ? '' : mode), flaky });
   s.chance = (...k) => u(s.seed, week, ...k);
   const first = mode === 'pilot' ? addDays(client.today, 7 * week) : client.today, days = eachDay(first, addDays(first, mode === 'dev' ? 4 : mode === 'accept' ? 14 : 7)).filter((d) => !isWeekend(d));
-  const st = state ?? { jobs: mode === 'pilot' ? backlog(client, world) : invented(client, mode), bills: mode === 'pilot' ? openBills(client, world) : oldBills(client, mode), n: 0, next: 4001 + world.jobs.length };
+  const st = state ?? { jobs: mode === 'pilot' ? backlog(client, world) : invented(client, mode), bills: mode === 'pilot' ? openBills(client, world) : oldBills(client, mode), n: 0, next: 4001 + world.jobs.length }, firstFree = Math.max(9001, 7001 + (world.tables.invoices?.rows.length ?? 0)); // never a number the books already use
   if (mode === 'pilot') for (const j of arriving(client, world, first, addDays(first, 7))) st.jobs.push({ ...j, job_id: 'J' + st.next++ });
   const job = (id) => st.jobs.find((j) => j.job_id === id), bill = (id) => st.bills.find((b) => b.invoice_id === id);
   let today = days[0];
@@ -45,7 +45,7 @@ export function create(client, world, { mode = 'dev', week = 0, state = null, se
     if (typeof amount !== 'number' || !(amount > 0)) throw new ShopError('bad_request', 'The amount must be a number above zero.');
     if (key && j.key2 === key && j.invoice_id) return { invoice_id: j.invoice_id, already_sent: true };
     const again = !!j.billed;
-    j.billed = today; j.key2 = key ?? null; j.invoice_id ??= `INV-${9001 + st.n++}`;
+    j.billed = today; j.key2 = key ?? null; j.invoice_id ??= `INV-${firstFree + st.n++}`;
     s.did('invoice', { job: job_id, again, truth: j.truth, amount, right: Math.abs(amount - j.amount) < 0.01 });
     if (!again) { const pay = payment({ seed: client.seed }, p, { key: j.key }, today); st.bills.push({ invoice_id: j.invoice_id, job_id, customer_id: j.customer_id, customer: j.customer, amount, due: addDays(today, p.terms), paid: pay.paid, kind: pay.disputed ? 'disputed' : 'open', bad: !!pay.bad, sent: [], message: pay.disputed ? pickAt(u(client.seed, j.key, 'say'), TALK.disputed) : '', key: j.key, fresh: true }); }
     return { invoice_id: j.invoice_id, due: addDays(today, p.terms) };

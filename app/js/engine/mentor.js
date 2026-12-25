@@ -2,15 +2,18 @@
 // It does not know what is really wrong at a client, so it cannot give it away.
 import { interviewReview } from './interview.js';
 import { personOf } from './engagement.js';
-import { mechanism } from './findings.js';
+import { mechanism, quiet } from './findings.js';
 import { solution, offerLine } from './proposal.js';
 import { WEEKS } from './pilot.js';
 import { list, plural, pct, money } from './format.js';
 
 const first = (p) => p.name.split(' ')[0], few = (people) => list(people.slice(0, 3).map(first)) + (people.length > 3 ? ' and others' : '');
 
+/** Nobody helps with a final. */
+export const silent = (client, eng) => !!client.final && eng.stage !== 'done';
 /** The next useful things to do, most useful first: { title, text, to } where to is a stop on the way through the engagement. */
 export function advice({ client, eng, project = null }) {
+  if (silent(client, eng)) return [{ title: 'This one is yours', text: 'It is your final, so I will say nothing until it is over. Then I will tell you everything I saw.', to: null }];
   const out = [], tell = (title, text, to) => out.push({ title, text, to });
   ({ discovery, proposal, build, pilot, report, done }[eng.stage] ?? discovery)({ client, eng, project, tell });
   return out.slice(0, 3);
@@ -37,7 +40,7 @@ function discovery({ client, eng, tell }) {
     if (!x.monthly) tell('Work out what it costs', `Without a monthly figure the owner cannot compare “${name}” with anything else. Take low numbers and say so.`, 'findings');
   }
   if (f.some((x) => x.mechanism && x.monthly) && !eng.diagnosis.attempts) tell('Have your findings reviewed', 'Better I find the hole in it than the owner.', 'findings');
-  else if (eng.diagnosis.results && eng.diagnosis.results.each.every((r) => !r.truth)) tell('Start from the money', 'What you have written down does not hold yet. Follow one customer from the first contact to the last payment, and look for the place where time, work or money gets lost.', 'records');
+  else if (eng.diagnosis.results && !quiet(client) && eng.diagnosis.results.each.every((r) => !r.truth)) tell('Start from the money', 'What you have written down does not hold yet. Follow one customer from the first contact to the last payment, and look for the place where time, work or money gets lost.', 'records');
   else if (eng.diagnosis.results) tell('Decide which one to fix first', 'The best first project is small, visible within a month, and wanted by the person who will use it.', 'proposal');
 }
 

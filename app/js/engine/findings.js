@@ -86,6 +86,16 @@ const SIZE_LINE = {
   'far-low': 'Your figure is several times too small. Rebuild it step by step: how many, how often, worth how much.',
 };
 
+/** From the third difficulty on, and with clients nobody has met, a review says how well something is shown, not whether it is true. */
+export const quiet = (client) => client.tier >= 3 || !!client.made;
+function shown(pins, monthly) {
+  const people = pins.some((p) => p.person), records = pins.some((p) => p.spec || p.doc);
+  return [
+    { ok: people && records, text: people && records ? 'You have what people say and what the records show. Read both once more as somebody who hopes that you are wrong.' : people ? 'So far this rests on what people told you. Which record would show it, and which one would prove you wrong?' : records ? 'The records are there, but nobody has told you why it happens. Ask the people who do that work.' : 'Nothing is attached yet. What would convince a doubtful owner?' },
+    { ok: monthly > 0, text: monthly > 0 ? 'You have a figure. Which step of it would the owner doubt first? Check that one again.' : SIZE_LINE.none },
+  ];
+}
+
 /** Review one finding. The mentor's words never say what else is wrong. */
 export function assess(client, world, eng, finding) {
   const truth = client.truths.find((t) => t.mechanism === finding.mechanism || (t.also ?? []).includes(finding.mechanism));
@@ -107,15 +117,15 @@ export function assess(client, world, eng, finding) {
 
 /** Review the whole diagnosis. Early clients say plainly how much is still hidden; later ones leave the learner to judge. */
 export function reviewDiagnosis(client, world, eng) {
-  const each = eng.findings.map((f) => assess(client, world, eng, f)), found = new Set(each.filter((r) => r.truth).map((r) => r.truth));
+  const each = eng.findings.map((f) => ({ ...assess(client, world, eng, f), ...(quiet(client) ? { shown: shown((f.pins ?? []).map((id) => eng.pins.find((p) => p.id === id)).filter(Boolean), +f.monthly) } : {}) })), found = new Set(each.filter((r) => r.truth).map((r) => r.truth));
   const weight = (t) => t.weight ?? 1, all = client.truths.reduce((s, t) => s + weight(t), 0);
   const best = client.truths.map((t) => ({ t, r: each.filter((x) => x.truth === t.id).sort((a, b) => b.total - a.total)[0] }));
   const wrong = each.filter((r) => !r.truth).length, raw = best.reduce((s, b) => s + weight(b.t) * (b.r?.total ?? 0), 0) / all;
   const main = client.truths.reduce((a, b) => (weight(b) > weight(a) ? b : a)), gotMain = found.has(main.id);
   let summary;
-  if (client.tier <= 1) summary = !eng.findings.length ? 'Write down at least one finding first.' : gotMain ? (found.size === client.truths.length ? 'You have found what matters here. Decide which one you would fix first, and why.' : 'You have found something worth a lot to them. There is at least one more thing going on, if you want to keep digging.') : found.size ? 'That is real, but there is something bigger. Follow a customer from the first contact to the last dollar and look for where they drop out.' : 'Nothing here is holding the business back yet. Go and see where work waits, gets lost or gets done twice.';
-  else if (client.tier === 2) summary = gotMain ? 'There is enough here to put in front of the owner.' : 'I would not take this to the owner yet. Ask yourself what would be different next month if you fixed it.';
-  else summary = 'I have marked the evidence and the arithmetic. Whether you have found the right problems is yours to judge, as it will be with a real client.';
+  if (quiet(client)) summary = 'Whether you have found the right problems is yours to judge, as it will be with a real client. Below you see how well each one is shown.';
+  else if (client.tier <= 1) summary = !eng.findings.length ? 'Write down at least one finding first.' : gotMain ? (found.size === client.truths.length ? 'You have found what matters here. Decide which one you would fix first, and why.' : 'You have found something worth a lot to them. There is at least one more thing going on, if you want to keep digging.') : found.size ? 'That is real, but there is something bigger. Follow a customer from the first contact to the last dollar and look for where they drop out.' : 'Nothing here is holding the business back yet. Go and see where work waits, gets lost or gets done twice.';
+  else summary = gotMain ? 'There is enough here to put in front of the owner.' : 'I would not take this to the owner yet. Ask yourself what would be different next month if you fixed it.';
   return { each, found: [...found], score: clamp(raw - wrong * 0.08, 0, 1), wrong, gotMain, summary };
 }
 

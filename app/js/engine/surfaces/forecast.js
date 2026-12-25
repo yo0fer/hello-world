@@ -29,13 +29,13 @@ export function create(client, world, { mode = 'dev', week = 0, seed = '', flaky
   s.define('save_plan', ['day', 'quantities'], 'What to make. quantities: {"sku": number}.', ({ day, quantities }) => {
     if (typeof quantities !== 'object' || Array.isArray(quantities)) throw new ShopError('bad_request', 'quantities must be a dictionary, like {"' + p.items[0].id + '": 40}.');
     for (const [sku, n] of Object.entries(quantities)) { item(sku); if (!Number.isInteger(n) || n < 0) throw new ShopError('bad_request', `The quantity for ${sku} must be a whole number, zero or more, and it was ${JSON.stringify(n)}. round() and int() help.`); }
-    const total = sum(Object.values(quantities)); if (total > c.capacity) throw new ShopError('too_many', `That is ${total} pieces, and the oven can do ${c.capacity}.`);
+    const total = sum(Object.values(quantities)); if (total > c.capacity) throw new ShopError('too_many', `That is ${total} pieces, and we can make ${c.capacity} in a morning.`);
     s.did('plan', { day, quantities: { ...quantities }, total }); return { saved: true, pieces: total };
   });
   s.vocabulary = {}; s.fields = []; s.truthFor = () => null; s.compose = ({ facts }) => asText(facts);
   s.finish = (x) => {
     const plan = x.did.filter((d) => d.kind === 'plan').at(-1), q = plan?.day === x.id ? plan.quantities : null; plans[x.id] = q;
-    // In real life the baker has the last word, and now and then splits the difference with the old sheet.
+    // In real life the person who makes it has the last word, and now and then splits the difference with the old sheet.
     const follows = (i) => mode !== 'pilot' || u(client.seed, x.id, i.id, 'follow') < (c.follow ?? 0.72), use = (i) => (!q ? sheetToday(i, x.id) : follows(i) ? q[i.id] ?? 0 : Math.round(((q[i.id] ?? 0) + sheetToday(i, x.id)) / 2));
     if (q && mode === 'pilot') made[x.id] = Object.fromEntries(p.items.map((i) => [i.id, use(i)]));
     x.rows = p.items.map((i) => { const m = use(i), r = result(ctx, p, i, x.id, m), o = result(ctx, p, i, x.id, sheetToday(i, x.id)); return { sku: i.id, name: i.name, made: m, sheet: sheetToday(i, x.id), want: r.want, left: r.left, leftBefore: o.left, missed: r.want - r.sold, missedBefore: o.want - o.sold, soldOut: r.soldOut, margin: r.margin, before: o.margin, best: result(ctx, p, i, x.id, sensible(ctx, p, i, x.id)).margin, cost: i.cost, price: i.price, usual: i.mean }; });

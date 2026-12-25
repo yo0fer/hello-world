@@ -1,6 +1,6 @@
 // The mentor, in a dialog: what to do next, and, with an AI, a conversation about it.
 import { h, swap, md } from './dom.js';
-import { advice, situation } from '../engine/mentor.js';
+import { advice, silent, situation } from '../engine/mentor.js';
 import { mentor } from '../ai/prompts.js';
 import { say } from './parts.js';
 
@@ -11,6 +11,7 @@ export function askMentor(ctx) {
   return app.dialog('Your mentor', (close) => {
     const go = (to) => { ctl?.abort(); close(); ctx.go(to); };
     const next = advice({ client, eng, project }), steps = h('ul', { class: 'lines' }, next.map((a) => h('li', null, h('div', { style: { 'grid-template-columns': 'minmax(0,1fr) auto', 'align-items': 'start' } }, h('span', null, h('strong', null, a.title), h('br'), a.text), a.to && a.to !== stop && ctx.stops[a.to]?.open ? h('button', { type: 'button', class: 'second small', onclick: () => go(a.to) }, 'Go') : null))));
+    if (silent(client, eng)) return steps;
     if (!app.model) return [steps, h('p', { class: 'soft' }, 'With an AI connected you can also ask your own questions here. ', h('a', { href: '#help-ai', onclick: () => close() }, 'How to connect one'))];
 
     const chat = h('div', { class: 'chat', role: 'log', 'aria-label': 'Conversation with your mentor', tabindex: '0' }), line = (x) => h('div', { class: 'turn' + (x.me ? ' me' : ' plain') }, h('div', null, h('div', { class: 'bubble' }, x.me ? x.text : md(x.text))));

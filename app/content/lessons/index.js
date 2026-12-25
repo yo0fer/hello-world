@@ -51,10 +51,11 @@ export const STAGES = [
     C('harbor', 'Client: Harbor', 'A pet shop with a chain store across the highway, in a hurry. Nobody tells you whether you are right.'),
     L('practice', 'Run a practice', 25, 'Finding work, contracts, insurance and saying no.'),
     L('capstone', 'Capstones', 15, 'Three finals: a stranger, a room and a real client.'),
+    { kind: 'final', id: 'stranger', key: 'final:stranger', title: 'First final: a stranger', about: 'A client nobody has seen, without hints. Five things have to be right in one go.' },
   ] },
 ];
 /** The order to do things in. Building, selling and real work overlap on purpose. */
-export const ROUTE = ['first-visit', 'interviewing', 'follow-the-work', 'reading-records', 'sizing', 'client:okafor', 'python', 'trigger-decide-act', 'asking-models', 'right-fix', 'pricing', 'agreeing', 'testing-models', 'when-things-break', 'first-real', 'measuring', 'rules', 'client:lakeline', 'baseline', 'real:project', 'grounding', 'launch', 'client:brightcrumb', 'client:juniper', 'workshop', 'real:workshop', 'marketing', 'handover', 'application', 'real:apply', 'agents', 'connections', 'client:ironwood', 'teams-of-agents', 'local-models', 'watching', 'client:harbor', 'practice', 'capstone'];
+export const ROUTE = ['first-visit', 'interviewing', 'follow-the-work', 'reading-records', 'sizing', 'client:okafor', 'python', 'trigger-decide-act', 'asking-models', 'right-fix', 'pricing', 'agreeing', 'testing-models', 'when-things-break', 'first-real', 'measuring', 'rules', 'client:lakeline', 'baseline', 'real:project', 'grounding', 'launch', 'client:brightcrumb', 'client:juniper', 'workshop', 'real:workshop', 'marketing', 'handover', 'application', 'real:apply', 'agents', 'connections', 'client:ironwood', 'teams-of-agents', 'local-models', 'watching', 'client:harbor', 'practice', 'capstone', 'final:stranger'];
 export const ITEMS = STAGES.flatMap((s) => s.items.map((i) => ({ ...i, stage: s.id })));
 export const item = (key) => ITEMS.find((i) => i.key === key);
-export const linkTo = (i) => (i.kind === 'lesson' ? `#lesson-${i.id}` : i.kind === 'client' ? `#client-${i.id}` : '#ready');
+export const linkTo = (i) => (i.kind === 'lesson' ? `#lesson-${i.id}` : i.kind === 'client' ? `#client-${i.id}` : i.kind === 'final' ? '#client-new' : '#ready');

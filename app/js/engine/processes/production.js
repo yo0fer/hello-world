@@ -1,6 +1,7 @@
 // Making things in the morning that must sell by night.
 //
-// params: { items:[{id,name,price,cost,mean,week:[7 factors],sheet:[7]|number}], closed:[dow], season, noise, open, close, events:[{date,name,factor}], weather }
+// params: { items:[{id,name,price,cost,mean,week:[7 factors],sheet:[7]|number}], closed:[dow], season, noise, open, close, events:[{date,name,factor}], weather,
+//   planned: true when somebody already thinks about weekday, weather and events every evening }
 import { u, logn, clamp } from '../rng.js';
 import { eachDay, dow, clock } from '../dates.js';
 import { addTable } from '../tables.js';
@@ -32,7 +33,7 @@ export function history(ctx, p) {
     if (p.closed.includes(dow(date))) continue;
     const f = dayFacts(ctx, p, date);
     for (const item of p.items) {
-      const r = result(ctx, p, item, date, sheetToday(item, date));
+      const r = result(ctx, p, item, date, p.planned ? sensible(ctx, p, item, date) : sheetToday(item, date));
       gap += result(ctx, p, item, date, sensible(ctx, p, item, date)).margin - r.margin;
       rows.push({ id: `${date}-${item.id}`, date, item: item.name, made: r.made, sold: r.sold, left_over: r.left, sold_out_at: r.soldOut, weather: f.weather, event: f.event?.name ?? '' });
       ctx.ledger.push({ date, account: 'Revenue', line: p.revenueLine ?? 'Counter sales', amount: r.sold * item.price });

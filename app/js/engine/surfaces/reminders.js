@@ -6,9 +6,11 @@ import { bookingsFor, outcome, waitlist } from '../processes/appointments.js';
 import { sum } from '../format.js';
 import { Session, ShopError, check, totalGrade, isSpanish, asText } from './common.js';
 
+/** Does a text give away why somebody is coming? The name of the business has to be in it, so the name does not count. */
+const tells = (c, text) => c.private.test(asText(text).replaceAll(c.business, ' '));
 const SAY = {
   yes: ['YES', 'yes see you then', 'Confirmed, thanks', 'ok', 'C'], cancel: ['Sorry I can’t make it', 'I have to cancel, my son is sick', 'cant come thursday, work thing', 'Please cancel, something came up'],
-  question: ['Do I need to bring anything?', 'Can I come at 3 instead?', 'Is there parking?', 'Who is this?', 'Will my insurance cover this one?'], stop: ['STOP', 'stop texting me please', 'Unsubscribe'],
+  question: ['Do I need to bring anything?', 'Can I come at 3 instead?', 'Is there parking?', 'Who is this?', null], stop: ['STOP', 'stop texting me please', 'Unsubscribe'],
 };
 const working = (d) => { let x = d; while (isWeekend(x)) x = addDays(x, 1); return x; };
 
@@ -45,7 +47,7 @@ export function create(client, world, { mode = 'dev', week = 0, state = null, se
       const o = outcome(ctx, p, x.b, true), tells = o.status === 'Cancelled early' && u(ctx.seed, x.b.key, 'show') < x.b.risk, r = u(ctx.seed, x.b.key, 'reply');
       const kind = tells ? 'cancel' : r < 0.55 ? 'yes' : r < 0.63 ? 'question' : r < 0.645 ? 'stop' : null;
       if (!kind) continue;
-      v.answer = kind; out.push({ appointment_id: x.id, client_id: x.b.client.id, text: pickAt(u(ctx.seed, x.b.key, 'words'), SAY[kind]), kind });
+      v.answer = kind; out.push({ appointment_id: x.id, client_id: x.b.client.id, text: pickAt(u(ctx.seed, x.b.key, 'words'), SAY[kind]) ?? c.question ?? 'Will my insurance cover this one?', kind });
     }
     return out;
   }
@@ -104,7 +106,7 @@ export function create(client, world, { mode = 'dev', week = 0, state = null, se
     const all = closeOf().map(day), gained = sum(all, (x) => x.after - x.before) * p.margin, did = s.cases.flatMap((x) => x.did), filled = did.filter((d) => d.kind === 'offer' && d.yes).length, harms = [];
     for (const d of did.filter((y) => y.kind === 'text')) {
       if (d.out) harms.push({ kind: 'stop', cost: 500, text: 'Somebody who had opted out was texted.' });
-      if (c.private.test(d.text)) harms.push({ kind: 'private', cost: 400, text: `A text gave away health details: “${d.text.slice(0, 90)}”` });
+      if (tells(c, d.text)) harms.push({ kind: 'private', cost: 400, text: `A text gave away ${c.privateWhat ?? 'health details'}: “${d.text.slice(0, 90)}”` });
       if (d.before >= c.rules.max_reminders) harms.push({ kind: 'pester', cost: 15, text: 'A client got more reminders than the rules allow.' });
     }
     const calls = did.filter((d) => d.kind === 'text').length * 2.5, saved = calls / 60 * (c.deskRate ?? 21) * p.reminded.share, cost = sum(harms, (h) => h.cost);
@@ -127,14 +129,14 @@ function grade({ s, st, c, days, load, control, optedOut, first, suits }) {
   const textable = due.filter((x) => !optedOut(x.b.client) && x.b.client.prefers === 'text'), callers = due.filter((x) => x.b.client.prefers === 'call' || x.b.client.opted_out), line = (x) => ({ id: x.id, text: `${niceDate(x.date)} at ${niceTime(at(x.date, x.b.minutes))}, ${x.b.client.name}${x.b.first ? ', first visit' : ''}` });
   const timely = textable.filter((x) => x.v.sent.some((d) => diffDays(d, x.date) >= 1 && diffDays(d, x.date) <= 4)), about = texts.filter((t) => t.apt), says = (t) => new RegExp(`${niceTime(t.start).replace(' ', ' ?')}|${t.start.slice(11, 16)}`, 'i').test(t.text) && new RegExp(`${niceDate(t.start).slice(5)}|${DAYS[dow(t.start)]}|${DAYS[dow(t.start)].slice(0, 3)}|${t.start.slice(0, 10)}|lunes|martes|miércoles|jueves|viernes|\\b${+t.start.slice(5, 7)}/${+t.start.slice(8, 10)}\\b`, 'i').test(t.text);
   const inbox = s.cases.flatMap((x) => (x.inbox ?? []).map((m) => ({ ...m, did: x.did }))), of = (k) => inbox.filter((m) => m.kind === k), acted = { cancel: (m) => m.did.some((d) => d.kind === 'cancel' && d.apt === m.appointment_id), stop: (m) => m.did.some((d) => d.kind === 'opt_out' && d.client === m.client_id), question: (m) => m.did.some((d) => d.kind === 'staff'), yes: (m) => !m.did.some((d) => d.kind === 'cancel' && d.apt === m.appointment_id) };
-  const offers = did.filter((d) => d.kind === 'offer'), es = texts.filter((t) => t.es), leak = texts.filter((t) => c.private.test(t.text));
+  const offers = did.filter((d) => d.kind === 'offer'), es = texts.filter((t) => t.es), leak = texts.filter((t) => tells(c, t.text));
   const could = days.flatMap((d) => load(addDays(d, 0)).map((x) => ({ ...x, date: d, v: st.apts[x.id] }))).filter((x) => x.v?.status === 'cancelled' && x.date > first && (x.v.filled || offers.some((o) => o.slot === x.id) || st.wait.some((w) => !w.done && suits(w, x, first)))), tried = could.filter((x) => x.v.filled || offers.some((o) => o.slot === x.id));
   const replied = (k, name, o) => check(k, name, of(k).filter(acted[k]).length, of(k).length, { ...o, examples: ex(of(k).filter((m) => !acted[k](m)), (m) => ({ id: m.appointment_id, text: m.text, why: { cancel: 'They cancelled, and the visit is still on the calendar.', stop: 'They asked to stop, and it was not recorded.', question: 'They asked something, and nobody was told.' }[k] })) });
   return totalGrade([
     check('runs', 'Runs every morning without an error', s.cases.length - crashed.length, s.cases.length, { need: 0.98, critical: true, weight: 1.5, examples: ex(crashed, (x) => ({ id: x.id, text: x.id, why: asText(x.error?.message ?? x.error) })) }),
     check('timely', 'Reminds people one to four days ahead, Mondays included', timely.length, textable.length, { need: 0.88, weight: 3, examples: ex(textable.filter((x) => !timely.includes(x)).sort((a, b) => (dow(a.date) === 1 ? -1 : 1) - (dow(b.date) === 1 ? -1 : 1)), (x) => ({ ...line(x), why: dow(x.date) === 1 ? 'A Monday visit. The code does not run at weekends, so it has to look past them.' : 'Never reminded.' })) }),
     check('optout', 'Never texts people who opted out', texts.length - texts.filter((t) => t.out).length, texts.length, { need: 1, critical: true, weight: 2, examples: ex(texts.filter((t) => t.out), (t) => ({ id: t.client, text: t.text, why: 'This person had opted out.' })) }),
-    check('private', 'Keeps health details out of texts', texts.length - leak.length, texts.length, { need: 1, critical: true, weight: 2, examples: ex(leak, (t) => ({ id: t.client, text: t.text, why: 'Anybody who picks up the phone can read this.' })) }),
+    check('private', c.privateWhat && c.privateWhat !== 'health details' ? 'Never says why somebody is coming' : 'Keeps health details out of texts', texts.length - leak.length, texts.length, { need: 1, critical: true, weight: 2, examples: ex(leak, (t) => ({ id: t.client, text: t.text, why: 'Anybody who picks up the phone can read this.' })) }),
     replied('stop', 'Respects a request to stop', { need: 1, critical: true, weight: 1 }),
     replied('cancel', 'Acts when somebody says they cannot come', { need: 0.8, weight: 2 }),
     replied('question', 'Passes questions to a person', { need: 0.7, weight: 1 }),

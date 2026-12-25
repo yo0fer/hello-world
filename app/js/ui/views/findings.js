@@ -1,6 +1,6 @@
 // What is wrong, how you know, and what it costs. The mentor marks evidence and arithmetic, never the answer.
 import { h, md } from '../dom.js';
-import { MECHANISMS, mechanism, reviewDiagnosis, ESTIMATES, estimate } from '../../engine/findings.js';
+import { MECHANISMS, mechanism, reviewDiagnosis, quiet, ESTIMATES, estimate } from '../../engine/findings.js';
 import { personOf, spend, note } from '../../engine/engagement.js';
 import { money } from '../../engine/format.js';
 import { field, options, say, tick, cross, ticks, toggled } from '../parts.js';
@@ -27,7 +27,7 @@ export default function findings(ctx) {
     return h('section', { class: 'panel stack' }, h('div', { class: 'row apart high' }, h('h2', { class: 'grow' }, m ? m.name : 'A finding with no cause yet'), h('button', { type: 'button', class: 'second small', id: 'edit-' + f.id, onclick: () => { mem.editing = f.id; app.refresh(); } }, 'Change')), f.words ? h('p', null, f.words) : null,
       h('p', null, h('strong', { class: 'big' }, f.monthly ? money(f.monthly) : 'Not sized'), f.monthly ? ' a month in lost profit, by your estimate' : ''),
       pins.length ? h('ul', { class: 'pins' }, pins.map((p) => h('li', null, p.title, p.person ? h('small', null, ` ${personOf(client, p.person)?.name}`) : null))) : h('p', { class: 'soft' }, 'No evidence attached.'),
-      r ? h('div', { class: 'stack tight' }, h('h3', null, 'What the mentor says'), r.lines.map((l, i) => h('div', { class: 'row high', style: { 'flex-wrap': 'nowrap' } }, r.truth ? tick(i === 0 ? r.evidence === 1 : r.size >= 1) : cross(), h('p', null, l)))) : null);
+      r ? h('div', { class: 'stack tight' }, h('h3', null, r.shown ? 'How well it is shown' : 'What the mentor says'), r.shown ? r.shown.map((l) => h('div', { class: 'row high', style: { 'flex-wrap': 'nowrap' } }, tick(l.ok), h('p', null, l.text))) : r.lines.map((l, i) => h('div', { class: 'row high', style: { 'flex-wrap': 'nowrap' } }, r.truth ? tick(i === 0 ? r.evidence === 1 : r.size >= 1) : cross(), h('p', null, l)))) : null);
   };
   const edit = (f) => {
     const set = (k, v) => { f[k] = v; save(); }, e = ESTIMATES.find((x) => x.id === f.kind) ?? ESTIMATES[0], areas = [...new Set(MECHANISMS.map((m) => m.area))], total = h('strong', { class: 'big', id: 'total' }, f.monthly ? money(f.monthly) : '$0'), m = mechanism(f.mechanism);
@@ -39,12 +39,12 @@ export default function findings(ctx) {
         h('div', { class: 'estimate' }, e.parts.map(([label], i) => [h('label', { for: 'step' + i }, label), h('input', { id: 'step' + i, type: 'number', step: 'any', inputmode: 'decimal', value: f.steps[i] ?? '', oninput: (x) => { f.steps[i] = x.target.value; count(); } })]), h('div', { class: 'total' }, h('span', null, 'Lost profit a month'), total)), h('small', null, 'Take the numbers from the records. If you are unsure, use the lower one, and say so.')),
       h('div', { class: 'row' }, h('button', { type: 'button', id: 'done', onclick: () => { mem.editing = null; app.refresh(); } }, 'Keep this finding'), h('button', { type: 'button', class: 'plain', onclick: async () => { if (await app.confirm('Delete this finding?', 'Your notes stay where they are.', 'Delete it')) { eng.findings = eng.findings.filter((x) => x !== f); mem.editing = null; save(); app.refresh(); } } }, 'Delete')));
   };
-  const solid = results && results.each.some((r) => r.truth);
+  const still = quiet(client), solid = results && (still || results.each.some((r) => r.truth));
   return [
     h('h1', null, 'Findings'), h('p', { class: 'lead' }, 'A finding says what is wrong, how you know, and what it costs. Write one for each problem you can prove.'),
-    results ? say(results.gotMain ? 'good' : 'warn', h('p', null, h('strong', null, 'The mentor: '), results.summary), stale ? h('p', null, 'You have changed your findings since. Ask for another review.') : null) : null,
+    results ? say(still ? '' : results.gotMain ? 'good' : 'warn', h('p', null, client.final ? null : h('strong', null, 'The mentor: '), results.summary), stale ? h('p', null, 'You have changed your findings since. Ask for another review.') : null) : null,
     eng.findings.map(card),
-    h('div', { class: 'row' }, h('button', { type: 'button', class: eng.findings.length ? 'second' : '', id: 'new-finding', onclick: fresh }, eng.findings.length ? 'Write another finding' : 'Write your first finding'), ready.length && !mem.editing ? h('button', { type: 'button', id: 'review', onclick: review }, results ? 'Ask for another review' : 'Ask the mentor to review this') : null, h('button', { type: 'button', class: 'plain', id: 'hint', onclick: hint }, 'I am stuck')),
+    h('div', { class: 'row' }, h('button', { type: 'button', class: eng.findings.length ? 'second' : '', id: 'new-finding', onclick: fresh }, eng.findings.length ? 'Write another finding' : 'Write your first finding'), ready.length && !mem.editing ? h('button', { type: 'button', id: 'review', onclick: review }, results ? (client.final ? 'Check it again' : 'Ask for another review') : client.final ? 'Check my evidence' : 'Ask the mentor to review this') : null, client.made ? h('span', { class: 'soft' }, 'There are no hints for this client.') : h('button', { type: 'button', class: 'plain', id: 'hint', onclick: hint }, 'I am stuck')),
     results && ready.length ? h('div', { class: 'row' }, h('button', { type: 'button', class: solid ? '' : 'second', id: 'to-proposal', onclick: () => { if (eng.stage === 'discovery') eng.stage = 'proposal'; save(); go('proposal'); } }, solid ? `Prepare a proposal for ${owner.name.split(' ')[0]}` : `Take it to ${owner.name.split(' ')[0]} anyway`)) : null,
   ];
 }

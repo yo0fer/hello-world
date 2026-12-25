@@ -14,3 +14,5 @@ export function unseal(text) {
   const bytes = Uint8Array.from(atob(body), (c) => c.charCodeAt(0));
   return JSON.parse(new TextDecoder().decode(bytes), (k, v) => (v && typeof v === 'object' && '$re' in v ? new RegExp(v.$re, v.flags) : v));
 }
+/** A worked program for a client nobody wrote by hand: %%name%% stands for what is particular to them. */
+export const filled = (source, fill = {}) => source.replace(/%%(\w+)%%/g, (all, key) => (Array.isArray(fill[key]) ? JSON.stringify(fill[key]) : fill[key] == null ? all : JSON.stringify(String(fill[key])).slice(1, -1)));

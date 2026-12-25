@@ -4,6 +4,7 @@ import { profile as skills } from './engine/competency.js';
 import { realResult } from './engine/portfolio.js';
 
 export const engagement = (app, id) => app.store.get('eng-' + id);
+export const stateOf = (e) => (!e ? 'Not visited yet' : e.stage === 'done' ? 'Finished' : { discovery: 'Finding out', proposal: 'Proposal', build: 'Building', pilot: 'Live pilot', report: 'Reporting' }[e.stage] ?? 'In progress');
 export const realProjects = (app) => app.store.ids('real-').map((id) => app.store.get(id)).filter(Boolean).sort((a, b) => (a.made < b.made ? -1 : 1));
 export const finished = realResult;
 
@@ -11,6 +12,7 @@ export function done(app, key) {
   const [kind, id] = key.includes(':') ? key.split(':') : ['lesson', key], p = app.profile();
   if (kind === 'lesson') return !!p.lessons[id]?.done;
   if (kind === 'client') return engagement(app, id)?.stage === 'done';
+  if (kind === 'final') return !!p.finals?.[id];
   if (id === 'project') return realProjects(app).some(finished);
   if (id === 'workshop') return !!p.application.workshops?.length;
   return !!p.application.sent;
@@ -31,6 +33,7 @@ export function nextStep(app, clients) {
   if (!next) return { title: 'You have finished the route', text: 'Make a new client to practice on, or spend the time on real ones.', href: '#ready', button: 'Go to real work' };
   const first = !Object.keys(app.profile().lessons).length && !active;
   if (next.kind === 'client') return { title: `Walk into ${clients.find((c) => c.id === next.id)?.name ?? next.title}`, text: next.about, href: linkTo(next), button: 'Read the brief' };
+  if (next.kind === 'final') return { title: 'Take the first final', text: next.about, href: linkTo(next), button: 'Make a client' };
   return first ? { title: 'Learn to fix small businesses, one shop at a time', text: 'Six shops on this street have a problem. Nobody will hand it to you. Start with a twelve-minute lesson, then walk into the first one.', href: linkTo(next), button: 'Start here' }
     : { title: next.title, text: `${next.about} About ${next.minutes} minutes.`, href: linkTo(next), button: 'Open the lesson' };
 }
