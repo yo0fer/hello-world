@@ -66,7 +66,7 @@ export function createService({ keys, clients = null, model = null, rate = { bur
     if (typeof id !== 'string' || typeof system !== 'string') no(400, 'bad_request', 'Say which client and which system, for example {"client": "okafor", "system": "…"}.');
     // The same answer whether or not there is such a system. Otherwise anybody could find out what a client needs by trying all the names.
     const open = SURFACES[system] && (await clients.open(id, system)); if (!open) no(403, 'not_open', `You have no agreement with “${id}” about “${system}” on this computer. Open that client’s Build page in the academy here first. The lab does not say what a client needs: finding that out is your job.`);
-    if (real && !live) no(409, 'no_model', 'No AI is connected to the lab. lab/.env.example shows how.');
+    if (real && !live) no(409, 'no_model', 'No AI is connected to the lab. lab/.env says how.');
     const session = createSession(open.client, open.world, system, { mode: 'dev', flaky: rough ? 0.12 : 0 }), run = { id: `run_${randomBytes(5).toString('hex')}`, client: id, system, session, at: 0, model: real ? live : practiceModel(session), gone: 0 };
     runs.set(run.id, run); if (runs.size > 20) runs.delete(runs.keys().next().value);
     return { id: run.id, client: open.client.name, system, entry: session.entry, jobs: session.jobs.length, methods: session.reference().map((r) => ({ ...r, changes: !READS.has(r.name) })) };

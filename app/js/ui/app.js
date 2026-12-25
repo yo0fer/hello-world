@@ -4,13 +4,16 @@ import { Store } from '../store.js';
 import { connect } from '../ai/connect.js';
 import { voice } from '../ai/voice.js';
 import { Lab } from '../py/lab.js';
+import { findDesk, takeOver } from '../desk.js';
 
 const VIEWS = { home: './views/home.js', learn: './views/learn.js', lesson: './views/lesson.js', client: './views/client.js', portfolio: './views/portfolio.js', case: './views/portfolio.js', real: './views/real.js', ready: './views/real.js', help: './views/help.js' };
 const NAV = [['home', 'Street'], ['learn', 'Lessons'], ['ready', 'Real work'], ['portfolio', 'Portfolio'], ['help', 'Help']], UNDER = { lesson: 'learn', client: 'home', real: 'ready', case: 'portfolio' };
 const $ = (id) => document.getElementById(id);
 
 export const app = {
-  store: new Store(), ai: null, voice: voice(), lab: new Lab(), memory: {}, asked: false, // memory: things worth keeping while the page is open, such as half-typed text. asked: whether we know if there is an AI
+  // lab: runs Python inside this page. desk: the lab on this computer, if the page comes from there. asked: whether we know if there is an AI and a desk.
+  // memory: things worth keeping while the page is open, such as half-typed text. met: what the current page does when there is news about any of this.
+  store: new Store(), ai: null, desk: null, voice: voice(), lab: new Lab(), memory: {}, asked: false, met: null,
   profile() { let p = this.store.get('profile'); if (!p) { p = { v: 1, lessons: {}, entries: [], prefs: { coach: true, ai: true }, application: {}, started: new Date().toISOString().slice(0, 10) }; this.store.docs.set('profile', p); } return p; },
   saveProfile() { this.store.put('profile', this.profile()); },
   go(hash) { if (location.hash === '#' + hash) this.show(); else location.hash = hash; },
@@ -62,13 +65,15 @@ export const app = {
 const label = () => { const el = $('saved'), text = app.store.label(); if (el.textContent !== text) el.textContent = text; };
 app.store.on((what) => { label(); if (what === 'loaded') app.refresh(); });
 
+async function news() { if (await takeOver(app, app.desk).catch(() => false)) app.toast('The lab says that you have passed an exercise. It counts towards your skills.'); }
 function start(kept = {}) {
   app.theme();
   app.memory = kept?.memory ?? {};
   addEventListener('hashchange', () => app.show());
   label(); app.show().then(() => { if (kept?.scroll) scrollTo(0, kept.scroll); });
   app.store.join();
-  connect().then((ai) => { app.ai = ai; }).catch(() => { /* works without one */ }).finally(() => { app.asked = true; app.met?.(); });
+  findDesk().then(async (desk) => { app.desk = desk; if (desk) await news(); app.ai = await connect(desk); }).catch(() => { /* works without any of it */ }).finally(() => { app.asked = true; app.met?.(); });
+  addEventListener('focus', async () => { if (app.desk && app.asked) { await app.desk.look(); await news(); app.met?.(); } }); // back from the terminal, or from another editor
   if (window.claude?.use) $('share').append(document.createElement('claude-share'));
 }
 window.claude?.hot?.snapshot?.(() => ({ memory: app.memory, scroll: scrollY }));

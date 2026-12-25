@@ -1,5 +1,5 @@
 // What the learner can show: every engagement written up, the skills behind it, and one file to send to whoever asks.
-import { h, swap, inline, md, copy } from '../dom.js';
+import { h, swap, inline, md, copy, codeBlock } from '../dom.js';
 import { shop } from '../street.js';
 import { streetIndex, openClient } from '../../content.js';
 import { engagement, realProjects, competencies } from '../../progress.js';
@@ -11,10 +11,11 @@ import { gather, architecture, caseStudy, proposalDocument, handbook, slides, re
 import { money } from '../../engine/format.js';
 import { niceDate } from '../../engine/dates.js';
 import { feedback } from '../../ai/prompts.js';
+import { passed } from '../../desk.js';
 import { BUILDS } from '../../../content/builds.js';
 import { item } from '../../../content/lessons/index.js';
 import { body, sheet, page } from '../document.js';
-import { levelMark, field, simTag, realTag, say } from '../parts.js';
+import { levelMark, field, simTag, realTag, say, tick } from '../parts.js';
 
 const HOW_FAR = { proposed: 'Not agreed yet', refused: 'The owner said no', building: 'Agreed, not live yet', running: 'Live, still running', measuring: 'Four weeks live, not reported yet', done: 'Finished' };
 const WHERE = { discovery: 'interviewing', analysis: 'reading-records', diagnosis: 'follow-the-work', sizing: 'sizing', design: 'right-fix', automation: 'when-things-break', ai: 'testing-models', safety: 'rules', client: 'agreeing', change: 'launch', measurement: 'measuring', teaching: 'workshop' };
@@ -38,6 +39,10 @@ export async function keptPapers(app) {
   }
   return out;
 }
+
+/** Programs for a real computer. A program with a key in it stays at home. */
+const KEY = /\b(sk-[\w-]{16,}|lab_(read_)?[0-9a-f]{16,}|whsec_[0-9a-f]{16,})/;
+export const labWork = (app) => passed(app).map((x) => ({ ...x, secret: KEY.test(x.source ?? '') }));
 
 export default async function portfolio(app, parts, name) { return name === 'case' ? casePage(app, parts) : overview(app); }
 
@@ -80,13 +85,13 @@ function present(deck) {
 
 /* ---- The whole portfolio */
 async function overview(app) {
-  const p = app.profile(), about = (p.about ??= {}), wants = (p.file ??= { practice: true, skills: true, papers: false, programs: true }), real = realProjects(app), skills = competencies(app), papers = await keptPapers(app), practice = [];
+  const p = app.profile(), about = (p.about ??= {}), wants = (p.file ??= { practice: true, skills: true, papers: false, programs: true }), real = realProjects(app), skills = competencies(app), papers = await keptPapers(app), bench = labWork(app), practice = [];
   for (const c of await streetIndex(app.store)) { const e = engagement(app, c.id); for (const n of (e?.projects ?? []).keys()) { const d = await documents(app, c.id, n); if (d?.facts.f && (d.project.agreed || d.project.closed || d.project.rounds?.length)) practice.push({ ...d, n, href: `#case-${c.id}${n ? `-p${n + 1}` : ''}` }); } }
   let timer; const keep = (k, v) => { about[k] = v; clearTimeout(timer); timer = setTimeout(() => app.saveProfile(), 700); };
   const text = (k, label, help, o = {}) => field(label, h('input', { id: 'me-' + k, value: about[k] ?? '', oninput: (e) => keep(k, e.target.value), ...o }), help);
   const weak = [...skills].sort((a, b) => a.level - b.level || a.average - b.average).slice(0, 2);
 
-  const save = async () => { app.saveProfile(); const nodes = await contents(app, { about, real, practice, skills, papers, wants }); return page(about.name ? `${about.name}, AI for small businesses` : 'Portfolio', nodes, { about: about.line ?? '' }); };
+  const save = async () => { app.saveProfile(); const nodes = await contents(app, { about, real, practice, bench, skills, papers, wants }); return page(about.name ? `${about.name}, AI for small businesses` : 'Portfolio', nodes, { about: about.line ?? '' }); };
   const realPart = h('section', { class: 'stack' }, h('div', { class: 'row apart' }, h('h2', null, 'Real work'), h('a', { href: '#ready' }, 'Real work and your application')),
     real.length ? h('div', { class: 'cards' }, real.map((r) => { const s = realStatus(r), doc = realCase(r); return h('a', { class: 'card', href: `#real-${r.id}`, style: { 'text-decoration': 'none' } }, realTag(s.name), h('strong', null, doc.title), h('small', null, s.about)); }))
       : h('div', { class: 'guide blue' }, h('h3', { style: { 'font-size': '23px' } }, 'This part decides'), h('p', null, 'One small project for a real business, with a number from before and a number from after, says more than everything below it. You can start one in week three.'), h('a', { class: 'button', href: '#ready' }, 'Plan your first real project')));
@@ -102,17 +107,18 @@ async function overview(app) {
     h('header', { class: 'stack' }, h('h1', null, 'Your portfolio'), h('p', { class: 'lead' }, 'It writes itself while you work. Real work comes first, and practice always says that it is practice.')),
     realPart,
     h('section', { class: 'stack' }, h('div', { class: 'row apart' }, h('h2', null, 'Practice'), simTag()), cards),
+    bench.length ? h('section', { class: 'panel stack' }, h('div', { class: 'row apart' }, h('h2', null, 'Programs on your own computer'), simTag()), h('p', null, `${bench.length === 1 ? 'One program' : `${bench.length} programs`} for an invented bike shop, against a real web service in the lab.`), h('div', null, bench.map((x) => h('details', { class: 'case' }, h('summary', null, tick(true), h('span', { class: 'grow' }, x.name, h('small', { style: { display: 'block', 'font-weight': '400' } }, `${x.checks} checks passed on ${niceDate(x.on)}`))), h('div', { class: 'stack tight' }, h('p', null, x.about), x.secret ? say('warn', h('p', null, 'There is a key in this program, so it is left out of the page you send. Take the key out, then run the check again.')) : null, x.source ? codeBlock(x.source) : null))))) : null,
     h('section', { class: 'panel stack' }, h('h2', null, 'What you have shown'), skills.some((c) => c.count) ? h('p', null, 'Work on the two weakest next: ', h('strong', null, weak.map((c) => c.name).join(' and ')), `. Open one to see what is missing. ${skills.some((c) => c.real) ? 'Only what is marked Real was shown with a real client.' : 'All of it was shown in practice so far.'}`) : h('p', null, 'A skill moves up when you show it, not when you read about it. Open one to see what it asks.'), h('div', { class: 'two', style: { 'column-gap': '34px', 'row-gap': '0' } }, h('div', null, skills.slice(0, 6).map(skillRow)), h('div', null, skills.slice(6).map(skillRow))), h('details', null, h('summary', null, 'What the levels mean'), h('ul', null, LEVELS.slice(1).map((l) => h('li', null, h('strong', null, l.name + ': '), l.need + '.'))))),
     papers.length ? h('section', { class: 'panel stack' }, h('h2', null, 'Documents you kept'), h('div', null, papers.map((x) => h('details', { class: 'case' }, h('summary', null, h('span', null, x.name)), h('div', { class: 'stack tight' }, h('div', { class: 'well' }, md(x.text, { breaks: true })), h('div', { class: 'row' }, h('button', { type: 'button', class: 'second small', onclick: async () => app.toast((await copy(x.text)) ? 'Copied' : 'Copying is not allowed here. Save it instead.') }, 'Copy'), h('button', { type: 'button', class: 'second small', onclick: () => app.download(slug(x.name) + '.md', `# ${x.name}\n\n${x.text}\n`) }, 'Save'), h('a', { href: '#lesson-' + x.from.id }, 'Change it in the lesson'))))))) : null,
     h('section', { class: 'panel stack', id: 'file' }, h('h2', null, 'One page to send'), h('p', null, 'The application asks for one link. Save this page, look it over, and put it online, for example on your own site or with GitHub Pages. It works by itself and needs nothing from here.'),
       h('div', { class: 'two' }, h('div', { class: 'stack' }, text('name', 'Your name'), text('line', 'One line about you', 'What you do, and for whom. For example: I help shops in Tulsa answer every customer.'), text('place', 'Where you can work in person'), text('link', 'Your website or LinkedIn', null, { type: 'url', inputmode: 'url', placeholder: 'https://' }), text('contact', 'How to reach you', 'It will be visible to everybody who has the page.')),
-        h('fieldset', null, h('legend', null, 'What goes in, after your real work'), tickOf('practice', 'Practice projects', 'Folded up, and marked as practice'), tickOf('programs', 'The programs you wrote', 'Inside the practice projects'), tickOf('skills', 'Your skills, with the evidence'), papers.length ? tickOf('papers', 'The documents you kept', 'Only if they contain nothing private') : null)),
+        h('fieldset', null, h('legend', null, 'What goes in, after your real work'), tickOf('practice', 'Practice projects', 'Folded up, and marked as practice'), tickOf('programs', 'The programs you wrote', 'Folded up, inside the practice projects'), tickOf('skills', 'Your skills, with the evidence'), papers.length ? tickOf('papers', 'The documents you kept', 'Only if they contain nothing private') : null)),
       h('div', { class: 'row' }, h('button', { type: 'button', id: 'save-portfolio', onclick: async () => app.download(`${slug(about.name || 'my')}-portfolio.html`, await save(), 'text/html') }, 'Save your portfolio'), h('button', { type: 'button', class: 'second', id: 'preview', onclick: async () => { const frame = h('iframe', { title: 'Your portfolio', sandbox: '', style: { width: '100%', height: '70vh', border: '1px solid var(--line)', 'border-radius': '6px', background: '#fff' } }); frame.srcdoc = await save(); app.dialog('This is what others will see', [frame]); } }, 'Look at it first')), h('small', null, 'Your name and contact details stay with your progress. They only leave this page inside the file you save.')),
   ));
 }
 
 /** What the file contains. The reader is busy: who, where, what changed for a real person, then the rest. */
-async function contents(app, { about, real, practice, skills, papers, wants }) {
+async function contents(app, { about, real, practice, bench = [], skills, papers, wants }) {
   const from = (c) => { const part = (l, label) => (l.length ? `${label}: ${l.slice(0, 3).map((e) => e.what).join('; ')}.` : ''); return [part(c.evidence.filter((e) => e.real), 'In real work'), part(c.evidence.filter((e) => !e.real), 'In practice')].filter(Boolean).join(' '); };
   const shown = real.filter((r) => ['confirmed', 'claimed', 'running'].includes(realStatus(r).id)).sort((a, b) => ['confirmed', 'claimed', 'running'].indexOf(realStatus(a).id) - ['confirmed', 'claimed', 'running'].indexOf(realStatus(b).id)), out = [], link = /^https:\/\/\S+$/.test(about.link ?? '') ? about.link : null, able = skills.filter((c) => c.level);
   out.push(h('header', { class: 'me' }, h('h1', null, about.name || 'Portfolio'), about.line ? h('p', { class: 'lead' }, about.line) : null, h('p', null, [about.place ? `Works in person in ${about.place}. ` : null, link ? h('a', { href: link }, link.replace(/^https:\/\/(www\.)?/, '').replace(/\/$/, '')) : null, about.contact ? `${link ? '. ' : ''}${about.contact}` : null])));
@@ -120,6 +126,7 @@ async function contents(app, { about, real, practice, skills, papers, wants }) {
   out.push(h('section', { class: 'part' }, h('h2', null, 'Real work'), cases.length ? cases.map(({ r, doc }, i) => (i ? h('details', { class: 'fold' }, h('summary', null, h('span', { class: 'grow' }, doc.title, h('small', null, [r.place, realStatus(r).about].filter(Boolean).join('. '))), realTag(realStatus(r).name)), sheet(doc, { still: true, level: 3 })) : sheet(doc, { still: true, level: 3 }))) : h('p', null, 'I have not finished a project for a real business yet. The projects below are practice.'),
     met.length ? h('article', { class: 'doc' }, h('h3', { class: 'title' }, met.length === 1 ? 'A workshop' : `${met.length} workshops`), met.map((w) => [h('h4', null, workshopLine(w)), w.promise ? h('p', null, w.promise) : null, body({ blocks: [{ t: 'facts', rows: workshopFacts(w) }] }, { still: true })])) : null));
   if (wants.practice && practice.length) out.push(h('section', { class: 'part' }, h('h2', null, 'Practice'), h('p', null, 'I trained in a simulator with invented businesses. The people, the customers and the money below are not real. The programs are: each one was tested before it went live, and then ran for up to four simulated weeks against copies of the systems that such a business uses.'), practice.map(({ docs, facts, made }) => h('details', { class: 'fold' }, h('summary', null, h('span', { class: 'grow' }, facts.title, h('small', null, `${facts.client.industry}. ${facts.sol?.name ?? ''}. ${facts.stage === 'done' ? `Worth ${money(Math.round(facts.t.monthly))} a month in the simulator.` : HOW_FAR[facts.stage] + '.'}`)), simTag()), sheet({ ...docs.case, blocks: wants.programs ? [...docs.case.blocks, ...made.how.blocks.filter((b) => b.t === 'code')] : docs.case.blocks }, { still: true, level: 3 })))));
+  if (wants.practice && bench.length) out.push(h('section', { class: 'part' }, h('h2', null, 'Programs on my own computer'), h('p', null, 'These run outside the simulator, against a practice web service for an invented bike shop. Automatic checks tested each one, with everything that goes wrong on a bad day: lost connections, double events, a model that misbehaves.'), bench.map((x) => h('details', { class: 'fold' }, h('summary', null, h('span', { class: 'grow' }, x.name, h('small', null, `${x.checks} checks passed`)), simTag()), h('div', { class: 'doc' }, h('p', null, x.about), wants.programs && x.source && !x.secret ? body({ blocks: [{ t: 'code', source: x.source }] }, { still: true }) : null)))));
   if (wants.skills && able.length) out.push(h('section', { class: 'part' }, h('h2', null, 'Skills'), h('div', { class: 'panel skills' }, able.map((c) => h('div', { class: 'skill' }, levelMark(c.level / 4), h('div', { class: 'row apart' }, h('strong', null, c.name), h('span', { class: 'row' }, h('span', null, c.levelName), c.real ? realTag('Real') : simTag())), h('small', null, `${c.short}. ${from(c)}`)))), h('p', { class: 'soft' }, `Levels: ${LEVELS.slice(1).map((l) => `${l.name.toLowerCase()} means ${l.need.charAt(0).toLowerCase() + l.need.slice(1)}`).join('; ')}.`)));
   if (wants.papers && papers.length) out.push(h('section', { class: 'part' }, h('h2', null, 'Documents'), papers.map((x) => h('details', { class: 'fold' }, h('summary', null, h('span', { class: 'grow' }, x.name)), h('div', { class: 'doc' }, md(x.text, { breaks: true }))))));
   out.push(h('footer', null, h('p', { class: 'soft' }, `Updated ${niceDate(app.now())}, ${app.now().slice(0, 4)}. Practice projects were done in the Main Street AI Academy simulator.`)));

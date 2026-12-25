@@ -110,6 +110,9 @@ async def ask_safely(text, names, ai):
       { t: 'The local one, because it is free', why: 'The computer, the electricity and your visits are not free. Neither are twelve mistakes in every hundred.' },
       { t: 'Both, and compare each time', why: 'Twice the work for a very small gain. Fine for a week, as a test.' },
     ] },
+    `## Try one
+
+The lab on your own computer can use a local model for everything that an AI does in this course: the people you interview, your mentor, and your programs. Compare it with a large one on the same tests, with \`--live\`, before you recommend it to anybody. [How to connect one](#help-lab).`,
   ],
   sources: ['[Ollama](https://github.com/ollama/ollama), and [how it works with OpenAI’s library](https://docs.ollama.com/api/openai-compatibility)', 'The memory rule is an estimate for models stored at 4 bits. The page of each model gives its exact size.'],
 };

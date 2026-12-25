@@ -4,8 +4,8 @@ Nell writes "Is R1212 done? If so, text the customer." The agent decides which t
 It uses your MCP server from exercise 3, and one more tool that is written here.
 There is a first version below. It works, and it would text all your customers if somebody talked it into that.
 
-    python agent.py             to talk to it. Needs OpenAI or a local model, see lab/.env.example
-    python check.py agent       checks it. Needs no model: a script plays the model, and plays a bad one too
+    python3 agent.py             to talk to it. Needs OpenAI or a local model, see lab/.env
+    python3 check.py agent       checks it. Needs no model: a script plays the model, and plays a bad one too
 """
 import asyncio
 import json

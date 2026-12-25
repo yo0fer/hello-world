@@ -5,6 +5,7 @@ import { randomBytes } from 'node:crypto';
 import { fileURLToPath } from 'node:url';
 
 export const ENV_FILE = process.env.LAB_ENV_FILE || fileURLToPath(new URL('./.env', import.meta.url));
+const EXAMPLE = fileURLToPath(new URL('./.env.example', import.meta.url));
 
 /** Lines like KEY=value. Quotes around a value come off, and " #" starts a remark. lab/python/academy.py reads the file the same way. */
 export function parseEnv(text) {
@@ -22,7 +23,7 @@ const OWN = { LAB_KEY: 'lab_', LAB_READ_KEY: 'lab_read_', LAB_WEBHOOK_SECRET: 'w
 export function readSettings({ file = ENV_FILE, env = process.env } = {}) {
   const has = existsSync(file) ? parseEnv(readFileSync(file, 'utf8')) : {}, missing = Object.keys(OWN).filter((k) => !has[k] && !env[k]);
   if (missing.length) {
-    if (!existsSync(file)) writeFileSync(file, '# Settings for the lab. See lab/.env.example for connecting an AI. Git ignores this file.\n');
+    if (!existsSync(file)) writeFileSync(file, existsSync(EXAMPLE) ? readFileSync(EXAMPLE, 'utf8') : '# Settings for the lab.\n');
     const lines = missing.map((k) => { has[k] = OWN[k] + randomBytes(16).toString('hex'); return `${k}=${has[k]}`; });
     appendFileSync(file, `\n# The lab made these up on its first start. Your programs use them to talk to it.\n${lines.join('\n')}\n`);
     try { chmodSync(file, 0o600); } catch { /* Windows has no such thing */ }

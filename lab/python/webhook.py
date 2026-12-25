@@ -3,12 +3,12 @@
 Nobody has to ask the shop's system every few minutes. It rings at this program when something happens.
 There is a first version below. It works, as long as nothing goes wrong.
 
-    python webhook.py                                       waits for the shop to ring. Stop it with Control and C
-    python academy.py POST /repairs/R1263/finish            in a second terminal: the mechanic is done with R1263
-    python academy.py GET /messages                         what was sent
-    python academy.py GET /deliveries                       every ring, and what this program answered
+    python3 webhook.py                                       waits for the shop to ring. Stop it with Control and C
+    python3 academy.py POST /repairs/R1263/finish            in a second terminal: the mechanic is done with R1263
+    python3 academy.py GET /messages                         what was sent
+    python3 academy.py GET /deliveries                       every ring, and what this program answered
 
-    python check.py webhook                                 checks it, on bad days too
+    python3 check.py webhook                                 checks it, on bad days too
 """
 import hashlib
 import hmac

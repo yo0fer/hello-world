@@ -198,5 +198,22 @@ test('programs: the page can put one into a file, and only for clients it knows'
     const r = await put(`${c.id}/${system}`, { source: 'print("hi")\n' }); assert.equal(r.status, 200); const back = await (await fetch(`${l.url}/api/programs/${c.id}/${system}`)).json(); assert.equal(back.source, 'print("hi")\n');
     for (const path of ['nobody/intake', `${c.id}/nonsense`, '..%2f..%2fx/intake', 'A/intake']) assert.equal((await put(path, { source: 'x' })).status, 404, path);
     assert.equal((await put(`${c.id}/${system}`, {})).status, 400);
+    assert.deepEqual(await (await fetch(`${l.url}/api/programs/${clients[1].id}/${system}`)).json(), { file: null, source: null });
   } finally { await l.close(); }
+});
+test('exercises: what has been passed is kept with its program, and only programs with the key can say so', async () => {
+  const mem = memory('exercises'), l = await startLab({ settings: settings(), memory: mem }), report = (body, key = KEYS.key) => fetch(`${l.url}/v1/exercises`, { method: 'POST', headers: { authorization: `Bearer ${key}`, 'content-type': 'application/json' }, body: JSON.stringify(body) }), status = async (from = l) => (await (await fetch(`${from.url}/api/status`)).json()).exercises;
+  try {
+    assert.notEqual((await report({ exercise: 'mcp', passed: true, checks: 9 }, KEYS.readKey)).status, 200); assert.equal((await report({ exercise: 'nonsense', passed: true })).status, 400);
+    assert.equal((await report({ exercise: 'api', passed: false, checks: 8 })).status, 200); assert.equal((await status()).api, null);
+    assert.equal((await report({ exercise: 'mcp', passed: true, checks: 9, source: 'print("mine")' })).status, 200); const s = await status(); assert.equal(s.mcp.checks, 9); assert.match(s.mcp.on, /^\d{4}-\d\d-\d\d$/); assert.equal(s.mcp.source, undefined);
+    assert.equal((await (await fetch(`${l.url}/api/exercises/mcp`)).json()).source, 'print("mine")'); assert.equal((await fetch(`${l.url}/api/exercises/nonsense`)).status, 404);
+  } finally { await l.close(); }
+  const again = await startLab({ settings: settings(), memory: memory('exercises') }); try { assert.equal((await status(again)).mcp.checks, 9); } finally { await again.close(); }
+});
+test('the template for the settings switches nothing on, and the first start copies it', () => {
+  const example = readFileSync(new URL('../lab/.env.example', import.meta.url), 'utf8'), empty = parseEnv(example); assert.ok(Object.values(empty).every((v) => v === ''), 'the template contains a value'); assert.equal(chooseAI((k) => empty[k] ?? ''), null);
+  const file = join(dir, 'copied.env'); assert.equal(readSettings({ file, env: {} }).ai, null); assert.ok(readFileSync(file, 'utf8').startsWith(example));
+  // Taking away the # in front of the example for a local model is enough.
+  const local = parseEnv(example.replace('# MODEL_URL=', 'MODEL_URL=').replace('# MODEL=gemma4', 'MODEL=gemma4')); assert.deepEqual(chooseAI((k) => local[k] ?? '')?.kind, 'local');
 });

@@ -4,8 +4,8 @@ Customers ask by mail what a repair costs. A wrong price in the answer costs mon
 Two models that do the same thing are no better than one. These two have different jobs, and code does what code does better.
 There is a first version below. It sends out whatever the writer writes.
 
-    python team.py              to try it with a mail of your own. Needs OpenAI or a local model, see lab/.env.example
-    python check.py team        checks it. Needs no model: a script plays both of them
+    python3 team.py              to try it with a mail of your own. Needs OpenAI or a local model, see lab/.env
+    python3 check.py team        checks it. Needs no model: a script plays both of them
 """
 import asyncio
 import json

@@ -5,7 +5,7 @@
   "description": "Hands-on training for AI business solutions consultants: simulated clients, real code, measured results.",
   "type": "module",
   "engines": {
-    "node": ">=20"
+    "node": ">=22"
   },
   "scripts": {
     "start": "node lab/server.mjs",

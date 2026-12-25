@@ -3,8 +3,8 @@
 Rosa wants this list every morning at nine, without anybody clicking through the shop's system.
 There is a first version below. It works, on a good day, for a small shop.
 
-    python untold.py          shows your list
-    python check.py api       checks it, on bad days too
+    python3 untold.py          shows your list
+    python3 check.py api       checks it, on bad days too
 
 The lab has to be running (npm start). Everything the shop's service can do is listed at http://localhost:4173/v1
 """

@@ -11,8 +11,8 @@ const GONE = new Set(['not_granted', 'sampling_disabled', 'not_declared', 'capab
 /** Finds the JSON in what a model wrote. */
 export const jsonIn = (text) => { for (const t of [text, /```(?:json)?\s*([\s\S]*?)```/.exec(text)?.[1], text.slice(text.search(/[[{]/), Math.max(text.lastIndexOf('}'), text.lastIndexOf(']')) + 1)]) { try { if (t) return JSON.parse(t); } catch { /* try the next reading */ } } throw new AIError('invalid_json'); };
 
-/** Returns null, or { kind, name, ask(messages, { tier, onText, signal }) -> text, json(messages, { tier, signal }) -> value }. */
-export async function connect() {
+/** desk: the lab, when this page comes from it. Returns null, or { kind, name, ask(messages, { tier, onText, signal }) -> text, json(messages, { tier, signal }) -> value }. */
+export async function connect(desk) {
   if (window.claude?.use) {
     const sample = await window.claude.use('sample');
     if (!sample) return null;
@@ -25,8 +25,7 @@ export async function connect() {
     };
     return model;
   }
-  const status = await fetch('/api/status').then((r) => (r.ok ? r.json() : null)).catch(() => null);
-  if (!status?.model) return null;
+  if (!desk?.model) return null;
   const ask = async (m, { tier = 'default', onText, signal } = {}) => {
     const r = await fetch('/api/model', { method: 'POST', signal, headers: { 'content-type': 'application/json', 'x-academy': '1' }, body: JSON.stringify({ tier, messages: typeof m === 'string' ? [{ role: 'user', content: m }] : m }) }).catch((e) => { throw new AIError(signal?.aborted ? 'cancelled' : 'upstream_error', e.message); });
     if (!r.ok) throw new AIError(r.status === 429 ? 'rate_limited' : 'upstream_error', (await r.json().catch(() => null))?.error);
@@ -35,5 +34,5 @@ export async function connect() {
     if (!text.trim()) throw new AIError('empty_completion');
     return text;
   };
-  return { kind: 'lab', name: status.model, off: false, ask, json: async (m, o) => jsonIn(await ask(m, o)) };
+  return { kind: 'lab', name: desk.model, off: false, ask, json: async (m, o) => jsonIn(await ask(m, o)) };
 }

@@ -2,7 +2,11 @@
 import { h, swap, codeBlock } from '../dom.js';
 import { streetIndex } from '../../content.js';
 import { engagement, realProjects } from '../../progress.js';
-import { choice, say, options } from '../parts.js';
+import { choice, say, options, tick } from '../parts.js';
+import { LAB } from '../../../content/lab.js';
+import { PYTHON, passed } from '../../desk.js';
+import { item } from '../../../content/lessons/index.js';
+import { niceDate } from '../../engine/dates.js';
 
 const out = (href, text) => h('a', { href, target: '_blank', rel: 'noopener' }, text), to = (hash, text) => h('a', { href: '#' + hash }, text);
 const STEPS = [
@@ -19,8 +23,8 @@ export default async function help(app, parts) {
     h('div', { class: 'two wide-left' },
       h('div', { class: 'stack loose' }, how(on), questions(on)),
       h('div', { class: 'stack loose' }, h('section', { class: 'panel stack', id: 'help-ai' }), settings(app, prefs, set, on), await progress(app, on))),
-    h('div', { class: 'two wide-left' }, lab(on), h('div', { class: 'stack loose' }, privacy(on, hosted), limits(on)))));
-  const box = page.querySelector('#help-ai'), draw = () => swap(box, h('h2', null, 'AI'), aiPart(app, prefs, set, hosted, draw));
+    h('div', { class: 'two wide-left' }, h('section', { class: 'panel stack', id: 'help-lab' }), h('div', { class: 'stack loose' }, privacy(on, hosted), limits(on)))));
+  const box = page.querySelector('#help-ai'), draw = () => { swap(box, h('h2', null, 'AI'), aiPart(app, prefs, set, hosted, draw)); swap(page.querySelector('#help-lab'), h('h2', null, 'The lab on your own computer'), lab(app)); };
   draw(); app.met = () => (box.isConnected ? draw() : (app.met = null)); const off = app.voice.on(() => { const v = page.querySelector('#set-voice'); if (v) v.hidden = !app.voice.canSpeak; }); app.leave = () => { off(); app.met = null; };
   if (parts[0]) requestAnimationFrame(() => document.getElementById('help-' + parts[0])?.scrollIntoView({ block: 'start' }));
   return page;
@@ -88,12 +92,14 @@ async function progress(app, on) {
     h('details', null, h('summary', null, 'Delete things'), h('div', { class: 'row' }, h('button', { type: 'button', class: 'second small', id: 'delete-practice', onclick: practice }, 'Delete all practice'), h('button', { type: 'button', class: 'second small', id: 'delete-everything', onclick: everything }, 'Delete everything'))));
 }
 
-const lab = (on) => on('lab', 'The lab on your own computer', h('p', null, 'This page is enough for the whole course. The lab adds what a browser cannot do, and what you will use with real clients:'),
-  h('ul', null, h('li', null, 'an AI of your choice: OpenAI, Anthropic, or a model that runs on your own computer'), h('li', null, 'every client’s systems as a real web service with keys, limits, failures and webhooks'), h('li', null, 'an MCP server for you to finish, and an agent that uses it, both with automatic checks'), h('li', null, 'your programs outside the simulator, in ordinary Python')),
-  h('p', null, 'You need Node 20 or newer, and Python 3.11 or newer for the Python parts. Open a terminal in the project’s folder:'), codeBlock('npm start'), h('p', null, 'Then open ', h('code', null, 'http://localhost:4173'), '. Your progress there is separate: take it along with “Save a copy”.'),
-  h('h3', null, 'Connect an AI'), h('p', null, 'Copy the file ', h('code', null, 'lab/.env.example'), ' to ', h('code', null, 'lab/.env'), ' and fill in one of these:'), codeBlock('OPENAI_API_KEY=…\n\nANTHROPIC_API_KEY=…\n\n# a model on this computer, for example with Ollama\nMODEL_URL=http://localhost:11434/v1\nMODEL=gemma4'),
+const lab = (app) => [app.desk ? h('p', null, 'You are using it now. It adds what a browser cannot do, and what you will use with real clients:') : h('p', null, 'This page is enough for the whole course. The lab adds what a browser cannot do, and what you will use with real clients:'),
+  h('ul', null, h('li', null, 'your programs as ordinary files, in your own editor, with the client’s systems on the other end of a line'), h('li', null, 'a bike shop’s system as a real web service, with keys, limits, webhooks and bad days'), h('li', null, 'an AI of your choice: OpenAI, Anthropic, or a model on your own computer')),
+  h('h3', null, 'Five exercises'), h('p', null, 'You finish a small program, and a check tells you what still goes wrong. No AI is needed for the checks. What you pass counts towards your skills.'),
+  h('div', null, LAB.map((x) => { const had = passed(app).find((y) => y.id === x.id); return h('details', { class: 'case' }, h('summary', null, tick(!!had), h('span', { class: 'grow' }, x.name, h('small', { style: { display: 'block', 'font-weight': '400' } }, had ? `Passed on ${niceDate(had.on)}` : 'Not passed yet'))), h('div', { class: 'stack tight' }, h('p', null, x.about), h('p', null, 'The program is ', h('code', null, 'lab/python/' + x.file), '. ', x.needs ? 'It needs two libraries, see ' : null, x.needs ? h('code', null, 'lab/README.md') : null, x.needs ? '. ' : null, 'In the folder ', h('code', null, 'lab/python'), ', this checks it:'), codeBlock(`${PYTHON} check.py ${x.id}`), h('p', null, to('lesson-' + x.lesson, `Lesson: ${item(x.lesson).title}`)))); })),
+  h('h3', null, 'Start it'), h('p', null, 'You need ', out('https://nodejs.org', 'Node 22'), ' or newer, and ', out('https://www.python.org/downloads/', 'Python 3.10'), ' or newer. Open a terminal in the project’s folder:'), codeBlock('npm install\nnpm start'), h('p', null, 'Then open ', h('code', null, 'http://localhost:4173'), '. Your progress there is separate: take it along with “Save a copy”.'),
+  h('h3', null, 'Connect an AI'), h('p', null, 'The first start makes the file ', h('code', null, 'lab/.env'), '. Fill in one of these, and start the lab again:'), codeBlock('# OpenAI\nOPENAI_API_KEY=…\n\n# Anthropic, after signing in with: ant auth login\nAI=anthropic\n# or with a key\nANTHROPIC_API_KEY=…\n\n# a model on this computer, for example with Ollama\nMODEL_URL=http://localhost:11434/v1\nMODEL=gemma4'),
   h('p', null, 'Keys stay in that file on your computer. They are never sent to the page, and Git ignores the file. Providers charge by use, so set a spending limit in your account first. A local model costs nothing: install ', out('https://ollama.com', 'Ollama'), ', then run ', h('code', null, 'ollama run gemma4'), '. ', to('lesson-local-models', 'The lesson on local models'), ' tells you when that is a good idea.'),
-  h('h3', null, 'Work with the client’s systems'), h('p', null, 'The file ', h('code', null, 'lab/README.md'), ' goes on from here: the web service, the Python kit, the MCP server and the agent, one step at a time.'));
+  h('p', null, 'The file ', h('code', null, 'lab/README.md'), ' goes on from here, one step at a time.')];
 
 const privacy = (on, hosted) => on('privacy', 'What is kept, and where', h('ul', null,
   h('li', null, hosted ? 'Your progress is kept in this browser and in a private place that belongs to you on this page. If you share the page, other people see their own progress, not yours.' : 'Your progress is kept in this browser, on this computer, and nowhere else.'),

@@ -3,10 +3,10 @@
 In the academy on this computer, open a client's Build page and choose "Work in my own editor".
 Your program is then a file in lab/programs, and this tests it:
 
-    python run.py <client> <system>              with the practice model
-    python run.py <client> <system> --rough      with a bad connection: some calls fail
-    python run.py <client> <system> --live       with the AI from lab/.env. That costs money, usually a few cents
-    python run.py <client> <system> --show T3    everything that happened in case T3
+    python3 run.py <client> <system>              with the practice model
+    python3 run.py <client> <system> --rough      with a bad connection: some calls fail
+    python3 run.py <client> <system> --live       with the AI from lab/.env. That costs money, usually a few cents
+    python3 run.py <client> <system> --show T3    everything that happened in case T3
 
 These are the same test cases as in the page. The acceptance test stays there.
 """

@@ -32,6 +32,7 @@ export function openMemory({ data = join(here, 'data'), programs = join(here, 'p
     },
     program(client, system) { const path = place(client, system); return existsSync(path) ? { path, source: readFileSync(path, 'utf8') } : null; },
     async open(client, system) { return SAFE.test(client) && state.opened[client]?.includes(system) ? load(client) : null; },
-    passed(exercise, result) { state.exercises[exercise] = { ...result, on: new Date().toISOString().slice(0, 10) }; save(); },
+    /** An exercise that passed all of its checks, together with the program that did it. */
+    passed(exercise, { checks, source }) { const at = new Date().toISOString(); state.exercises[exercise] = { checks, on: at.slice(0, 10), at, source }; save(); },
   };
 }

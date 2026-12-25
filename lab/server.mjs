@@ -32,16 +32,17 @@ export async function startLab({ settings = readSettings(), memory = openMemory(
   async function api(req, res, url) {
     if (!trusted(req)) return json(res, 403, { error: 'Only the academy on this computer may ask that.' });
     const [, , what, client, system] = url.pathname.split('/').map(decodeURIComponent);
-    if (what === 'status' && req.method === 'GET') return json(res, 200, { lab: true, model: model?.name ?? null, problem: settings.ai?.problem ?? null, exercises: Object.fromEntries(EXERCISES.map((x) => [x, memory.state.exercises[x] ?? null])) });
+    if (what === 'status' && req.method === 'GET') return json(res, 200, { lab: true, model: model?.name ?? null, problem: settings.ai?.problem ?? null, exercises: Object.fromEntries(EXERCISES.map((x) => { const e = memory.state.exercises[x]; return [x, e ? { checks: e.checks, on: e.on, at: e.at } : null]; })) });
+    if (what === 'exercises' && req.method === 'GET' && EXERCISES.includes(client)) return json(res, 200, { source: memory.state.exercises[client]?.source ?? null });
     if (what === 'model' && req.method === 'POST') return think(req, res);
     if (what === 'programs' && SAFE.test(client ?? '') && SAFE.test(system ?? '')) {
-      if (req.method === 'GET') { const p = memory.program(client, system); return p ? json(res, 200, { file: relative(root, p.path), source: p.source }) : json(res, 404, { error: 'There is no such file yet.' }); }
+      if (req.method === 'GET') { const p = memory.program(client, system); return json(res, 200, p ? { file: relative(root, p.path), source: p.source } : { file: null, source: null }); }
       if (req.method === 'PUT') { const b = await body(req, 2e6); if (typeof b.source !== 'string') return json(res, 400, { error: 'The program is missing.' }); const path = memory.keep(client, system, b); return path ? json(res, 200, { file: relative(root, path) }) : json(res, 404, { error: 'The lab does not know this client.' }); }
     }
     return json(res, 404, { error: 'There is nothing here.' });
   }
   async function think(req, res) {
-    if (!model) return json(res, 503, { error: settings.ai?.problem ?? 'The lab was started without an AI. See lab/.env.example.' });
+    if (!model) return json(res, 503, { error: settings.ai?.problem ?? 'The lab was started without an AI. lab/.env says how to connect one.' });
     const { messages, tier } = await body(req, 1e6), good = Array.isArray(messages) && messages.length && messages.every((m) => ['user', 'assistant'].includes(m?.role) && typeof m.content === 'string');
     if (!good) return json(res, 400, { error: 'The request has no messages.' });
     if (running >= 4) return json(res, 429, { error: 'Four answers are being written already. Wait for one of them.' });
@@ -64,7 +65,7 @@ export async function startLab({ settings = readSettings(), memory = openMemory(
   const server = createServer(async (req, res) => {
     try {
       const url = new URL(req.url, `http://${req.headers.host ?? 'localhost'}`), at = url.pathname;
-      if (at === '/v1/exercises' && req.method === 'POST' && req.headers.authorization === `Bearer ${settings.key}`) { const { exercise, passed, checks } = await body(req, 1e5); if (!EXERCISES.includes(exercise)) return json(res, 400, { error: { code: 'bad_request', message: 'There is no such exercise.' } }); if (passed) memory.passed(exercise, { checks: Number(checks) || 0 }); return json(res, 200, { ok: true }); }
+      if (at === '/v1/exercises' && req.method === 'POST' && req.headers.authorization === `Bearer ${settings.key}`) { const { exercise, passed, checks, source } = await body(req, 5e5); if (!EXERCISES.includes(exercise)) return json(res, 400, { error: { code: 'bad_request', message: 'There is no such exercise.' } }); if (passed) memory.passed(exercise, { checks: Number(checks) || 0, source: String(source ?? '') }); return json(res, 200, { ok: true }); }
       if (at === '/v1' || at.startsWith('/v1/')) return await service.handle(req, res, url);
       if (at.startsWith('/api/')) return await api(req, res, url);
       return file(req, res, url);
@@ -83,7 +84,7 @@ if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
   }
   try {
     const lab = await startLab({ settings });
-    console.log(`\n  The academy is open at  ${lab.url}\n  The practice service    ${lab.url}/v1   (keys are in lab/.env, first steps in lab/README.md)\n  AI                      ${lab.model ? `${lab.model.name}, key from ${ai.from}. You pay the provider for what you use.` : ai?.problem ?? 'none. Everything works without one. To connect one, see lab/.env.example.'}\n\n  Stop it with Control and C.\n`);
+    console.log(`\n  The academy is open at  ${lab.url}\n  The practice service    ${lab.url}/v1   (keys are in lab/.env, first steps in lab/README.md)\n  AI                      ${lab.model ? `${lab.model.name}, key from ${ai.from}. You pay the provider for what you use.` : ai?.problem ?? 'none. Everything works without one. To connect one, open lab/.env.'}\n\n  Stop it with Control and C.\n`);
   } catch (e) {
     console.error(e.code === 'EADDRINUSE' ? `Port ${settings.port} is taken. Is the lab running already? Otherwise choose another one: LAB_PORT=4180 in lab/.env.` : e.message); process.exit(1);
   }

@@ -135,6 +135,9 @@ Whichever you choose, switch on **tracing**. When five steps have each done some
       { t: 'The sender only', why: 'Better than all three. But then a model decides to whom mail goes, and it can be talked into things.' },
       { t: 'All three, it is simpler', why: 'Then a sentence in a stranger’s email is enough to send mail in the client’s name.' },
     ] },
+    `## Do it for real
+
+The last exercise in the lab is a team of two. One model writes to a customer, code compares every price with the price list, and a second model reads what is left. [How to start the lab](#help-lab).`,
   ],
   sources: ['[Agents SDK: orchestrating several agents](https://openai.github.io/openai-agents-python/multi_agent/)', '[Building effective agents](https://www.anthropic.com/engineering/building-effective-agents), by Anthropic, on starting simple'],
 };

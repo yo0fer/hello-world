@@ -9,6 +9,8 @@ import { plural } from '../../engine/format.js';
 import { BUILDS } from '../../../content/builds.js';
 import { develop, liveModel } from '../../ai/prompts.js';
 import { pickSamples } from '../../engine/portfolio.js';
+import { PYTHON } from '../../desk.js';
+import { hash32 } from '../../engine/rng.js';
 import { say, tick, cross } from '../parts.js';
 
 const AI_DOC = [['ai.classify(text, labels, instructions="")', 'Picks one label. Labels are best given with their meaning: {"booking": "wants a visit"}.'], ['ai.extract(text, fields, context="")', 'Pulls out values. Missing ones come back as None. Say in the context what today is.'], ['ai.write(instructions, facts=None, language="en")', 'Writes a message from the facts you give it.'], ['ai.answer(question, sources, instructions="")', 'Answers from your sources. Gives back answer, source and found.']];
@@ -57,6 +59,21 @@ export default function build(ctx) {
     } catch (e) { swap(bar, say('bad', h('p', null, e.message))); }
     buttons(false);
   }
+
+  /* In the lab, the same program can also be an ordinary file. b.filed: what page and file had in common the last time. */
+  const own = h('section', { class: 'panel stack tight', id: 'own-editor', hidden: true }), same = (v) => v.replace(/\r\n/g, '\n').trimEnd(), print = (v) => hash32(same(v));
+  async function look(said = '') {
+    const desk = app.desk; if (!desk) return; own.hidden = false;
+    const { file, source } = await desk.read(client.id, sol.surface).catch(() => ({})), here = print(ed.value), there = file ? print(source) : null, sure = (what) => app.confirm(what, 'What is there now was changed since the two were last the same. It cannot be brought back.', 'Replace it');
+    const put = async () => { if (file && there !== b.filed && there !== here && !await sure('Replace the program in the file?')) return; try { await desk.keep(client.id, sol.surface, { source: ed.value, sealed: app.store.get('client-' + client.id)?.sealed }); b.filed = print(ed.value); save(); look(file ? 'The file has this version now.' : ''); } catch (e) { app.toast(e.message); } };
+    const take = async () => { if (here !== b.filed && !await sure('Replace the program on this page?')) return; ed.value = source; b.filed = there; save(); look('The version from the file is in the editor above. Run the tests on it.'); };
+    const button = (first, id, what, label) => h('button', { type: 'button', id, class: first ? '' : 'second', onclick: what }, label), changed = here !== there && there !== b.filed;
+    swap(own, h('h2', null, 'Your own editor'), !file ? [h('p', null, 'With a real client your program is a file on a computer, and their systems are on the other end of a line. You can work like that here as well: in any editor, with the same tests in a terminal.'), h('div', { class: 'row' }, button(false, 'to-file', put, 'Make it a file'))]
+      : [h('p', null, 'The file is ', h('code', null, file), '. To test it, open a terminal in the folder ', h('code', null, 'lab/python'), ':'), codeBlock(`${PYTHON} run.py ${client.id} ${sol.surface}`), h('p', { class: 'soft' }, 'Add ', h('code', null, '--rough'), ' for a bad connection', desk.model ? [', or ', h('code', null, '--live'), ` for ${desk.model}. That costs money, usually a few cents`] : null, '.'),
+        h('p', { role: 'status' }, said || (here === there ? 'File and page have the same program.' : changed && here !== b.filed ? 'File and page have both changed since they were last the same.' : changed ? 'You have changed the file. Bring it here for the acceptance test.' : 'You have changed the program on this page. The file still has the older one.')),
+        here === there ? null : h('div', { class: 'row' }, button(changed, 'from-file', take, 'Bring the file here'), button(!changed, 'to-file', put, 'Put this version into the file'))]);
+  }
+  app.met = () => (own.isConnected ? look() : (app.met = null)); app.leave = () => { app.met = null; }; look();
   const buttons = (off) => document.querySelectorAll('[data-run]').forEach((x) => { x.disabled = off; });
   const deploy = () => { if (b.tests?.source !== ed.value || b.tests.blocked.length) { app.toast('Run the tests on this version first. Nothing that protects customers may fail.'); return; } b.live = ed.value; note(eng, { kind: 'patch' }); save(); app.toast('The new version is live.'); app.refresh(); };
   show(mem.run);
@@ -84,7 +101,7 @@ export default function build(ctx) {
     h('section', { class: 'stack' }, h('div', { class: 'row apart' }, h('h2', null, 'Your program'), h('span', { class: 'soft' }, guide.trigger)), ed.el,
       h('div', { class: 'row' }, h('button', { type: 'button', id: 'run', 'data-run': '', onclick: () => run() }, 'Run the tests'), h('button', { type: 'button', class: 'second', id: 'accept', 'data-run': '', onclick: () => run('accept') }, 'Acceptance test'), app.model ? h('button', { type: 'button', class: 'second', 'data-run': '', onclick: () => run('live') }, 'Try six cases with a live model') : null, live && eng.stage === 'pilot' ? h('button', { type: 'button', id: 'deploy', disabled: b.live === b.source && !!b.live, onclick: deploy }, 'Put this version live') : null, h('label', { class: 'tick' }, h('input', { type: 'checkbox', id: 'rough' }), h('span', null, 'Make their systems fail now and then'))),
       bar, h('div', { class: 'row' }, h('small', null, 'Control and Enter also runs the tests. Tab indents.'), h('button', { type: 'button', class: 'plain small', onclick: async () => { if (await app.confirm('Go back to the first version?', 'Your current code will be replaced. Download it first if you want to keep it.', 'Start again')) { ed.value = guide.starter; mem.run = null; save(); app.refresh(); } } }, 'Start again'), h('button', { type: 'button', class: 'plain small', onclick: () => app.download(`${client.id}-${sol.surface}.py`, ed.value, 'text/x-python') }, 'Download it'))),
-    h('section', { class: 'panel stack tight' }, h('h2', null, 'On the bench'), reference, model, pieces),
+    own, h('section', { class: 'panel stack tight' }, h('h2', null, 'On the bench'), reference, model, pieces),
     out, b.accepted && eng.stage === 'pilot' ? h('div', { class: 'row' }, h('button', { type: 'button', id: 'to-pilot', onclick: () => go('pilot') }, 'Go to the pilot')) : null,
   ];
 }

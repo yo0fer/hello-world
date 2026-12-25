@@ -7,8 +7,8 @@
 
 You can also ask from the terminal, without writing a program:
 
-    python academy.py GET /repairs/R1046
-    python academy.py POST /repairs/R1046/notes '{"text": "Rang, no answer."}'
+    python3 academy.py GET /repairs/R1046
+    python3 academy.py POST /repairs/R1046/notes text="Rang, no answer."
 """
 import json
 import os
@@ -104,13 +104,31 @@ def _read(status, response):
     return Answer(status, data, response.headers)
 
 
+def _from_words(words):
+    """text="Rang, no answer." fail=2   becomes   {"text": "Rang, no answer.", "fail": 2}. JSON is fine too."""
+    if not words:
+        return None
+    if words[0].lstrip().startswith("{"):
+        return json.loads(" ".join(words))
+    data = {}
+    for word in words:
+        name, equals, value = word.partition("=")
+        if not equals:
+            raise ValueError(f"I do not understand “{word}”")
+        try:
+            data[name] = json.loads(value)
+        except ValueError:
+            data[name] = value
+    return data
+
+
 if __name__ == "__main__":
-    if len(sys.argv) < 3 or not sys.argv[2].startswith("/"):
+    if len(sys.argv) < 3:
         raise SystemExit(__doc__)
     try:
-        reply = request(sys.argv[1].upper(), LAB + sys.argv[2], json.loads(sys.argv[3]) if len(sys.argv) > 3 else None, key=setting("LAB_KEY"))
+        reply = request(sys.argv[1].upper(), LAB + "/" + sys.argv[2].lstrip("/"), _from_words(sys.argv[3:]), key=setting("LAB_KEY"))
     except ValueError as problem:
-        raise SystemExit(f"The last part is not JSON: {problem}\nAn example: '{{\"text\": \"Rang, no answer.\"}}'")
+        raise SystemExit(f"{problem}.\nAn example: python3 academy.py POST /repairs/R1046/notes text=\"Rang, no answer.\"")
     except NoAnswer as problem:
         raise SystemExit(str(problem))
     print(reply.status)

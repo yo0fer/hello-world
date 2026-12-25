@@ -1,0 +1,8 @@
+{
+  "name": "Main Street AI academy",
+  "image": "mcr.microsoft.com/devcontainers/javascript-node:22",
+  "features": { "ghcr.io/devcontainers/features/python:1": { "version": "3.13" } },
+  "postCreateCommand": "npm install && npm run setup && python3 -m venv lab/python/.venv && lab/python/.venv/bin/pip install -r lab/python/requirements.txt",
+  "forwardPorts": [4173],
+  "portsAttributes": { "4173": { "label": "The academy", "onAutoForward": "openBrowser" } }
+}

@@ -136,7 +136,7 @@ If a key ever ends up in public, do not only delete the file. Make a new key and
     ] },
     `## Do it for real
 
-This page cannot open a port on your computer. The **local lab** can. It runs the same clients on your machine with a real API, real webhooks and an MCP server for you to finish, and it checks your work. The [help page](#help) shows how to start it.`,
+This page cannot open a door on your computer. The **lab** can. It is part of this course, and it runs a bike shop’s system as a real web service. Three exercises there belong to this lesson: read an API page by page, answer a webhook, and finish an MCP server that ChatGPT or Claude can use. A check tells you what still goes wrong. [How to start the lab](#help-lab).`,
   ],
   sources: ['[Model Context Protocol](https://modelcontextprotocol.io) and its [Python SDK](https://github.com/modelcontextprotocol/python-sdk)', '[OWASP’s cheat sheet on keeping secrets](https://cheatsheetseries.owasp.org/cheatsheets/Secrets_Management_Cheat_Sheet.html)'],
 };

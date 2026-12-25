@@ -1,8 +1,8 @@
 """Checks your exercises, the way a bad day at a client would.
 
-    python check.py             shows the five exercises, and which ones you have passed
-    python check.py api         checks one: api, webhook, mcp, agent or team
-    python check.py api --first     stops at the first "no"
+    python3 check.py             shows the five exercises, and which ones you have passed
+    python3 check.py api         checks one: api, webhook, mcp, agent or team
+    python3 check.py api --first     stops at the first "no"
 
 The lab has to be running (npm start). Each check puts the shop back to Tuesday morning first.
 """
@@ -225,6 +225,8 @@ class Program:
         if not until(lambda: self.process.poll() is not None or _open(self.port), 15) or self.process.poll() is not None:
             time.sleep(0.2)
             raise NotYet(f"webhook.py did not start. It said: {short(''.join(self.said[-4:]))}")
+        # The door is open a moment before the program tells the shop where to ring. Without this, the shop would ring for our own finished repair as well.
+        until(lambda: any(f":{self.port}/" in hook["url"] for hook in shop("GET", "/webhooks")["data"]), 3)
 
     def stop(self):
         self.process.kill()
@@ -243,7 +245,7 @@ class Program:
             line.sendall(f"POST /events HTTP/1.1\r\nHost: 127.0.0.1\r\nConnection: close\r\nContent-Type: application/json\r\nX-Signature: {right if signature is None else signature}\r\nContent-Length: {len(body)}\r\n\r\n".encode() + body)
             try:
                 reply = line.recv(200).decode("latin-1")
-            except TimeoutError:
+            except socket.timeout:
                 raise NotYet("There was no answer within 8 seconds.") from None
         status = re.match(r"HTTP/1\.\d (\d+)", reply)
         expect(status, "The line went dead without an answer.")
@@ -851,7 +853,7 @@ def main():
             passed = request("GET", LAB.replace("/v1", "/api/status")).data["exercises"]
             for name, (file, title) in EXERCISES.items():
                 print(f"  {name:8} {file:14} {title}" + (f"  (passed on {passed[name]['on']})" if passed.get(name) else ""))
-            print("\nStart one with, for example: python check.py api")
+            print("\nStart one with, for example: python3 check.py api")
             return 0
         if words_given[0] not in EXERCISES:
             raise SystemExit(f"There is no exercise “{words_given[0]}”. There are: {', '.join(EXERCISES)}.")
@@ -859,11 +861,12 @@ def main():
             try:
                 import agents, mcp, pydantic  # noqa: F401
             except ImportError as e:
-                raise SystemExit(f"The library “{e.name}” is not installed yet. In this folder: pip install -r requirements.txt")
+                there = (HERE / ".venv").exists()
+                raise SystemExit(f"This exercise needs the library “{e.name}”. In this folder:\n\n" + ("" if there else "    python3 -m venv .venv\n") + "    source .venv/bin/activate          (on Windows: .venv\\Scripts\\activate)\n" + ("" if there else "    pip install -r requirements.txt\n") + "\nIn every new terminal, the line with “activate” is enough.")
         good, total = run(words_given[0], folder)
         fresh()
         if folder == HERE:
-            shop("POST", "/exercises", {"exercise": words_given[0], "passed": good == total, "checks": total})
+            shop("POST", "/exercises", {"exercise": words_given[0], "passed": good == total, "checks": total, "source": (HERE / EXERCISES[words_given[0]][0]).read_text(encoding="utf-8")})
         print(f"\n{good} of {total}. " + ("Done. The academy has made a note of it." if good == total and folder == HERE else "That is all of them." if good == total else "Look at the first “no”, change one thing, and run this again."))
         return 0 if good == total else 1
     except NoAnswer as problem:

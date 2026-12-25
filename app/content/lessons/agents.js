@@ -176,6 +176,9 @@ You will recognize every part: small tools with a clear description, a person fo
       { t: 'The model', why: 'It did what anybody would do with a tool that is called “find ticket” and has no instructions.' },
       { t: 'The limit, so it can try more often', why: 'Then it fails more often, at your expense.' },
     ] },
+    `## Do it for real
+
+In the lab on your own computer you can finish this agent. It works for the front desk of a bike shop, uses an MCP server that you have built yourself, and has to ask Nell before it texts anybody. The check plays a model that behaves badly, so you see whether your leash holds. [How to start the lab](#help-lab).`,
   ],
   sources: ['[OpenAI Agents SDK for Python](https://openai.github.io/openai-agents-python/): tools, approvals, limits and tracing', 'The rule about two out of three was popularised by Simon Willison as [the lethal trifecta](https://simonwillison.net/2025/Jun/16/the-lethal-trifecta/).'],
 };

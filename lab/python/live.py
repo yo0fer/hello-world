@@ -17,5 +17,5 @@ def connected_model():
     if kind == "openai" and key:
         return OpenAIResponsesModel(model=name or "gpt-6.2-sol", openai_client=AsyncOpenAI(api_key=key))
     if kind == "anthropic":
-        raise SystemExit("This exercise uses OpenAI's Agents SDK. To talk to it yourself, connect OpenAI or a local model in lab/.env.\nThe checks work without any model: python check.py")
-    raise SystemExit("No model is connected yet. lab/.env.example shows how.\nThe checks work without one: python check.py")
+        raise SystemExit("This exercise uses OpenAI's Agents SDK. To talk to it yourself, connect OpenAI or a local model in lab/.env.\nThe checks work without any model: python3 check.py")
+    raise SystemExit("No model is connected yet. lab/.env says how.\nThe checks work without one: python3 check.py")
