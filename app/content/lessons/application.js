@@ -9,13 +9,13 @@ export default {
 
 The program started on November 23, 2026, in twenty communities in the United States. People elsewhere can apply or say that they are interested. As far as is known, the form asks for:
 
-- your name and city, and whether you can work there **in person**
+- your name and city, and whether you can work there **in person**. If you have no company, enter “N/A” for its name
 - whether you can give **four full days a month** of free, hands-on help, plus a monthly workshop
 - **a real problem you solved with AI: what you did, and what changed for the person who uses it**
 - one link: LinkedIn, X or a portfolio
 - which skills you bring
 
-You may also say who you would work with on your first community day, and add one or two testimonials.
+You may also say who you would work with on your first community day, and add one or two testimonials. Keep a picture of the confirmation page: it is the only receipt.
 
 The third question decides. How they choose has not been published, so anybody who promises you a place, or an acceptance rate, is guessing. What the questions tell you is what they care about: **real help, for local people, that lasts.**`,
     { type: 'sort', id: 'counts', ask: 'What may you use to answer the question about a real problem?', bins: [{ id: 'yes', name: 'Yes, it is real' }, { id: 'skill', name: 'Only as practice, and say so' }, { id: 'no', name: 'Not at all' }], items: [
@@ -65,6 +65,15 @@ Never write it for them, and never polish it until it sounds like you. If they s
       { t: 'Write it. She said that I may', why: 'She agreed, but it is still your opinion with her name on it. If somebody rings her, she will not know what she said.' },
       { t: 'Leave it out', why: 'A pity. She would like to help. Make it easier for her.' },
     ] },
+    `## What else helps
+
+None of this is asked for. It helps because it brings you closer to owners, or gives somebody else a reason to vouch for you.
+
+- **Volunteer with SCORE**, the national network of mentors for small businesses. It also looks for people who run workshops. You get a room, an audience and a local contact, and it answers the question about teaching better than anything you say about yourself.
+- **Visit your Small Business Development Center.** In 2026 OpenAI agreed to train about 150 of its advisors, who are to hold workshops themselves. Offer to help at one.
+- **Take OpenAI’s own free courses** at OpenAI Academy. Finish a pathway with at least 80 percent on each assessment, and you get a certificate of completion. OpenAI says that it is not a certification. It shows that you know their tools, not that you have helped anybody.
+
+If you have time for only one of these, take the first.`,
     `## Send it, and carry on
 
 There is no known deadline. So do not wait until you feel ready. Wait until **one real story is true and measured**. Then send it, and go on working: another small project, another workshop. If they come back to you in two months, you will have more to tell. If they never do, you will have three clients, a workshop and a portfolio, and that was the point in the first place.`,
@@ -72,6 +81,8 @@ There is no known deadline. So do not wait until you feel ready. Wait until **on
   sources: [
     '[OpenAI OpenWorks](https://openai.com/openworks/), and [how to apply](https://help.openai.com/en/articles/20001724-how-to-apply-to-openworks-and-follow-up-on-your-application)',
     'Reports on the launch: [Decrypt](https://decrypt.co/383848/openai-will-pay-8k-preach-ai-gospel-small-businesses) and [Forbes](https://www.forbes.com/sites/jonmarkman/2026/11/24/openai-will-pay-ai-experts-up-to-8000-a-month-to-help-small-businesses/)',
+    '[Volunteering with SCORE](https://www.score.org/volunteer), and what it asks of [people who run workshops](https://supportcenter.score.org/kb/article/595-workshop-presenter-guidelines/)',
+    'OpenAI and the [Small Business Development Centers](https://openai.com/index/helping-small-businesses-put-ai-to-work/). OpenAI Academy: [courses and certificates](https://help.openai.com/en/articles/20001270-openai-academy-courses)',
     'Going through the form question by question: [Layer3 Labs](https://www.layer3labs.io/guides/openai-openworks-partner-application), not affiliated with OpenAI',
   ],
 };
