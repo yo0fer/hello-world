@@ -1,0 +1,13 @@
+node_modules/
+# Unsealed client files contain the answers. Use tools/seal.mjs to edit them.
+authoring/
+# Downloaded and built by tools/fetch-python.mjs
+app/vendor/
+# Local lab
+lab/.env
+lab/python/.venv/
+__pycache__/
+*.pyc
+.venv/
+test-results/
+.DS_Store
