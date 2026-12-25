@@ -6,6 +6,7 @@ import { newEngagement } from '../../engine/engagement.js';
 import { solution } from '../../engine/proposal.js';
 import { WEEKS } from '../../engine/pilot.js';
 import { simTag, stars } from '../parts.js';
+import { askMentor } from '../mentor.js';
 
 export const STOPS = [['brief', 'Brief'], ['people', 'People'], ['records', 'Records'], ['findings', 'Findings'], ['proposal', 'Proposal'], ['build', 'Build'], ['pilot', 'Pilot'], ['report', 'Results'], ['debrief', 'Debrief']];
 const FILES = { brief: './brief.js', people: './people.js', records: './records.js', findings: './findings.js', proposal: './proposal.js', build: './build.js', pilot: './pilot.js', report: './report.js', debrief: './debrief.js' };
@@ -34,6 +35,7 @@ export default async function view(app, parts) {
   const side = h('aside', { class: 'side stack' },
     shop(client.look, { sign: client.look.sign ?? client.short, lit: true, label: `${client.name}, a storefront` }),
     h('div', { class: 'about stack tight' }, h('strong', null, client.name), h('span', { class: 'soft' }, `${client.industry}, ${client.place}`), h('span', { class: 'row' }, simTag()), stars(client.tier), h('span', { class: 'soft' }, `Day ${eng.day + 1}, ${(eng.minutes / 60).toFixed(1)} hours used`)),
+    h('button', { type: 'button', class: 'second small', id: 'mentor', onclick: () => askMentor(ctx) }, h('span', { class: 'room-wide' }, 'Ask your mentor'), h('span', { class: 'room-narrow' }, 'Mentor')),
     h('nav', { 'aria-label': `${client.name}, steps` }, h('ul', { class: 'stops' }, STOPS.map(([k, name]) => { const s = stops[k], cls = k === stop ? 'now' : s.done ? 'done' : ''; return h('li', { class: cls }, s.open ? h('a', { href: `#client-${id}${k === 'brief' ? '' : '-' + k}`, 'aria-current': k === stop ? 'step' : null }, h('i'), name) : h('span', { title: s.why }, h('i'), name)); }))));
   requestAnimationFrame(() => { const list = side.querySelector('.stops'), now = list?.children[at]; if (now && list.scrollWidth > list.clientWidth) list.scrollLeft = now.offsetLeft - list.clientWidth / 2 + now.offsetWidth / 2; });
   return h('div', { class: 'band' }, h('div', { class: 'in room' }, side, h('div', { class: 'stack loose' }, body)));

@@ -172,11 +172,21 @@ const WATCH = {
   reminders: ['Compare yesterday’s texts with yesterday’s bookings.', 'Look at every cancelled time. Was it offered to somebody?', 'Check that nobody who opted out got a text.'], quotes: ['Pick two drafts and work them out by hand.', 'Look at quotes that needed approval. Did they wait?', 'Update the price book when a supplier changes a price.'],
   orders: ['Compare five orders with the messages they came from.', 'Look at the questions it asked. Were they needed?', 'Add new names people use for products to the catalog.'], forecast: ['Compare what it suggested with what sold.', 'Note the days when somebody overruled it, and why.', 'Tell it about events it could not know.'],
   knowledge: ['Read the questions it could not answer. Write those pages first.', 'Open the source of three answers. Do they match?', 'Remove or mark documents that are out of date.'], outreach: ['Compare people who got a message with people who did not.', 'Count the replies that say stop.', 'Check that the offers cost what you allowed.'],
+  routine: ['Ask somebody to show you the last time they did it. Showing tells you more than asking whether they do.', 'Count how often it was skipped, and ask why. There is usually a good reason.', 'Take out one step that nobody needs.'], feature: ['Check that the setting is still on. Updates sometimes change it.', 'Compare five results with how they would have been done by hand.', 'Ask whether anybody still does it the old way as well.'],
+  hire: ['Ask the new person what was unclear this week, and write the answer where the next one will find it.', 'Look at the number you agreed to count, not at how busy everybody seems.', 'Talk alone for ten minutes. People who are unhappy leave without a word.'], ads: ['Count new customers who came because of it, not clicks.', 'Check that you could serve everybody who came.', 'Stop what has brought nobody for two weeks.'],
+};
+/** What to do when a change without software stops working. */
+const SLIPS = {
+  routine: ['Do not begin with a reminder. Ask what gets in the way.', 'Change the routine until doing it is easier than skipping it.', 'If it slips a third time, people are not the problem. Then a small program may be worth its price.'],
+  feature: ['Switch the setting off, and do it the old way for the day.', 'Write down what went wrong, with one example.', 'Send the example to the maker’s support. You are already paying for that.', 'Try it on five cases before everybody uses it again.'],
+  hire: ['Find out first whether the person lacks time, knowledge or a decision from somebody else.', 'Fix that one thing, and agree on what should be different in two weeks.', 'Until then, go back to who did it before.'],
+  ads: ['Pause it. That takes a minute and costs nothing.', 'Ask the last five new customers how they found you.', 'Change one thing at a time, or you will not know what helped.'],
 };
 /** What the client’s own people need once the builder has gone. */
 export function handbook(ctx, { drawing = null, guide = null, samples = null } = {}) {
   const g = gather(ctx), { client, p, a, sol, build, owner, weeks, project } = g, champion = p.champion ? personOf(client, p.champion) : owner, patches = g.eng.events.filter((e) => e.kind === 'patch').length;
-  if (!build) return { title: sol ? sol.name : 'How it works', kind: 'sim', blocks: [banner(g), P(sol ? 'This solution needed no software. What changed is how people work.' : 'Nothing has been built yet.'), sol ? P(sol.about) : null].filter(Boolean) };
+  if (sol && !sol.build) return withoutSoftware(g, champion);
+  if (!build) return { title: sol ? sol.name : 'How it works', kind: 'sim', blocks: [banner(g), P('Nothing has been built yet.'), sol ? P(sol.about) : null].filter(Boolean) };
   const tests = build.accepted?.checks ?? build.tests?.checks ?? [], out = [banner(g), P(guide?.goal ?? sol.about), F([['Looked after by', champion?.name], ['Runs', guide?.trigger?.replace(/^It runs /, '').replace(/\.$/, '')], ['Costs to run', a ? per(a.monthly) : ''], ['Accepted with', build.accepted ? `${build.accepted.score} of 100` : 'not accepted yet']])];
   if (drawing) out.push(H('How the parts fit together'), D(drawing));
   if (samples?.length) out.push(H('Watch it work'), ...samples.map((s) => ({ t: 'sample', ...s })));
@@ -188,6 +198,18 @@ export function handbook(ctx, { drawing = null, guide = null, samples = null } =
   if (weeks.length) out.push(P(`Live for ${plural(weeks.length, 'week')}${patches ? `, and changed ${patches === 1 ? 'once' : `${patches} times`} since the start` : ''}.`));
   out.push({ t: 'code', source: project.build.live ?? project.build.source, title: 'The program', name: `${client.id}-${sol.surface}.py` });
   return { title: sol.name, kind: 'sim', blocks: out.filter(Boolean) };
+}
+
+/** Not every fix is a program. People still need to know what changed, who looks after it, and what to do when it slips. */
+function withoutSoftware(g, champion) {
+  const { client, p, a, f, sol, weeks, owner } = g, parts = (client.negotiation.scope ?? []).filter((s) => (a ?? p).scope?.includes(s.id)), first = champion?.name.split(' ')[0];
+  return { title: sol.name, kind: 'sim', blocks: [banner(g), P('This needs no new software. What changes is how people work, so this page is for the people who do it.'),
+    F([['Looked after by', champion?.name], ['Costs to run', a ? per(a.monthly) : ''], ['In use', weeks.length ? `for ${plural(weeks.length, 'week')}` : 'not yet'], ['What we count', p.metric]]),
+    H('What changes'), P(sol.about), parts.length ? L(parts.map((s) => s.name)) : null,
+    H('How to show it to somebody new'), L([p.training ? `Plan ${plural(p.training, 'hour')}. Do it once yourself while they watch, once together, and once while you watch.` : 'Do it once yourself while they watch, once together, and once while you watch.', 'Let them say in their own words why it is done this way. Whoever knows the reason keeps to it.', `Questions go to ${first ?? owner.name.split(' ')[0]}. Write the answer down the second time somebody asks.`]),
+    H('Every week, for ten minutes'), L([...WATCH[sol.id], p.metric ? 'Write down the number you count, with the date. A list of ten dates tells you more than any report.' : null].filter(Boolean)),
+    H('If it slips'), L(SLIPS[sol.id], true),
+    f?.monthly ? P(`It is worth looking after: the problem cost about ${about(f.monthly)} a month before.`) : null].filter(Boolean) };
 }
 
 /** Eight slides at most, for ten minutes with the owner. One idea on each. */

@@ -36,9 +36,3 @@ export async function connect() {
   };
   return { kind: 'lab', name: status.model, off: false, ask, json: async (m, o) => jsonIn(await ask(m, o)) };
 }
-
-export async function voice() {
-  if (window.claude?.use) { const [tts, dictation] = await Promise.all([window.claude.use('tts'), window.claude.use('dictation')]); return { tts, dictation }; }
-  const browser = 'speechSynthesis' in window ? { speak: (text) => { speechSynthesis.cancel(); speechSynthesis.speak(new SpeechSynthesisUtterance(text)); } } : null;
-  return { tts: browser, dictation: null };
-}

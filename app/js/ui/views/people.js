@@ -38,9 +38,9 @@ export default function people(ctx) {
   const button = h('button', { type: 'button', id: 'ask', onclick: () => send() }, 'Ask'), clock = h('small', { id: 'clock' }, left ? `${first} has about ${left} minutes left today.` : `${first} has no more time today.`);
   let busy = false;
 
-  async function send(text = box.value.trim()) {
-    if (!text || busy) return;
-    busy = true; button.disabled = true;
+  async function send() {
+    if (busy) return; if (app.voice.hearing) await app.voice.enough(); const text = box.value.trim(); if (!text || busy) return;
+    app.voice.hush(); busy = true; button.disabled = true;
     const pins = shown.map((id) => eng.pins.find((p) => p.id === id)).filter(Boolean), over = state.today >= (person.patience ?? 40), model = app.model;
     log.append(mine({ text, shown: pins.map((p) => p.title) })); mem.draft = ''; box.value = ''; log.scrollTop = log.scrollHeight;
     const topics = model && !over && !read(text).topics.length && text.length > 12 ? await tag(model, text) : [];
@@ -52,13 +52,19 @@ export default function people(ctx) {
         try { const r = await speak(model, { client, person, turn, question: text, log: state.log, onText: (t) => { reply.bubble.textContent = t; log.scrollTop = log.scrollHeight; } }); last.text = r.text; } catch (e) { if (model.off) app.toast(e.message); }
       }
       reply.bubble.textContent = last.text; add(reply.box, extras(last)); mem.shown = [];
-      app.say(`${first}: ${last.text}`); if (prefs.aloud) app.voice.tts?.speak(last.text);
+      app.say(`${first}: ${last.text}`); if (prefs.aloud) app.voice.say(last.text, client.people.indexOf(person));
     }
     save(); busy = false; button.disabled = false;
     const keep = log.scrollHeight; await app.refresh(); const again = document.getElementById('chat'); if (again) again.scrollTop = keep; document.getElementById('question')?.focus({ preventScroll: true });
   }
-  async function listen() { const d = app.voice.dictation; if (!d) return; try { await d.start(); } catch { app.toast('The microphone is not available here.'); } }
-  if (app.voice.dictation && !app.memory.listening) { app.memory.listening = true; app.voice.dictation.onPartial?.((t) => { const b = document.getElementById('question'); if (b) b.value = typeof t === 'string' ? t : t.text; }); app.voice.dictation.onFinal?.((t) => { const b = document.getElementById('question'); if (b) { b.value = typeof t === 'string' ? t : t.text; b.dispatchEvent(new Event('input')); } }); }
+  // Talking and listening. Which buttons there are changes while the page is open, so they draw themselves.
+  const sound = h('span', { class: 'row' }), drawSound = () => {
+    const v = app.voice, had = document.activeElement?.id;
+    swap(sound, v.canHear || v.hearing ? h('button', { type: 'button', class: 'second', id: 'listen', 'aria-pressed': String(v.hearing), onclick: () => { if (v.hearing) { v.enough(); return; } v.hush(); v.hear('question').then((why) => { if (why) app.toast(why); }); } }, v.hearing ? 'Stop listening' : 'Speak') : null,
+      v.speaking ? h('button', { type: 'button', class: 'second', id: 'hush', onclick: () => v.hush() }, 'Stop reading') : v.canSpeak ? h('label', { class: 'tick' }, h('input', { type: 'checkbox', id: 'aloud', checked: !!prefs.aloud, onchange: (e) => { prefs.aloud = e.target.checked; app.saveProfile(); } }), h('span', null, 'Read answers aloud')) : null);
+    if (['listen', 'hush', 'aloud'].includes(had)) document.getElementById(had)?.focus({ preventScroll: true });
+  };
+  drawSound(); const off = app.voice.on(() => (sound.isConnected || !drawn ? drawSound() : off())); let drawn = false; requestAnimationFrame(() => { drawn = true; });
 
   const watch = client.shadow.filter((s) => !eng.shadowed.includes(s.id)), seen = client.shadow.filter((s) => eng.shadowed.includes(s.id));
   const go = async (s) => { const r = shadow(client, eng, s.id); if (!r) return; save(); if (r.refused) { await app.dialog(personOf(client, s.person).name, h('p', null, '“' + r.refused + '”')); return; } await app.dialog(s.title, [h('p', null, r.text), r.facts.map((f) => eng.pins.find((p) => p.fact === f.id)).filter(Boolean).map((p) => h('div', { class: 'noted' }, h('strong', null, 'Noted: '), p.title))]); app.refresh(); };
@@ -67,7 +73,7 @@ export default function people(ctx) {
     h('h1', null, 'People'), list,
     h('div', { class: 'two wide-left' },
       h('section', { class: 'panel stack' }, h('div', { class: 'row apart' }, h('h2', null, person.name), h('span', { style: { width: '150px' } }, h('small', null, `${first}’s trust`), h('div', { class: 'meter' + (state.trust < 3 ? ' low' : ''), role: 'meter', 'aria-valuemin': '0', 'aria-valuemax': '10', 'aria-valuenow': state.trust.toFixed(1), 'aria-label': `${first}’s trust in you` }, h('i', { style: { width: state.trust * 10 + '%' } })))), log,
-        left ? h('div', { class: 'stack tight' }, box, h('div', { class: 'row apart' }, h('div', { class: 'row' }, button, app.voice.dictation ? h('button', { type: 'button', class: 'second', onclick: listen }, 'Speak') : null), clock)) : say('warn', h('p', null, h('strong', null, `${first} has to get back to work. `), 'Talk to somebody else, look at the records, or come back tomorrow.')),
+        left ? h('div', { class: 'stack tight' }, box, h('div', { class: 'row apart' }, h('div', { class: 'row' }, button, sound), clock)) : say('warn', h('p', null, h('strong', null, `${first} has to get back to work. `), 'Talk to somebody else, look at the records, or come back tomorrow.')),
         h('div', { class: 'row' }, h('button', { type: 'button', class: left ? 'plain small' : '', id: 'tomorrow', onclick: () => { nextDay(eng); save(); app.toast('A new day. Everybody has time again.'); app.refresh(); } }, 'Come back tomorrow')),
         records.length && left ? h('details', { open: shown.length > 0 }, h('summary', null, `Put evidence on the table${shown.length ? ` (${shown.length})` : ''}`), ticks('Show them', records.map((p) => ({ id: p.id, name: p.title })), shown, (id, on) => { mem.shown = toggled(shown, id, on); app.refresh(); }, { id: 'show' })) : null,
         h('details', null, h('summary', null, 'Ways to begin'), h('div', { class: 'stack tight' }, STARTERS.map((q) => h('div', null, h('button', { type: 'button', class: 'plain small', style: { 'text-align': 'start' }, onclick: () => { box.value = q; mem.draft = q; box.focus(); } }, q)))))),

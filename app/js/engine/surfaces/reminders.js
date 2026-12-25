@@ -26,7 +26,9 @@ export function create(client, world, { mode = 'dev', week = 0, state = null, se
   const book = {}; // what the calendar holds, rebuilt from the same keys every time
   const load = (d) => (book[d] ??= bookingsFor(ctx, p, d).map((b, i) => { known.set(b.client.id, b.client); return { id: `A${d.slice(5).replace('-', '')}-${i + 1}`, b }; }));
   const live = (id) => (st.apts[id] ??= { sent: [], staff: false, status: 'booked', filled: null, answer: null });
-  const find = (id) => { const m = /^A(\d\d)(\d\d)-(\d+)$/.exec(id ?? ''), d = m && `${client.today.slice(0, 4)}-${m[1]}-${m[2]}`, x = m && load(d)[+m[3] - 1]; if (!x) throw new ShopError('not_found', `There is no appointment "${id}".`); return { ...x, st: live(id), date: d }; };
+  // The number of an appointment names its day but not its year. It is always the one closest to this week, also around New Year.
+  const dayOf = (id) => { const m = /^A(\d\d)(\d\d)-\d+$/.exec(id ?? ''), y = +first.slice(0, 4); return m ? [y, y - 1, y + 1].map((n) => `${n}-${m[1]}-${m[2]}`).find((d) => Math.abs(diffDays(first, d)) < 183) : null; };
+  const find = (id) => { const d = dayOf(id), x = d && load(d)[+id.split('-')[1] - 1]; if (!x) throw new ShopError('not_found', `There is no appointment "${id}".`); return { ...x, st: live(id), date: d }; };
   const person = (id) => known.get(id) ?? st.wait.find((w) => w.clientId === id)?.client;
   const optedOut = (cl) => cl.opted_out || st.out.includes(cl.id);
   let today = days[0];
@@ -114,7 +116,7 @@ export function create(client, world, { mode = 'dev', week = 0, state = null, se
     return { unit: 'booked visits', rows: [{ id: 'empty', label: 'Booked times that stayed empty', value: mine.length ? mine.filter((x) => !x.kept).length / mine.length : 0, before: past.length ? past.filter((x) => !x.kept && !x.refilled).length / past.length : 0, type: 'percent' }, { id: 'texts', label: 'Reminders sent', value: did.filter((d) => d.kind === 'text').length, type: 'number' }, { id: 'filled', label: 'Cancelled times filled from the waiting list', value: did.filter((d) => d.kind === 'offer' && d.yes).length, type: 'number' }], groups: [row('With reminders', all.filter((x) => !x.control)), ...(left.length ? [row('Comparison group, handled the old way', left)] : [])] };
   };
   // Visits that are over cannot be reminded any more, so next week only needs the ones still ahead.
-  s.state = () => { const next = addDays(first, 7), key = 'A' + next.slice(5).replace('-', ''); return JSON.parse(JSON.stringify({ ...st, apts: Object.fromEntries(Object.entries(st.apts).filter(([id, v]) => id.slice(0, 5) >= key && (v.sent.length || v.staff || v.status !== 'booked' || v.filled || v.answer))) })); };
+  s.state = () => { const next = addDays(first, 7); return JSON.parse(JSON.stringify({ ...st, apts: Object.fromEntries(Object.entries(st.apts).filter(([id, v]) => dayOf(id) >= next && (v.sent.length || v.staff || v.status !== 'booked' || v.filled || v.answer))) })); };
   return s;
 }
 

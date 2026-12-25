@@ -1,7 +1,8 @@
 // Starts the academy: loads progress, connects what is available, and shows the page the address asks for.
 import { h, swap } from './dom.js';
 import { Store } from '../store.js';
-import { connect, voice } from '../ai/connect.js';
+import { connect } from '../ai/connect.js';
+import { voice } from '../ai/voice.js';
 import { Lab } from '../py/lab.js';
 
 const VIEWS = { home: './views/home.js', learn: './views/learn.js', lesson: './views/lesson.js', client: './views/client.js', portfolio: './views/portfolio.js', case: './views/portfolio.js', real: './views/real.js', ready: './views/real.js', help: './views/help.js' };
@@ -9,7 +10,7 @@ const NAV = [['home', 'Street'], ['learn', 'Lessons'], ['ready', 'Real work'], [
 const $ = (id) => document.getElementById(id);
 
 export const app = {
-  store: new Store(), ai: null, voice: { tts: null, dictation: null }, lab: new Lab(), memory: {}, // memory: things worth keeping while the page is open, such as half-typed text
+  store: new Store(), ai: null, voice: voice(), lab: new Lab(), memory: {}, asked: false, // memory: things worth keeping while the page is open, such as half-typed text. asked: whether we know if there is an AI
   profile() { let p = this.store.get('profile'); if (!p) { p = { v: 1, lessons: {}, entries: [], prefs: { coach: true, ai: true }, application: {}, started: new Date().toISOString().slice(0, 10) }; this.store.docs.set('profile', p); } return p; },
   saveProfile() { this.store.put('profile', this.profile()); },
   go(hash) { if (location.hash === '#' + hash) this.show(); else location.hash = hash; },
@@ -39,11 +40,13 @@ export const app = {
     const a = h('a', { href: URL.createObjectURL(new Blob([data], { type })), download: filename }); a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 4000);
   },
   now() { return new Date().toISOString().slice(0, 10); },
+  /** Light, dark, or whatever the device or the surrounding page says. */
+  theme() { const root = document.documentElement, want = this.profile().prefs.theme; this.given ??= root.dataset.theme ?? ''; if (want) root.dataset.theme = want; else if (this.given) root.dataset.theme = this.given; else delete root.dataset.theme; },
 
   async show({ keep = false } = {}) {
     const parts = (location.hash.slice(1) || 'home').split('-'), name = VIEWS[parts[0]] ? parts[0] : 'home', turn = (this.turn = (this.turn ?? 0) + 1), main = $('main');
     swap($('nav'), NAV.map(([id, label]) => h('a', { href: '#' + id, 'aria-current': (UNDER[name] ?? name) === id ? 'page' : null }, label)));
-    if (!keep) { this.leave?.(); this.leave = null; }
+    if (!keep) { this.leave?.(); this.leave = null; this.voice.hush(); }
     let node;
     try { const view = await import(VIEWS[name]); node = await view.default(this, parts.slice(1), name); } catch (e) {
       console.error(e);
@@ -60,13 +63,12 @@ const label = () => { const el = $('saved'), text = app.store.label(); if (el.te
 app.store.on((what) => { label(); if (what === 'loaded') app.refresh(); });
 
 function start(kept = {}) {
-  const theme = app.profile().prefs.theme; if (theme) document.documentElement.dataset.theme = theme;
+  app.theme();
   app.memory = kept?.memory ?? {};
   addEventListener('hashchange', () => app.show());
   label(); app.show().then(() => { if (kept?.scroll) scrollTo(0, kept.scroll); });
   app.store.join();
-  connect().then((ai) => { app.ai = ai; if (ai) app.refreshAI?.(); });
-  voice().then((v) => { app.voice = v; });
+  connect().then((ai) => { app.ai = ai; }).catch(() => { /* works without one */ }).finally(() => { app.asked = true; app.met?.(); });
   if (window.claude?.use) $('share').append(document.createElement('claude-share'));
 }
 window.claude?.hot?.snapshot?.(() => ({ memory: app.memory, scroll: scrollY }));
