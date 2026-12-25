@@ -39,6 +39,10 @@ export const blankProposal = (client, finding) => ({
   solution: '', finding: finding?.id ?? '', capture: 0.5, price: 0, monthly: 0, split: false, pilotWeeks: 4, exit: false, approval: '', safeguards: [], scope: [], champion: '', training: 0, metric: '', message: '',
 });
 
+/** What a new offer is most likely about: the largest finding that no agreed project deals with yet. */
+export const dealtWith = (eng, id) => eng.projects.some((p) => p.agreed?.finding === id);
+export const nextFinding = (eng) => eng.findings.filter((f) => f.mechanism && !dealtWith(eng, f.id)).sort((a, b) => b.monthly - a.monthly)[0] ?? null;
+
 /** The arithmetic behind a proposal. Benefit is profit, not sales. */
 export function returns(p, finding) {
   const benefit = Math.round((finding?.monthly || 0) * (p.capture || 0)), net = benefit - (+p.monthly || 0), price = +p.price || 0;

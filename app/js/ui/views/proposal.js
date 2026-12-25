@@ -1,7 +1,7 @@
 // An offer the owner can say yes to, and the conversation it takes to get there.
 import { h } from '../dom.js';
 import { portrait } from '../street.js';
-import { SOLUTIONS, SAFEGUARDS, APPROVAL, solution, blankProposal, returns, workDays, present, proposalReview, offerLine } from '../../engine/proposal.js';
+import { SOLUTIONS, SAFEGUARDS, APPROVAL, solution, blankProposal, returns, workDays, present, proposalReview, offerLine, nextFinding, dealtWith } from '../../engine/proposal.js';
 import { mechanism } from '../../engine/findings.js';
 import { personOf } from '../../engine/engagement.js';
 import { money, pct, plural } from '../../engine/format.js';
@@ -12,7 +12,9 @@ import { feedback } from '../../ai/prompts.js';
 
 export default function proposal(ctx) {
   const { app, client, eng, save, go } = ctx, owner = personOf(client, client.negotiation.owner), first = owner.name.split(' ')[0], sized = eng.findings.filter((f) => f.mechanism);
-  let project = ctx.project; if (!project) { project = { id: 'p1', proposal: blankProposal(client, [...sized].sort((a, b) => b.monthly - a.monthly)[0]), rounds: [] }; eng.projects.push(project); eng.current = eng.projects.length - 1; save(); }
+  let project = ctx.project; if (!project) { project = { id: 'p1', proposal: blankProposal(client, nextFinding(eng)), rounds: [] }; eng.projects.push(project); eng.current = eng.projects.length - 1; save(); }
+  // A finding can be missing: it was deleted, or it was written after this offer was begun. The page must not show one that the offer does not have.
+  if (!project.agreed && !project.closed && !sized.some((x) => x.id === project.proposal.finding)) { project.proposal.finding = (nextFinding(eng) ?? sized[0])?.id ?? ''; save(); }
   const p = project.proposal, f = eng.findings.find((x) => x.id === p.finding), sol = solution(p.solution), set = (k, v) => { p[k] = v; save(); }, redo = (k, v) => { set(k, v); app.refresh(); };
   const face = (id) => { const x = personOf(client, id); return portrait(x.look, { mood: eng.people[id].trust, ground: client.look.accent, label: x.name }); };
   const talk = project.rounds.map((r) => h('div', { class: 'stack tight' }, h('div', { class: 'turn me' }, h('div', null, h('div', { class: 'bubble' }, r.offer.message || `I would like to try this: ${solution(r.offer.solution)?.name.toLowerCase() ?? 'something'}. ${offerLine(r.offer)}.`))), r.lines.map((l) => h('div', { class: 'turn' }, face(l.by), h('div', null, h('div', { class: 'bubble' }, l.text), h('small', null, personOf(client, l.by).name))))));
@@ -41,7 +43,7 @@ export default function proposal(ctx) {
   return [
     h('h1', null, `A proposal for ${first}`),
     talk.length ? h('section', { class: 'panel stack', id: 'talk' }, h('h2', null, 'Your conversation so far'), talk, last?.counter ? h('div', { class: 'row' }, h('button', { type: 'button', onclick: () => { p.price = last.counter.price; p.monthly = last.counter.monthly; save(); app.refresh(); } }, `Take ${money(last.counter.price)} and ${money(last.counter.monthly)} a month`)) : null, h('p', { class: 'soft' }, last?.decision === 'counter' ? 'Take the counter-offer, or change something else in return: less scope, half after the pilot, a testimonial.' : 'Change your offer so that it answers them, then put it to them again.')) : null,
-    h('section', { class: 'panel stack' }, h('h2', null, 'The problem'), field('Which finding does this fix?', h('select', { id: 'finding', onchange: (e) => redo('finding', e.target.value) }, options(sized.map((x) => ({ id: x.id, name: `${mechanism(x.mechanism).name} (${x.monthly ? money(x.monthly) + ' a month' : 'not sized'})` })), p.finding))), f?.words ? h('p', { class: 'soft' }, f.words) : null),
+    h('section', { class: 'panel stack' }, h('h2', null, 'The problem'), field('Which finding does this fix?', h('select', { id: 'finding', onchange: (e) => redo('finding', e.target.value) }, options(sized.map((x) => ({ id: x.id, name: `${mechanism(x.mechanism).name} (${x.monthly ? money(x.monthly) + ' a month' : 'not sized'})` })), p.finding))), f?.words ? h('p', { class: 'soft' }, f.words) : null, f && dealtWith(eng, f.id) ? say('warn', h('p', null, 'You have already agreed on a solution for this one. For something else, ', h('a', { href: `#client-${client.id}-findings` }, 'write another finding'), ' first.')) : null),
     h('section', { class: 'stack' }, h('h2', null, 'The solution'), h('p', { class: 'soft' }, 'Look at the simple ones first. A setting or a new habit is sometimes the better answer.'), h('h3', null, 'Without building anything'), h('div', { class: 'cards' }, SOLUTIONS.filter((s) => !s.build).map(pick)), h('h3', null, 'Something you build'), h('div', { class: 'cards' }, SOLUTIONS.filter((s) => s.build).map(pick))),
     sol ? h('div', { class: 'two wide-left' }, h('div', { class: 'stack loose' },
       h('section', { class: 'panel stack' }, h('h2', null, 'What it is worth, and what it costs'),

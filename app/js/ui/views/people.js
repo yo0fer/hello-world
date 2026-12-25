@@ -21,7 +21,7 @@ export default function people(ctx) {
   const left = Math.max(0, (person.patience ?? 40) - state.today), shown = (mem.shown ??= []);
   const records = eng.pins.filter((p) => p.spec || p.doc || p.kind === 'saw');
 
-  const list = h('div', { class: 'people', role: 'group', 'aria-label': 'Who do you want to talk to?' }, client.people.map((p) => h('button', { type: 'button', class: 'person', id: 'who-' + p.id, 'aria-pressed': String(p.id === now), onclick: () => { mem.person = p.id; mem.shown = []; app.refresh(); } }, portrait(p.look, { mood: eng.people[p.id].trust, ground: client.look.accent }), h('span', null, h('b', null, p.name), h('small', null, p.role)))));
+  const list = h('div', { class: 'people', role: 'group', 'aria-label': 'Who do you want to talk to?' }, client.people.map((p) => h('button', { type: 'button', class: 'person', id: 'who-' + p.id, 'aria-pressed': String(p.id === now), onclick: () => { if (p.id === now) return; mem.person = p.id; mem.shown = []; app.refresh(); } }, portrait(p.look, { mood: eng.people[p.id].trust, ground: client.look.accent }), h('span', null, h('b', null, p.name), h('small', null, p.role)))));
   const log = h('div', { class: 'chat', id: 'chat', role: 'log', 'aria-label': `Conversation with ${person.name}`, tabindex: '0' });
   const face = () => portrait(person.look, { mood: state.trust, ground: client.look.accent });
   const extras = (x) => [

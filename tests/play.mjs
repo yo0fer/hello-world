@@ -16,23 +16,27 @@ import { pickSamples } from '../app/js/engine/portfolio.js';
 const SEALED = new URL('../app/content/solutions/', import.meta.url);
 export const sealedSolution = (id, surface) => { try { return unseal(readFileSync(new URL(`${id}.${surface}.sealed.txt`, SEALED), 'utf8')).source; } catch { return null; } };
 
+const weightiest = (client) => client.truths.reduce((a, b) => ((b.weight ?? 1) > (a.weight ?? 1) ? b : a));
 /** Hear what matters, look at the records, and write the finding down with its evidence. */
-export function investigate(client, truthId = null) {
-  const world = buildWorld(client), eng = newEngagement(client, { at: '2026-01-05' }), t = client.truths.find((x) => x.id === truthId) ?? client.truths.reduce((a, b) => ((b.weight ?? 1) > (a.weight ?? 1) ? b : a)), facts = allFacts(client);
+export function investigate(client, truthId = null) { return prove({ client, world: buildWorld(client), eng: newEngagement(client, { at: '2026-01-05' }) }, client.truths.find((x) => x.id === truthId) ?? weightiest(client)); }
+/** The same, in an engagement that is already going on. */
+export function prove({ client, world, eng }, t) {
+  const facts = allFacts(client);
   for (const id of t.proof.people) { const f = facts.find((x) => x.id === id); learn(eng, f, f.seen ? 'saw' : 'said'); if (eng.people[f.person]) eng.people[f.person].asked += 2; }
   for (const p of Object.values(eng.people)) p.trust = 7;
   spend(eng, 300); eng.day = 4;
   const need = t.proof.data[0], spec = { table: need.table, op: 'count', where: [], ...(need.fields ? { by: need.fields[0] } : {}) };
   pin(eng, { kind: 'data', table: need.table, title: query(world.tables[need.table], spec).sentence ?? 'A question asked of the records', spec });
-  const size = Math.round(workOut(world, t.sizing).total), kind = ESTIMATES.at(-1), f = { id: 'f1', mechanism: t.mechanism, words: mechanism(t.mechanism).explain, pins: eng.pins.slice(-6).map((p) => p.id), kind: kind.id, steps: [String(size), '100'], monthly: size, at: eng.day };
-  eng.findings.push(f); eng.diagnosis.attempts = 1; eng.diagnosis.results = reviewDiagnosis(client, world, eng); note(eng, { kind: 'review', score: eng.diagnosis.results.score });
+  const heard = new Set([...t.proof.people]), mine = eng.pins.filter((p) => heard.has(p.fact) || (p.spec && p.table === need.table)), use = eng.findings.length ? mine : eng.pins;
+  const size = Math.round(workOut(world, t.sizing).total), kind = ESTIMATES.at(-1), f = { id: 'f' + (eng.findings.length + 1), mechanism: t.mechanism, words: mechanism(t.mechanism).explain, pins: use.slice(-6).map((p) => p.id), kind: kind.id, steps: [String(size), '100'], monthly: size, at: eng.day };
+  eng.findings.push(f); eng.diagnosis.attempts++; eng.diagnosis.results = reviewDiagnosis(client, world, eng); note(eng, { kind: 'review', score: eng.diagnosis.results.score });
   return { client, world, eng, truth: t };
 }
 /** An offer that answers what this owner worries about. */
 export function offer({ client, eng, truth: t }, want = t.solution) {
-  const n = client.negotiation, id = [want].flat()[0] ?? SOLUTIONS.find((s) => t.mechanism in s.solves).id, who = affectedBy(n, id), p = { ...blankProposal(client, eng.findings[0]), solution: id };
-  Object.assign(p, { capture: Math.min(0.5, solution(id).solves[t.mechanism] ?? 0.4), price: Math.min(n.budget.setup, 3000, Math.round(eng.findings[0].monthly * 1.2 / 50) * 50), monthly: Math.min(n.budget.monthly, solution(id).run || 0), exit: true, approval: n.approval === 'never' ? 'never' : 'risky', safeguards: ['minimum', 'no-training', 'disclose', 'optout', 'log', 'agreement'], champion: who ?? client.people.find((x) => x.id !== n.owner).id, training: 3, metric: 'The count your own system keeps, compared with the four weeks before', message: `I would like ${client.people.map((x) => x.name.split(' ')[0]).join(', ')} to have a say in how this works.` });
-  for (const a of (n.asks ?? []).filter((x) => !x.solutions || x.solutions.includes(id))) { p.scope.push(...(a.needs.scope ?? []).filter((x) => !p.scope.includes(x))); if (a.needs.fact) { const f = allFacts(client).find((x) => x.id === a.needs.fact); learn(eng, f, 'said'); } }
+  const n = client.negotiation, id = [want].flat()[0] ?? SOLUTIONS.find((s) => t.mechanism in s.solves).id, who = affectedBy(n, id), f = eng.findings.find((x) => x.mechanism === t.mechanism) ?? eng.findings[0], p = { ...blankProposal(client, f), solution: id };
+  Object.assign(p, { capture: Math.min(0.5, solution(id).solves[t.mechanism] ?? 0.4), price: Math.min(n.budget.setup, 3000, Math.round(f.monthly * 1.2 / 50) * 50), monthly: Math.min(n.budget.monthly, solution(id).run || 0), exit: true, approval: n.approval === 'never' ? 'never' : 'risky', safeguards: ['minimum', 'no-training', 'disclose', 'optout', 'log', 'agreement'], champion: who ?? client.people.find((x) => x.id !== n.owner).id, training: 3, metric: 'The count your own system keeps, compared with the four weeks before', message: `I would like ${client.people.map((x) => x.name.split(' ')[0]).join(', ')} to have a say in how this works.` });
+  for (const a of (n.asks ?? []).filter((x) => !x.solutions || x.solutions.includes(id))) { p.scope.push(...(a.needs.scope ?? []).filter((x) => !p.scope.includes(x))); if (a.needs.fact) learn(eng, allFacts(client).find((x) => x.id === a.needs.fact), 'said'); }
   const project = { id: 'p' + (eng.projects.length + 1), proposal: p, rounds: [] }; eng.projects.push(project); eng.current = eng.projects.length - 1; eng.stage = 'proposal';
   return project;
 }
