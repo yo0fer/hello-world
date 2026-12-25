@@ -13,7 +13,7 @@ const cell = (c, v) => (v == null || v === '' ? '' : c.type === 'money' ? figure
 
 export function document_(d) {
   const stars = (n) => h('span', { role: 'img', 'aria-label': `${n} of 5 stars` }, '★'.repeat(n) + '☆'.repeat(5 - n));
-  return h('article', { class: 'paper stack' }, h('div', null, h('h2', null, d.title), h('small', null, [d.from && `From ${d.from}`, d.to && `to ${d.to}`, d.date].filter(Boolean).join(', '))),
+  return h('article', { class: 'paper stack' }, h('div', null, h('h2', null, d.title), h('small', null, [d.type === 'reviews' ? 'Written by customers' : d.from && `From ${d.from}`, d.to && `to ${d.to}`, d.date].filter(Boolean).join(', '))),
     Array.isArray(d.body) ? d.body.map((r) => h('div', null, 'stars' in r ? h('div', { class: 'row' }, stars(r.stars), h('strong', null, r.who)) : null, h('p', null, r.text ?? String(r)))) : md(d.body, { breaks: true }));
 }
 
@@ -27,7 +27,7 @@ export default function records(ctx) {
   const want = mem.record ?? tables[0]?.id ?? docs[0]?.id, table = tables.find((t) => t.id === want), doc = !table && docs.find((d) => d.id === want);
   const open = (id) => { mem.record = id; mem.page = 0; mem.spec = null; mem.asked = null; app.refresh(); };
   const link = (id, name, about) => h('li', null, h('a', { href: `#client-${client.id}-records`, id: 'open-' + id, 'aria-current': id === want ? 'true' : null, onclick: (e) => { e.preventDefault(); open(id); }, style: { 'grid-template-columns': 'minmax(0,1fr)' } }, h('span', null, h('strong', null, name), h('br'), h('small', null, about))));
-  const shelf = h('div', { class: 'three' }, h('section', { class: 'stack tight' }, h('h2', null, 'Records'), h('ul', { class: 'lines' }, tables.map((t) => link(t.id, t.title, t.statement ? t.system : `${num(t.rows.length)} rows, ${t.system.toLowerCase()}`))), Object.keys(world.tables).length > tables.length ? h('small', null, 'Some records only turn up when somebody mentions them.') : null), h('section', { class: 'stack tight' }, h('h2', null, 'Papers and messages'), h('ul', { class: 'lines' }, docs.map((d) => link(d.id, d.title, d.from ? `From ${d.from}` : d.type)))));
+  const shelf = h('div', { class: 'three' }, h('section', { class: 'stack tight' }, h('h2', null, 'From their systems'), h('ul', { class: 'lines' }, tables.map((t) => link(t.id, t.title, t.statement ? t.system : `${num(t.rows.length)} rows, ${t.system.toLowerCase()}`))), Object.keys(world.tables).length > tables.length ? h('small', null, 'Some records only turn up when somebody mentions them.') : null), h('section', { class: 'stack tight' }, h('h2', null, 'Papers and messages'), h('ul', { class: 'lines' }, docs.map((d) => link(d.id, d.title, d.type === 'reviews' ? 'Written by customers' : d.from ? `From ${d.from}` : d.type)))));
 
   if (doc) {
     if (!eng.read.includes(doc.id)) { eng.read.push(doc.id); save(); }
@@ -42,7 +42,7 @@ export default function records(ctx) {
 function sheet({ app, client }, t, mem) {
   const pages = Math.max(1, Math.ceil(t.rows.length / PAGE)), at = Math.min(mem.page ?? 0, pages - 1), rows = t.rows.slice(at * PAGE, (at + 1) * PAGE), to = (p) => { mem.page = p; app.refresh(); };
   return h('section', { class: 'stack' }, h('h2', null, t.title), h('p', { class: 'soft' }, t.about),
-    h('div', { class: 'sheet', tabindex: '0', role: 'region', 'aria-label': t.title }, h('table', null, h('thead', null, h('tr', null, t.columns.map((c) => h('th', { class: isNum(c) ? 'num' : null }, c.label)))), h('tbody', null, rows.map((r) => h('tr', null, t.columns.map((c) => h('td', { class: isNum(c) ? 'num' : null }, cell(c, r[c.key])))))))),
+    h('div', { class: 'sheet', tabindex: '0', role: 'region', 'aria-label': t.title }, h('table', null, h('thead', null, h('tr', null, t.columns.map((c) => h('th', { class: isNum(c) ? 'num' : null }, c.label)))), h('tbody', null, rows.map((r) => h('tr', null, t.columns.map((c) => ((v) => h('td', { class: isNum(c) ? 'num' : c.type !== 'text' || v.length < 22 ? 'one' : null }, v))(cell(c, r[c.key])))))))),
     h('div', { class: 'row apart' }, h('div', { class: 'row' }, h('button', { type: 'button', class: 'second small', id: 'prev', disabled: !at, onclick: () => to(at - 1) }, 'Earlier rows'), h('span', { class: 'num' }, `${num(at * PAGE + 1)} to ${num(Math.min(t.rows.length, (at + 1) * PAGE))} of ${num(t.rows.length)}`), h('button', { type: 'button', class: 'second small', id: 'next', disabled: at >= pages - 1, onclick: () => to(at + 1) }, 'Later rows')), h('button', { type: 'button', class: 'plain', onclick: () => app.download(`${client.id}-${t.id}.csv`, csv(t), 'text/csv') }, 'Download as a spreadsheet file')));
 }
 

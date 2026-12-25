@@ -4,6 +4,7 @@ import { editor } from '../editor.js';
 import { createSession } from '../../engine/runner.js';
 import { solution } from '../../engine/proposal.js';
 import { spend, note } from '../../engine/engagement.js';
+import { conditions, incidentsFor, WEEKS } from '../../engine/pilot.js';
 import { plural } from '../../engine/format.js';
 import { BUILDS } from '../../../content/builds.js';
 import { develop, liveModel } from '../../ai/prompts.js';
@@ -25,7 +26,9 @@ export function gradeView(grade, tips = {}, { hideTips = false } = {}) {
 
 export default function build(ctx) {
   const { app, client, world, eng, project, save, go } = ctx, a = project.agreed, sol = solution(a.solution), guide = BUILDS[sol.surface], mem = (app.memory[client.id] ??= {}), b = (project.build ??= { source: guide.starter, runs: 0, best: 0, tests: null, accepted: null, live: null });
-  const session = createSession(client, world, sol.surface, { mode: 'dev' }), live = eng.stage === 'pilot' || eng.stage === 'report' || eng.stage === 'done', changes = (project.pilot?.weeks ?? []).filter(Boolean).map((w) => w.change).filter(Boolean);
+  const session = createSession(client, world, sol.surface, { mode: 'dev' }), live = eng.stage === 'pilot' || eng.stage === 'report' || eng.stage === 'done', at = (project.pilot?.weeks ?? []).filter(Boolean).length;
+  // Once the program is live, the tests include whatever has changed at the client this week.
+  const cond = eng.stage === 'pilot' && at < WEEKS && project.pilot?.plan ? conditions(client, project, at) : null, { surge, holdout, ...changed } = cond?.notes ?? {}, event = cond && (cond.flaky || Object.values(changed).some(Boolean)) ? incidentsFor(client, a)[at] : null;
   const out = h('div', { class: 'stack', id: 'results', role: 'region', 'aria-label': 'Test results' }), bar = h('div', { class: 'row', id: 'run-state', role: 'status' });
   const ed = editor({ id: 'code', value: b.source, onchange: (v) => { b.source = v; later(); }, onrun: () => run() });
   let timer; const later = () => { clearTimeout(timer); timer = setTimeout(save, 700); };
@@ -41,7 +44,7 @@ export default function build(ctx) {
       r.mode !== 'accept' && bad.length ? h('section', { class: 'stack tight' }, h('h3', null, `${plural(bad.length, 'case')} to look at`), bad.slice(0, 12).map(trace)) : null, r.mode !== 'accept' ? h('details', null, h('summary', null, 'Every case, with what your code did'), r.cases.map(trace)) : null, r.printed ? h('details', null, h('summary', null, 'Printed while loading'), h('pre', null, h('code', null, r.printed))) : null);
   };
   async function run(mode = 'dev') {
-    const opts = mode === 'accept' ? { mode: 'accept' } : { mode: 'dev', ...(document.getElementById('rough')?.checked ? { flaky: 0.12 } : {}), ...(changes.length ? { notes: { change: changes.at(-1) } } : {}) }, source = ed.value;
+    const opts = mode === 'accept' ? { mode: 'accept' } : { mode: 'dev', flaky: Math.max(cond?.flaky ?? 0, document.getElementById('rough')?.checked ? 0.12 : 0), notes: changed }, source = ed.value;
     swap(bar, h('span', { class: 'busy' }), h('span', { id: 'count' }, 'Starting Python…'), h('button', { type: 'button', class: 'second small', onclick: () => app.lab.stop() }, 'Stop')); buttons(true);
     try {
       const r = await app.lab.run({ client, surface: sol.surface, options: opts, source, model: mode === 'live' ? liveModel(app.model) : null, only: mode === 'live' ? 6 : null, limit: mode === 'live' ? 120000 : 12000 }, { onReady: () => { const c = document.getElementById('count'); if (c) c.textContent = 'Running your code…'; }, onCase: (m) => { const c = document.getElementById('count'); if (c) c.textContent = `Case ${m.n} of ${m.of}`; } });
@@ -74,13 +77,13 @@ export default function build(ctx) {
   }
   return [
     h('h1', null, sol.name), h('p', { class: 'lead' }, guide.goal),
-    live && b.accepted ? say('good', h('p', null, eng.stage === 'pilot' ? 'This is live at the client. You can still improve it: change it, run the tests, then put the new version live.' : 'The pilot is over. You can still look at your code and try things out.')) : null,
+    live && b.accepted ? say('good', h('p', null, eng.stage === 'pilot' ? 'This is live at the client. You can still improve it: change it, run the tests, then put the new version live.' + (event ? ` The tests now include what is going on this week: “${event.title}”.` : '') : 'The pilot is over. You can still look at your code and try things out.')) : null,
     h('details', { open: !b.runs }, h('summary', null, 'A good order to work in'), h('ol', null, guide.order.map((x) => h('li', null, x)))),
     director,
     h('section', { class: 'stack' }, h('div', { class: 'row apart' }, h('h2', null, 'Your program'), h('span', { class: 'soft' }, guide.trigger)), ed.el,
       h('div', { class: 'row' }, h('button', { type: 'button', id: 'run', 'data-run': '', onclick: () => run() }, 'Run the tests'), h('button', { type: 'button', class: 'second', id: 'accept', 'data-run': '', onclick: () => run('accept') }, 'Acceptance test'), app.model ? h('button', { type: 'button', class: 'second', 'data-run': '', onclick: () => run('live') }, 'Try six cases with a live model') : null, live && eng.stage === 'pilot' ? h('button', { type: 'button', id: 'deploy', disabled: b.live === b.source && !!b.live, onclick: deploy }, 'Put this version live') : null, h('label', { class: 'tick' }, h('input', { type: 'checkbox', id: 'rough' }), h('span', null, 'Make their systems fail now and then'))),
       bar, h('div', { class: 'row' }, h('small', null, 'Control and Enter also runs the tests. Tab indents.'), h('button', { type: 'button', class: 'plain small', onclick: async () => { if (await app.confirm('Go back to the first version?', 'Your current code will be replaced. Download it first if you want to keep it.', 'Start again')) { ed.value = guide.starter; mem.run = null; save(); app.refresh(); } } }, 'Start again'), h('button', { type: 'button', class: 'plain small', onclick: () => app.download(`${client.id}-${sol.surface}.py`, ed.value, 'text/x-python') }, 'Download it'))),
-    out, b.accepted && eng.stage === 'pilot' ? h('div', { class: 'row' }, h('button', { type: 'button', id: 'to-pilot', onclick: () => go('pilot') }, 'Go to the pilot')) : null,
     h('section', { class: 'panel stack tight' }, h('h2', null, 'On the bench'), reference, model, pieces),
+    out, b.accepted && eng.stage === 'pilot' ? h('div', { class: 'row' }, h('button', { type: 'button', id: 'to-pilot', onclick: () => go('pilot') }, 'Go to the pilot')) : null,
   ];
 }
