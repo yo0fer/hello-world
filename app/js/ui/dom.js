@@ -42,7 +42,7 @@ export function inline(text) {
   return out;
 }
 /** A small, safe part of Markdown: headings, paragraphs, lists, tables, quotes and code. */
-export function md(text) {
+export function md(text, { breaks = false } = {}) {
   const lines = String(text ?? '').replace(/\r/g, '').split('\n'), out = [];
   for (let i = 0; i < lines.length;) {
     const l = lines[i];
@@ -50,9 +50,9 @@ export function md(text) {
     if (l.startsWith('```')) { const code = []; i++; while (i < lines.length && !lines[i].startsWith('```')) code.push(lines[i++]); i++; out.push(codeBlock(code.join('\n'))); continue; }
     const head = /^(#{2,4}) (.+)$/.exec(l);
     if (head) { out.push(h('h' + head[1].length, null, inline(head[2]))); i++; continue; }
-    if (/^\s*([-*]|\d+\.) /.test(l)) {
+    if (/^\s*([-*•]|\d+\.) /.test(l)) {
       const ordered = /^\s*\d/.test(l), items = [];
-      while (i < lines.length && /^\s*([-*]|\d+\.) /.test(lines[i])) { let item = lines[i++].replace(/^\s*([-*]|\d+\.) /, ''); while (i < lines.length && /^\s{2,}\S/.test(lines[i]) && !/^\s*([-*]|\d+\.) /.test(lines[i])) item += ' ' + lines[i++].trim(); items.push(h('li', null, inline(item))); }
+      while (i < lines.length && /^\s*([-*•]|\d+\.) /.test(lines[i])) { let item = lines[i++].replace(/^\s*([-*•]|\d+\.) /, ''); while (i < lines.length && /^\s{2,}\S/.test(lines[i]) && !/^\s*([-*•]|\d+\.) /.test(lines[i])) item += ' ' + lines[i++].trim(); items.push(h('li', null, inline(item))); }
       out.push(h(ordered ? 'ol' : 'ul', null, items)); continue;
     }
     if (l.startsWith('|')) {
@@ -63,8 +63,8 @@ export function md(text) {
     }
     if (l.startsWith('> ')) { const q = []; while (i < lines.length && lines[i].startsWith('>')) q.push(lines[i++].replace(/^> ?/, '')); out.push(h('blockquote', null, md(q.join('\n')))); continue; }
     const p = [l]; i++;
-    while (i < lines.length && lines[i].trim() && !/^(```|#{2,4} |\||> |\s*([-*]|\d+\.) )/.test(lines[i])) p.push(lines[i++]);
-    out.push(h('p', null, inline(p.join(' '))));
+    while (i < lines.length && lines[i].trim() && !/^(```|#{2,4} |\||> |\s*([-*•]|\d+\.) )/.test(lines[i])) p.push(lines[i++]);
+    out.push(h('p', null, breaks ? p.flatMap((x, n) => [n ? h('br') : null, ...[inline(x)].flat()]) : inline(p.join(' '))));
   }
   return out;
 }

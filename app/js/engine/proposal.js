@@ -79,7 +79,7 @@ export function concerns(client, eng, p) {
   const add = (id, weight, fix, by = n.owner) => out.push({ id, weight, fix, by, line: n.lines?.[id] ?? LINE[id] });
   if (!f || !sol) { add('problem', 3, 'Tie the proposal to one finding and one solution.'); return out; }
   const pins = f.pins.map((id) => eng.pins.find((x) => x.id === id)).filter(Boolean), r = returns(p, f), b = n.budget, room = p.split ? 1.25 : 1;
-  if (!(f.mechanism in sol.solves)) add('wrongtool', 3, 'Pick a solution that acts on the cause you found.');
+  if (!(f.mechanism in sol.solves) || (sol.build && !client.surfaces?.[sol.surface])) add('wrongtool', 3, 'Pick a solution that acts on the cause you found.');
   if (!pins.some((x) => x.spec || x.doc || x.kind === 'saw')) add('evidence', 2, 'Attach something they can check for themselves: a record, not only what you were told.');
   if (!f.monthly) add('figure', 2, 'Size the problem in dollars of profit a month.');
   else if (p.capture > 0.8) add('toogood', 2, 'Claim less than you think you can deliver. Half is usually believable.');

@@ -45,7 +45,7 @@ export function profile(entries) {
 export function fromEngagement(client, eng, { interview, diagnosis, proposal, project, report }) {
   const out = [], tier = client.tier, add = (c, score, what) => { if (score != null && !Number.isNaN(score)) out.push({ c, score: clamp(score, 0, 1), source: client.id, tier, real: false, what: `${client.short}: ${what}` }); };
   if (interview) {
-    add('discovery', 0.45 * Math.min(1, interview.useful / Math.max(1, interview.usefulOf * 0.45)) + 0.25 * clamp((interview.open - 0.25) / 0.4, 0, 1) + 0.15 * Math.min(1, interview.people / Math.max(2, interview.of - 1)) + 0.15 * (interview.watched ? 1 : 0) - 0.05 * Math.min(4, interview.pitches), `${interview.questions} questions to ${interview.people} people`);
+    add('discovery', 0.45 * Math.min(1, interview.useful / Math.max(1, interview.usefulOf * 0.45)) + 0.25 * clamp((interview.open - 0.25) / 0.4, 0, 1) + 0.15 * Math.min(1, interview.people / Math.max(2, interview.of - 1)) + 0.15 * (interview.watched ? 1 : 0) - 0.05 * Math.min(4, interview.pitches) - 0.05 * Math.min(6, eng.hints ?? 0), `${interview.questions} questions to ${interview.people} people`);
   }
   if (diagnosis) {
     const best = diagnosis.each.filter((x) => x.truth), n = best.length || 1;

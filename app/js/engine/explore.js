@@ -50,7 +50,7 @@ export function describe(table, f) {
 
 const PERIOD = { day: 1, week: 7, month: 30.4 };
 export function span(table) {
-  const c = table.columns.find((x) => x.type === 'datetime' || x.type === 'date');
+  const c = table.columns.find((x) => x.key === table.dated) ?? table.columns.find((x) => x.type === 'datetime' || x.type === 'date');
   if (!c) return null;
   let lo = '9999', hi = '';
   for (const r of table.rows) { const v = r[c.key]?.slice(0, 10); if (v) { if (v < lo) lo = v; if (v > hi) hi = v; } }

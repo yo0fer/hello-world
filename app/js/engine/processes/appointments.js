@@ -64,7 +64,7 @@ export function history(ctx, p) {
   ctx.costs['no-shows'] = lost / ctx.monthsLong;
   ctx.facts.silentNoShows = silent / ctx.monthsLong;
   addTable(ctx, {
-    id: 'appointments', title: 'Appointments', noun: 'appointments', system: p.system ?? 'Booking software', about: 'Every booked slot and what became of it. Amount is what was actually earned.',
+    id: 'appointments', title: 'Appointments', noun: 'appointments', dated: 'at', system: p.system ?? 'Booking software', about: 'Every booked slot and what became of it. Amount is what was actually earned.',
     columns: ['id|Visit|id', 'booked_on|Booked on|date', 'at|Appointment|datetime', 'provider|Provider|category', 'service|Type|category', 'client|Client|id', 'first_visit|First visit|category', 'days_ahead|Booked days ahead|number', 'reminder|Reminder|category', 'status|Status|category', 'refilled|Gap refilled|category', 'amount|Earned|money', 'list_price|List price|money'],
   }, rows);
 }

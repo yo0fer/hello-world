@@ -1,0 +1,86 @@
+// The workshop. Real Python, real tests, and a developer to direct when an AI is available.
+import { h, swap, codeBlock, md, copy } from '../dom.js';
+import { editor } from '../editor.js';
+import { createSession } from '../../engine/runner.js';
+import { solution } from '../../engine/proposal.js';
+import { spend, note } from '../../engine/engagement.js';
+import { plural } from '../../engine/format.js';
+import { BUILDS } from '../../../content/builds.js';
+import { develop, liveModel } from '../../ai/prompts.js';
+import { say, tick, cross } from '../parts.js';
+
+const AI_DOC = [['ai.classify(text, labels, instructions="")', 'Picks one label. Labels are best given with their meaning: {"booking": "wants a visit"}.'], ['ai.extract(text, fields, context="")', 'Pulls out values. Missing ones come back as None. Say in the context what today is.'], ['ai.write(instructions, facts=None, language="en")', 'Writes a message from the facts you give it.'], ['ai.answer(question, sources, instructions="")', 'Answers from your sources. Gives back answer, source and found.']];
+const text = (v) => (typeof v === 'string' ? v : JSON.stringify(v, null, 1));
+
+/** What happened in one test, step by step. */
+export function trace(x) {
+  const step = (t) => t.t === 'print' ? h('li', null, h('span', { class: 'soft' }, 'Printed: '), h('code', null, t.text)) : t.t === 'ai' ? h('li', null, h('strong', null, `ai.${t.kind}`), ' ', h('span', { class: 'soft' }, 'said '), h('code', null, text(t.output ?? t.error ?? ''))) : h('li', null, h('strong', null, `shop.${t.name}`), t.args && Object.keys(t.args).length ? h('code', null, text(t.args)) : null, t.error ? h('span', null, ' failed: ', h('code', null, t.error)) : t.result != null ? h('details', null, h('summary', null, 'What came back'), h('pre', null, h('code', null, text(t.result).slice(0, 3000)))) : null);
+  return h('details', { class: 'case' }, h('summary', null, h('span', null, x.title || (typeof x.input === 'string' ? x.input : x.input?.text) || x.id)), h('div', { class: 'stack tight' }, x.input && typeof x.input === 'object' ? h('pre', { class: 'well' }, h('code', null, text(x.input))) : null, x.error ? say('bad', h('p', null, h('strong', null, x.error.type ? x.error.type + ': ' : ''), x.error.message, x.error.line ? ` (line ${x.error.line})` : '')) : null, x.why ? h('p', null, x.why) : null, x.trace.length ? h('ol', { class: 'steps' }, x.trace.map(step)) : h('p', { class: 'soft' }, 'Your code did nothing here.'), x.steps > x.trace.length ? h('small', null, `${x.steps - x.trace.length} more steps not shown.`) : null));
+}
+
+export function gradeView(grade, tips = {}, { hideTips = false } = {}) {
+  const order = [...grade.checks].filter((c) => c.rate != null).sort((a, b) => (a.passed - b.passed) || (b.critical - a.critical) || b.weight - a.weight);
+  return h('div', null, order.map((c) => h('div', { class: 'check' }, c.passed ? tick(true) : c.critical ? cross() : tick(false), h('span', null, h('strong', null, c.name), !c.passed && c.critical ? h('small', null, ' Must be fixed before it can go live.') : null), h('span', { class: 'num soft' }, `${c.hits} of ${c.total}`), !c.passed && !hideTips ? h('div', { class: 'stack tight' }, tips[c.id] ? h('p', null, md(tips[c.id])[0]?.childNodes.length ? [...md(tips[c.id])[0].childNodes] : tips[c.id]) : null, c.examples.length ? h('ul', { class: 'pins' }, c.examples.map((e) => h('li', null, e.text, e.why ? h('small', null, ' ' + e.why) : null))) : null) : null)));
+}
+
+export default function build(ctx) {
+  const { app, client, world, eng, project, save, go } = ctx, a = project.agreed, sol = solution(a.solution), guide = BUILDS[sol.surface], mem = (app.memory[client.id] ??= {}), b = (project.build ??= { source: guide.starter, runs: 0, best: 0, tests: null, accepted: null, live: null });
+  const session = createSession(client, world, sol.surface, { mode: 'dev' }), live = eng.stage === 'pilot' || eng.stage === 'report' || eng.stage === 'done', changes = (project.pilot?.weeks ?? []).filter(Boolean).map((w) => w.change).filter(Boolean);
+  const out = h('div', { class: 'stack', id: 'results', role: 'region', 'aria-label': 'Test results' }), bar = h('div', { class: 'row', id: 'run-state', role: 'status' });
+  const ed = editor({ id: 'code', value: b.source, onchange: (v) => { b.source = v; later(); }, onrun: () => run() });
+  let timer; const later = () => { clearTimeout(timer); timer = setTimeout(save, 700); };
+  app.lab.warm();
+
+  const show = (r) => {
+    mem.run = r; if (!r) return;
+    if (r.load) { swap(out, say('bad', h('p', null, h('strong', null, 'Python could not read your code. '), r.load.message, r.load.line ? ` Look at line ${r.load.line}.` : ''))); ed.flag(r.load.line ?? null); return; }
+    const g = r.grade, bad = r.cases.filter((x) => x.ok === false || x.error), first = bad.find((x) => x.error?.line); ed.flag(first?.error.line ?? null);
+    swap(out, h('div', { class: 'row apart' }, h('h2', null, r.mode === 'accept' ? 'Acceptance test' : r.mode === 'live' ? 'With a live model' : 'Test results'), h('span', { class: 'big' }, `${g.score} of 100`)),
+      g.passed ? say('good', h('p', null, r.mode === 'accept' ? 'It passed on cases it had never seen. The owner can switch it on.' : 'All the important tests pass. Now try the acceptance test, with new cases it has not seen.')) : say(g.blocked.length ? 'bad' : 'warn', h('p', null, g.blocked.length ? 'At least one test that protects customers fails. Fix those first.' : 'Nothing dangerous, but not good enough yet.')),
+      gradeView(g, guide.tips, { hideTips: r.mode === 'accept' }), r.mode === 'accept' && !g.passed ? h('p', { class: 'soft' }, 'The acceptance cases stay hidden, so that you fix the cause and not the case. Go back to the ordinary tests, and think about what could go wrong there.') : null,
+      r.mode !== 'accept' && bad.length ? h('section', { class: 'stack tight' }, h('h3', null, `${plural(bad.length, 'case')} to look at`), bad.slice(0, 12).map(trace)) : null, r.mode !== 'accept' ? h('details', null, h('summary', null, 'Every case, with what your code did'), r.cases.map(trace)) : null, r.printed ? h('details', null, h('summary', null, 'Printed while loading'), h('pre', null, h('code', null, r.printed))) : null);
+  };
+  async function run(mode = 'dev') {
+    const opts = mode === 'accept' ? { mode: 'accept' } : { mode: 'dev', ...(document.getElementById('rough')?.checked ? { flaky: 0.12 } : {}), ...(changes.length ? { notes: { change: changes.at(-1) } } : {}) }, source = ed.value;
+    swap(bar, h('span', { class: 'busy' }), h('span', { id: 'count' }, 'Starting Python…'), h('button', { type: 'button', class: 'second small', onclick: () => app.lab.stop() }, 'Stop')); buttons(true);
+    try {
+      const r = await app.lab.run({ client, surface: sol.surface, options: opts, source, model: mode === 'live' ? liveModel(app.model) : null, only: mode === 'live' ? 6 : null, limit: mode === 'live' ? 120000 : 12000 }, { onReady: () => { const c = document.getElementById('count'); if (c) c.textContent = 'Running your code…'; }, onCase: (m) => { const c = document.getElementById('count'); if (c) c.textContent = `Case ${m.n} of ${m.of}`; } });
+      r.mode = mode; b.runs++; spend(eng, 5);
+      if (r.grade) { b.tests = { mode, score: r.grade.score, passed: r.grade.passed, blocked: r.grade.blocked, source, checks: r.grade.checks.map(({ id, name, hits, total, passed, critical }) => ({ id, name, hits, total, passed, critical })) }; if (mode === 'dev') b.best = Math.max(b.best, r.grade.score); (b.history ??= []).push({ mode, score: r.grade.score, day: eng.day }); if (b.history.length > 60) b.history.shift(); }
+      if (mode === 'accept' && r.grade?.passed) { b.accepted = { score: r.grade.score, day: eng.day, checks: b.tests.checks }; b.live = source; if (eng.stage === 'build') eng.stage = 'pilot'; note(eng, { kind: 'accepted', score: r.grade.score }); }
+      save(); swap(bar); show(r); app.say(r.grade ? `Score ${r.grade.score} of 100` : 'Your code did not load.');
+      if (mode === 'accept' && r.grade?.passed) { await app.refresh(); document.getElementById('results')?.scrollIntoView({ block: 'start' }); }
+    } catch (e) { swap(bar, say('bad', h('p', null, e.message))); }
+    buttons(false);
+  }
+  const buttons = (off) => document.querySelectorAll('[data-run]').forEach((x) => { x.disabled = off; });
+  const deploy = () => { if (b.tests?.source !== ed.value || b.tests.blocked.length) { app.toast('Run the tests on this version first. Nothing that protects customers may fail.'); return; } b.live = ed.value; note(eng, { kind: 'patch' }); save(); app.toast('The new version is live.'); app.refresh(); };
+  show(mem.run);
+
+  const reference = h('details', { open: !b.runs }, h('summary', null, 'What the client’s systems can do'), h('dl', { class: 'api' }, session.reference().map((m) => h('div', null, h('dt', null, h('code', null, m.signature)), h('dd', null, m.doc)))), h('p', { class: 'soft' }, 'Calls can fail with a ', h('code', null, 'ShopError'), '. Its ', h('code', null, 'code'), ' is one of timeout, not_found, taken, bad_request or rate_limited.'));
+  const model = h('details', null, h('summary', null, 'What the ai helper can do'), h('dl', { class: 'api' }, AI_DOC.map(([k, v]) => h('div', null, h('dt', null, h('code', null, 'await ' + k)), h('dd', null, v)))), h('p', { class: 'soft' }, 'In the tests you use a practice model. It is free, it always behaves the same way, and it makes the mistakes real models make. Check what it says.'));
+  const pieces = h('details', { open: b.runs > 0 && b.best < 85 }, h('summary', null, 'Pieces you can use'), h('p', { class: 'soft' }, 'Read a piece before you use it. They are written to be adapted: put the lines where they belong, and mind the spaces at the start.'), guide.blocks.map((x) => h('details', { class: 'piece' }, h('summary', null, x.title), h('p', null, x.why), codeBlock(x.code), h('button', { type: 'button', class: 'second small', onclick: () => { ed.append(x.code); app.toast('Added at the end of your file. Move it to where it belongs.'); } }, 'Add to the end of my file'))));
+  const director = app.model ? h('section', { class: 'panel stack' }, h('h2', null, 'Direct a developer'), h('p', { class: 'soft' }, `${app.model.name} writes what you ask for, and only that. What you leave out, you will find in the tests. This is how most consultants build today, so practise giving clear instructions.`), h('textarea', { id: 'request', rows: 5, 'aria-label': 'What should it do?', placeholder: guide.brief, value: mem.request ?? '', oninput: (e) => { mem.request = e.target.value; } }), h('div', { class: 'row' }, h('button', { type: 'button', id: 'develop', 'data-run': '', onclick: () => direct() }, 'Write it'), h('label', { class: 'tick' }, h('input', { type: 'checkbox', id: 'with-failures', checked: true }), h('span', null, 'Include what the tests found'))), h('div', { id: 'developed' })) : null;
+  async function direct() {
+    const box = document.getElementById('developed'), ask = document.getElementById('request').value.trim(); if (ask.length < 12) { app.toast('Say what it should do first. A few sentences are enough.'); return; }
+    const ctl = new AbortController(), state = h('p', { class: 'row' }, h('span', { class: 'busy' }), h('span', null, 'Writing…'), h('button', { type: 'button', class: 'second small', onclick: () => ctl.abort() }, 'Stop')); swap(box, state); buttons(true);
+    try {
+      const fails = document.getElementById('with-failures').checked && mem.run?.grade ? mem.run.grade.checks.filter((c) => !c.passed).map((c) => `- ${c.name}: ${c.hits} of ${c.total}. ${c.examples.map((e) => `"${e.text}" (${e.why})`).join('; ')}`).join('\n') : '';
+      const r = await develop(app.model, { goal: guide.goal, entry: `async def ${session.entry}(…)`, reference: session.reference(), source: ed.value, brief: ask, failures: fails, signal: ctl.signal, onText: (t) => { state.children[1].textContent = `Writing… ${t.split('\n').length} lines`; } });
+      if (!r.code) { swap(box, say('warn', md(r.note || 'No code came back. Try asking in a different way.'))); } else { const before = ed.value; swap(box, say('good', md(r.note)), h('div', { class: 'row' }, h('button', { type: 'button', onclick: () => { ed.value = r.code; swap(box, h('div', { class: 'row' }, h('span', null, 'The new version is in the editor. Read it, then run the tests.'), h('button', { type: 'button', class: 'plain small', onclick: () => { ed.value = before; swap(box); } }, 'Go back to mine'))); } }, 'Use this version'), h('button', { type: 'button', class: 'second', onclick: () => swap(box) }, 'Discard it')), h('details', { open: true }, h('summary', null, 'Read it first'), codeBlock(r.code))); }
+      b.directed = (b.directed ?? 0) + 1; save();
+    } catch (e) { swap(box, say(e.code === 'cancelled' ? '' : 'warn', h('p', null, e.message))); }
+    buttons(false);
+  }
+  return [
+    h('h1', null, sol.name), h('p', { class: 'lead' }, guide.goal),
+    live && b.accepted ? say('good', h('p', null, eng.stage === 'pilot' ? 'This is live at the client. You can still improve it: change it, run the tests, then put the new version live.' : 'The pilot is over. You can still look at your code and try things out.')) : null,
+    h('details', { open: !b.runs }, h('summary', null, 'A good order to work in'), h('ol', null, guide.order.map((x) => h('li', null, x)))),
+    director,
+    h('section', { class: 'stack' }, h('div', { class: 'row apart' }, h('h2', null, 'Your program'), h('span', { class: 'soft' }, guide.trigger)), ed.el,
+      h('div', { class: 'row' }, h('button', { type: 'button', id: 'run', 'data-run': '', onclick: () => run() }, 'Run the tests'), h('button', { type: 'button', class: 'second', id: 'accept', 'data-run': '', onclick: () => run('accept') }, 'Acceptance test'), app.model ? h('button', { type: 'button', class: 'second', 'data-run': '', onclick: () => run('live') }, 'Try six cases with a live model') : null, live && eng.stage === 'pilot' ? h('button', { type: 'button', id: 'deploy', disabled: b.live === b.source && !!b.live, onclick: deploy }, 'Put this version live') : null, h('label', { class: 'tick' }, h('input', { type: 'checkbox', id: 'rough' }), h('span', null, 'Make their systems fail now and then'))),
+      bar, h('div', { class: 'row' }, h('small', null, 'Control and Enter also runs the tests. Tab indents.'), h('button', { type: 'button', class: 'plain small', onclick: async () => { if (await app.confirm('Go back to the first version?', 'Your current code will be replaced. Download it first if you want to keep it.', 'Start again')) { ed.value = guide.starter; mem.run = null; save(); app.refresh(); } } }, 'Start again'), h('button', { type: 'button', class: 'plain small', onclick: () => app.download(`${client.id}-${sol.surface}.py`, ed.value, 'text/x-python') }, 'Download it'))),
+    out, b.accepted && eng.stage === 'pilot' ? h('div', { class: 'row' }, h('button', { type: 'button', id: 'to-pilot', onclick: () => go('pilot') }, 'Go to the pilot')) : null,
+    h('section', { class: 'panel stack tight' }, h('h2', null, 'On the bench'), reference, model, pieces),
+  ];
+}
