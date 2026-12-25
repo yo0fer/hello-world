@@ -1,12 +1,14 @@
 // Runs the learner's Python, next to a private copy of the client's systems. Nothing in here can reach the page or the network.
+// A script for a Google account is JavaScript, and runs in a practice office.
 //
 // in:  { type: 'run', id, client, surface, options, source, live, only }   { type: 'ai', id, value | error }   { type: 'warm' }
-//      { type: 'exercise', id, source, check, data }
+//      { type: 'exercise', id, source, check, data }   { type: 'script', id, source, lesson, lab }
 // out: { type: 'ready' }  { type: 'case', id, n, of }  { type: 'ai', id, name, named }  { type: 'done', id, result }  { type: 'failed', id, message }
 import { BOOTSTRAP } from './bootstrap.js';
 import { storeZip } from './zip.js';
 import { buildWorld } from '../engine/world.js';
 import { createSession, runSession } from '../engine/runner.js';
+import { tryScript } from '../engine/office.js';
 
 const VENDOR = new URL('../../vendor/pyodide/', import.meta.url).href;
 let starting = null, worlds = new Map(), waiting = new Map(), nextAsk = 1;
@@ -37,6 +39,7 @@ self.onmessage = async ({ data: m }) => {
   if (m.type === 'ai') { const w = waiting.get(m.ask); waiting.delete(m.ask); if (w) m.error ? w.no(new Error(m.error)) : w.yes(m.value); return; }
   if (m.type === 'warm') { try { await python(); postMessage({ type: 'ready' }); } catch (e) { postMessage({ type: 'failed', message: e.message }); } return; }
   if (m.type === 'exercise') { try { const py = await python(); postMessage({ type: 'ready' }); postMessage({ type: 'done', id: m.id, result: JSON.parse(await py.exercise(m.source, m.check, JSON.stringify(m.data ?? {}))) }); } catch (e) { postMessage({ type: 'failed', id: m.id, message: e.message }); } return; }
+  if (m.type === 'script') { try { const x = (await import(`../../content/lessons/${m.lesson}.js`)).default.body.find((b) => b.id === m.lab); postMessage({ type: 'ready' }); postMessage({ type: 'done', id: m.id, result: tryScript(m.source, x) }); } catch (e) { postMessage({ type: 'failed', id: m.id, message: e.message }); } return; }
   if (m.type !== 'run') return;
   try {
     const py = await python(), host = hostOf(py), key = `${m.client.id}/${m.client.seed}`;

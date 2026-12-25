@@ -6,7 +6,7 @@ A note for whoever continues, including an assistant that has never seen this pr
 
 - The simulator: six written clients, and a generator for clients nobody has seen, in 24 trades.
 - Interviews, records, findings, proposals with negotiation, building in real Python, automatic tests, a pilot with a true before-and-after comparison, the report and the debrief.
-- 31 lessons with 24 coding exercises and well over 100 smaller ones, checked automatically. One of them sets up an assistant in ChatGPT without code, and tests it.
+- 32 lessons with 26 coding exercises and well over 100 smaller ones, checked automatically. One of them sets up an assistant in ChatGPT without code, and tests it. Another is about where a finished program lives, with two scripts for a client's own Google account.
 - The mentor, spoken conversations, skills assessment, portfolio, and the page for real clients, workshops and the application.
 - The help page: settings, AI, backup.
 - The local lab (`lab/`): the academy on your own computer, an AI of your choice, a practice web service, five exercises with automatic checks, and programs from the page as ordinary Python files. `lab/README.md` explains it.
@@ -20,6 +20,7 @@ A note for whoever continues, including an assistant that has never seen this pr
 
 - A real AI model, anywhere. There was no key. The connections were tested against stand-ins that answer like the real services.
 - Windows, a Mac, GitHub Codespaces, n8n, and ChatGPT with the MCP server.
+- The two scripts in Google's own editor. They were tested against stand-ins (`app/js/engine/office.js`), and compared with Google's type definitions.
 
 ## How to continue
 

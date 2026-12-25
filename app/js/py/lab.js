@@ -6,7 +6,7 @@ export class Lab {
     if (this.worker) return this.worker;
     const w = new Worker(new URL('./worker.js', import.meta.url), { type: 'module' });
     w.onmessage = ({ data }) => this.receive(data);
-    w.onerror = (e) => { e.preventDefault?.(); this.fail(`Python could not start here. ${e.message ?? ''}`.trim()); };
+    w.onerror = (e) => { e.preventDefault?.(); this.fail(`The practice area could not start here. ${e.message ?? ''}`.trim()); };
     return (this.worker = w);
   }
   /** Load Python ahead of time, so the first run feels quick. */
@@ -29,6 +29,11 @@ export class Lab {
   exercise({ source, check, data = {}, limit = 8000 }, { onReady } = {}) {
     this.stop('Stopped because something else was started.');
     return new Promise((resolve, reject) => { const id = ++this.count; this.job = { id, resolve, reject, onReady, limit, asking: 0 }; this.watch(45000); this.start().postMessage({ type: 'exercise', id, source, check, data }); });
+  }
+  /** Run a script for a Google account in the practice office. The checks are functions, so the worker takes them from the lesson. */
+  script({ source, lesson, lab, limit = 4000 }) {
+    this.stop('Stopped because something else was started.');
+    return new Promise((resolve, reject) => { const id = ++this.count; this.job = { id, resolve, reject, limit, asking: 0 }; this.watch(20000); this.start().postMessage({ type: 'script', id, source, lesson, lab }); });
   }
   stop(message = 'Stopped.') { if (this.job) { this.fail(message); } }
   fail(message) { const j = this.job; this.job = null; clearTimeout(this.timer); this.reset(); j?.reject(new Error(message)); }

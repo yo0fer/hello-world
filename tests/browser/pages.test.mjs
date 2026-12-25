@@ -32,7 +32,7 @@ describe('the lessons’ programs run in the page', { skip, concurrency: 2 }, ()
         if (n++ % 2 !== half) continue; await w.go('lesson-' + l.id); const at = w.page.locator('#x-' + b.id); await at.locator('textarea').fill(b.solution); await at.locator(`#${b.id}-run`).click();
         await w.page.waitForFunction((k) => document.querySelector(`#x-${k} .tag.good, #x-${k} .labout .say.bad`), b.id, { timeout: 40000 }); assert.ok(await at.locator('.tag.good').count(), `${l.id}, ${b.id}: ${(await at.locator('.labout').innerText()).slice(0, 300)}`);
       }
-      assert.ok(n >= 24, `${n} programs`); assert.deepEqual(w.wrong, []);
+      assert.ok(n >= 26, `${n} programs`); assert.deepEqual(w.wrong, []);
     } finally { await w.close(); }
   });
 });
@@ -98,6 +98,21 @@ test('an assistant without code: weak instructions fail, better ones hold, and t
     await page.check('#instructions-own-0'); await page.click('#instructions-keep'); await w.drawn();
     const kept = (await w.kept('lesson-assistant')).work; assert.ok(kept.counter.done && kept.instructions.done); assert.match(kept.counter.text, /not an AI/);
     await w.go('portfolio'); await w.calm(); assert.match(await page.innerText('main'), /An assistant, and how it was tested/); assert.deepEqual(w.wrong, []);
+  } finally { await w.close(); }
+});
+
+test('a script for a Google account: tried in the practice office, repaired and kept, but never with a key in it', { skip, timeout: 60000 }, async () => {
+  const w = await open({}, { size: [390, 844] }), { page } = w, by = async (id) => (await import('../../app/content/lessons/where-it-runs.js')).default.body.find((b) => b.id === id);
+  const run = async (id, good) => { await page.click(`#${id}-run`); await page.waitForSelector(good ? `#x-${id} .tag.good` : `#x-${id} .labout .check, #x-${id} .labout .verdict, #x-${id} .labout .say.bad`, { timeout: 15000 }); await page.waitForFunction((k) => !document.querySelector(`#${k}-run`).disabled, id); return page.innerText(`#x-${id} .labout`); };
+  try {
+    await w.go('lesson-where-it-runs'); let said = await run('evening'); assert.match(said, /line 15/); assert.ok(!/Starting Python/.test(said));
+    // a slip while typing, and a script that never ends
+    const evening = await by('evening'), job = await by('job'); await page.fill('#evening-code', evening.solution.replace('if (status) continue;', 'if (status continue;')); assert.match(await run('evening'), /line 14/);
+    await page.fill('#evening-code', 'function draftAnswers() { while (true) {} }'); assert.match(await run('evening'), /too long|never ends|did not (stop|finish)|stopped/i);
+    // two spaces, not four, and a new line after a bracket goes in
+    await page.fill('#evening-code', ''); await page.focus('#evening-code'); await page.keyboard.type('function a() {'); await page.keyboard.press('Enter'); await page.keyboard.type('b();'); assert.equal(await page.inputValue('#evening-code'), 'function a() {\n  b();');
+    await page.fill('#evening-code', evening.solution); await run('evening', true); await page.fill('#job-code', `// my key is sk-${'a1'.repeat(12)}\n${job.solution}`); await run('job', true); await page.waitForTimeout(700);
+    await w.go('portfolio'); const text = await page.innerText('main'); assert.match(text, /A script that drafts answers/); assert.ok(!/A script that asks a model/.test(text), 'a script with a key in it was kept'); assert.ok(!text.includes('sk-a1')); await w.calm(); assert.deepEqual(w.wrong, []);
   } finally { await w.close(); }
 });
 

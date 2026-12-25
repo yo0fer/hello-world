@@ -14,6 +14,7 @@ import { bars } from './charts.js';
 import { tick, cross, say } from './parts.js';
 import { feedback, answerAs } from '../ai/prompts.js';
 import { judge, practiceAnswer, report, BY } from '../engine/trial.js';
+import { SECRET } from '../engine/portfolio.js';
 
 /** What a finished exercise is worth: the first try counts most, but coming back always pays. */
 export const worth = (tries, shown = false) => (shown ? 0.5 : tries <= 1 ? 1 : tries === 2 ? 0.85 : 0.7);
@@ -63,7 +64,7 @@ function sort(x, s, env) {
 }
 
 function lab(x, s, env) {
-  const { app } = env, out = h('div', { class: 'stack', role: 'status' }), edit = editor({ id: x.id + '-code', value: s.code ?? x.starter, label: x.title, onchange: (v) => { s.code = v; env.save(s); }, onrun: () => run() });
+  const { app } = env, out = h('div', { class: 'stack', role: 'status' }), edit = editor({ id: x.id + '-code', value: s.code ?? x.starter, label: x.title, lang: x.script ? 'js' : 'python', onchange: (v) => { s.code = v; env.save(s); }, onrun: () => run() });
   const button = h('button', { type: 'button', id: x.id + '-run', onclick: () => run() }, 'Run and check');
   const results = (r) => [
     r.error ? verdict(false, h('p', null, h('strong', null, `${r.error.type}${r.error.line ? ` on line ${r.error.line}` : ''}: `), r.error.message), r.error.code ? h('pre', { class: 'well' }, h('code', null, r.error.code)) : null, r.error.hint ? h('p', null, r.error.hint) : null) : null,
@@ -73,16 +74,17 @@ function lab(x, s, env) {
   let going = false;
   async function run() {
     if (going) return; going = true; button.disabled = true; edit.flag(null);
-    swap(out, h('p', { class: 'row' }, h('span', { class: 'busy' }), app.lab.warmed ? 'Running…' : 'Starting Python. The first time takes a few seconds.')); app.lab.warmed = true;
+    swap(out, h('p', { class: 'row' }, h('span', { class: 'busy' }), x.script || app.lab.warmed ? 'Running…' : 'Starting Python. The first time takes a few seconds.')); if (!x.script) app.lab.warmed = true;
     try {
-      const r = await app.lab.exercise({ source: s.code ?? x.starter, check: x.check, data: x.data ?? {}, limit: x.limit ?? 8000 }), ok = !r.error && r.results.length > 0 && r.results.every((c) => c.ok);
+      const source = s.code ?? x.starter, r = x.script ? await app.lab.script({ source, lesson: env.lesson, lab: x.id }) : await app.lab.exercise({ source, check: x.check, data: x.data ?? {}, limit: x.limit ?? 8000 }), ok = !r.error && r.results.length > 0 && r.results.every((c) => c.ok);
       s.tries = (s.tries ?? 0) + (s.done ? 0 : 1); s.last = { ok: r.results.filter((c) => c.ok).length, of: r.results.length };
-      if (r.error?.line) edit.flag(r.error.line);
+      if (r.error?.line ?? r.line) edit.flag(r.error?.line ?? r.line);
+      if (ok && x.keep && !SECRET.test(source)) { s.text = `${x.kept}\n\n${r.results.map((c) => `- ${c.name}`).join('\n')}\n\n\`\`\`js\n${source.trim()}\n\`\`\``; s.keptAt = app.now(); }
       if (ok && !s.done) { env.done(s, s.shown ? 0.5 : s.tries <= 4 ? 1 : 0.85); await env.refresh(); const again = document.getElementById('x-' + x.id)?.querySelector('.labout'); if (again) swap(again, results(r)); } else { env.save(s); swap(out, results(r), ok ? null : helpers()); }
     } catch (e) { swap(out, say('bad', h('p', null, e.message))); }
     going = false; button.disabled = false;
   }
-  const helpers = () => { const given = s.hints ?? 0; return h('div', { class: 'stack tight' }, (x.hints ?? []).slice(0, given).map((t) => say('warn', h('p', null, inline(t)))), h('div', { class: 'row' }, given < (x.hints ?? []).length ? h('button', { type: 'button', class: 'plain small', onclick: (e) => { s.hints = given + 1; env.save(s); e.target.closest('.stack').replaceWith(helpers()); } }, given ? 'Another hint' : 'Give me a hint') : null, (s.tries ?? 0) >= 2 && x.solution ? h('button', { type: 'button', class: 'plain small', onclick: (e) => { s.shown = true; env.save(s); e.target.closest('.stack').replaceWith(h('div', { class: 'stack tight' }, h('p', null, 'One way to do it. Read it line by line, then type it yourself.'), codeBlock(x.solution))); } }, 'Show one way to do it') : null)); };
+  const helpers = () => { const given = s.hints ?? 0; return h('div', { class: 'stack tight' }, (x.hints ?? []).slice(0, given).map((t) => say('warn', h('p', null, inline(t)))), h('div', { class: 'row' }, given < (x.hints ?? []).length ? h('button', { type: 'button', class: 'plain small', onclick: (e) => { s.hints = given + 1; env.save(s); e.target.closest('.stack').replaceWith(helpers()); } }, given ? 'Another hint' : 'Give me a hint') : null, (s.tries ?? 0) >= 2 && x.solution ? h('button', { type: 'button', class: 'plain small', onclick: (e) => { s.shown = true; env.save(s); e.target.closest('.stack').replaceWith(h('div', { class: 'stack tight' }, h('p', null, 'One way to do it. Read it line by line, then type it yourself.'), codeBlock(x.solution, { lang: x.script ? 'js' : 'python' }))); } }, 'Show one way to do it') : null)); };
   out.classList.add('labout');
   if (!s.done && s.tries) add_(out, helpers());
   return box(x, x.title, h('h3', null, x.title), md(x.task), edit.el, h('div', { class: 'row' }, button, s.code != null && s.code !== x.starter ? h('button', { type: 'button', class: 'plain small', onclick: async () => { if (await app.confirm('Start this one again?', 'Your code in this exercise is replaced by the starting version.', 'Start again')) { delete s.code; env.save(s); env.refresh(); } } }, 'Start again') : null, s.done ? h('span', { class: 'tag good' }, 'Done') : null), out, s.done && x.after ? h('div', { class: 'stack tight' }, md(x.after)) : null);

@@ -11,7 +11,7 @@ export default {
 Four things have to be in the client’s hands before you leave:
 
 1. **An owner.** One named person who looks at it, and who is allowed to switch it off.
-2. **The accounts.** Everything runs on logins and a payment card that belong to the client. You are a guest, and can be removed.
+2. **The accounts.** Everything runs on logins and a payment card that belong to the client. You are a guest, and can be removed. ([Where it runs](#lesson-where-it-runs) is worth a second look now.)
 3. **A runbook.** Two pages that tell a stranger how it works and what to do when it does not.
 4. **A habit.** Ten minutes once a month to look at five numbers.`,
     { type: 'sort', id: 'who-holds', ask: 'You are about to leave. Is this ready?', bins: [{ id: 'ok', name: 'Ready' }, { id: 'fix', name: 'Fix it first' }], items: [

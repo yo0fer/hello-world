@@ -7,6 +7,7 @@ import { COMPETENCIES } from '../app/js/engine/competency.js';
 import { newEngagement } from '../app/js/engine/engagement.js';
 import { ask } from '../app/js/engine/interview.js';
 import { startPython } from '../lab/python-host.mjs';
+import { tryScript } from '../app/js/engine/office.js';
 
 const only = process.env.LESSON?.split(','), lessons = ITEMS.filter((i) => i.kind === 'lesson' && (!only || only.includes(i.id))), known = new Set(COMPETENCIES.map((c) => c.id));
 const TYPES = new Set(['quiz', 'number', 'order', 'sort', 'lab', 'talk', 'scene', 'write', 'trial', 'table', 'paper', 'flow', 'chart']);
@@ -40,7 +41,7 @@ for (const i of lessons) test(`lesson: ${i.id}`, async (t) => {
     if (b.type === 'paper') assert.ok(b.title && b.text.length > 100 && /\.(txt|md|csv)$/.test(b.file), b.id);
     if (b.type === 'talk') { const p = b.client.people.find((y) => y.id === b.person); for (const g of b.goals) { const f = p.facts.find((y) => y.id === g.fact); assert.ok(f, g.fact); } const eng = newEngagement(b.client, { id: 't' }); for (const s of ['What happens when Abe has finished a bike?', 'What makes a Friday so busy?', 'What do people ring you about?']) ask(b.client, eng, b.person, s, {}); assert.ok(b.goals.every((g) => eng.facts[g.fact]), `${b.id}: three good questions are enough`); }
     if (b.type === 'lab') await t.test(`lab: ${b.id}`, async () => {
-      const host = await python(), run = (source) => host.exercise({ source, check: b.check, data: b.data }), first = await run(b.starter), best = await run(b.solution);
+      const host = b.script ? null : await python(), run = (source) => (b.script ? tryScript(source, b) : host.exercise({ source, check: b.check, data: b.data })), first = await run(b.starter), best = await run(b.solution);
       assert.ok(!best.error, `the solution runs: ${JSON.stringify(best.error)}`); assert.ok(best.results.length >= 2, 'has at least two checks');
       for (const c of best.results) assert.ok(c.ok, `the solution passes “${c.name}”: ${c.message}`);
       assert.ok(first.error || first.results.some((c) => !c.ok), 'the starting version does not pass already'); assert.ok(b.hints?.length >= 1, 'has a hint');

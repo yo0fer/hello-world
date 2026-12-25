@@ -232,6 +232,8 @@ export function slides(ctx, { by = '', drawing = null } = {}) {
 }
 
 /* Real work. The learner types it in, so the page can only say how well it is backed up. */
+/** What looks like a key. A program with one in it stays out of everything that can be passed on. */
+export const SECRET = /\b(sk-[\w-]{16,}|lab_(read_)?[0-9a-f]{16,}|whsec_[0-9a-f]{16,}|AIza[\w-]{30,})/;
 export const has = (v) => v != null && String(v).trim() !== '';
 export const realResult = (r) => has(r.before) && has(r.after) && has(r.changed);
 export const isConfirmed = (r) => realResult(r) && has(r.confirmed?.by) && has(r.confirmed?.on) && has(r.confirmed?.how) && has(r.confirmed?.text);

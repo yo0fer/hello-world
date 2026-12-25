@@ -38,8 +38,9 @@ export const STAGES = [
   ] },
   { id: 'real', name: 'Work with real people', when: 'From week 3, alongside the rest', about: 'The application asks for one real problem you solved, and what changed for the person. Practice cannot answer that.', items: [
     L('first-real', 'Find your first real project', 25, 'Who to ask, what to say, and what to keep out of.'),
-    R('project', 'Help one real business or community group', 'Small, free, finished within a month, and measured before and after.'),
     L('baseline', 'Measure before you touch anything', 15, 'The ten minutes that make the result believable.'),
+    L('where-it-runs', 'Where it runs', 60, 'A setting, ChatGPT, a script in their own account, or a rented place. With a script that you put live yourself.'),
+    R('project', 'Help one real business or community group', 'Small, free, finished within a month, and measured before and after.'),
     L('workshop', 'Run a workshop people use', 30, 'Sixty minutes, and everybody leaves with something that works.'),
     R('workshop', 'Run one workshop for real people', 'A library, a chamber of commerce, a church hall. Five people are enough.'),
     L('application', 'Tell the truth well', 25, 'The answer about a real result, a link and two testimonials.'),
@@ -56,7 +57,7 @@ export const STAGES = [
   ] },
 ];
 /** The order to do things in. Building, selling and real work overlap on purpose. */
-export const ROUTE = ['first-visit', 'interviewing', 'follow-the-work', 'reading-records', 'sizing', 'client:okafor', 'assistant', 'python', 'trigger-decide-act', 'asking-models', 'right-fix', 'pricing', 'agreeing', 'testing-models', 'when-things-break', 'first-real', 'measuring', 'rules', 'client:lakeline', 'baseline', 'real:project', 'grounding', 'launch', 'client:brightcrumb', 'client:juniper', 'workshop', 'real:workshop', 'marketing', 'handover', 'application', 'real:apply', 'agents', 'connections', 'client:ironwood', 'teams-of-agents', 'local-models', 'watching', 'client:harbor', 'practice', 'capstone', 'final:stranger'];
+export const ROUTE = ['first-visit', 'interviewing', 'follow-the-work', 'reading-records', 'sizing', 'client:okafor', 'assistant', 'python', 'trigger-decide-act', 'asking-models', 'right-fix', 'pricing', 'agreeing', 'testing-models', 'when-things-break', 'first-real', 'measuring', 'rules', 'client:lakeline', 'baseline', 'where-it-runs', 'real:project', 'grounding', 'launch', 'client:brightcrumb', 'client:juniper', 'workshop', 'real:workshop', 'marketing', 'handover', 'application', 'real:apply', 'agents', 'connections', 'client:ironwood', 'teams-of-agents', 'local-models', 'watching', 'client:harbor', 'practice', 'capstone', 'final:stranger'];
 export const ITEMS = STAGES.flatMap((s) => s.items.map((i) => ({ ...i, stage: s.id })));
 export const item = (key) => ITEMS.find((i) => i.key === key);
 export const linkTo = (i) => (i.kind === 'lesson' ? `#lesson-${i.id}` : i.kind === 'client' ? `#client-${i.id}` : i.kind === 'final' ? '#client-new' : '#ready');
