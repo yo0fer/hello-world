@@ -70,6 +70,9 @@ const LINE = {
   scope: 'That sounds like a lot at once. Can we start smaller?',
 };
 
+/** Who has to live with a solution. One person, or a different one for each kind of solution. */
+export const affectedBy = (n, sol) => (n.affected && typeof n.affected === 'object' ? n.affected[sol] ?? n.affected.any ?? null : n.affected ?? null);
+
 /** What stands between this offer and a yes, most serious first. */
 export function concerns(client, eng, p) {
   const n = client.negotiation, f = eng.findings.find((x) => x.id === p.finding), sol = solution(p.solution), out = [];
@@ -87,7 +90,8 @@ export function concerns(client, eng, p) {
   else if (sol.build && p.approval === 'never' && n.approval !== 'never') add('human', 2, 'Let routine things through and hold anything unusual for a person.');
   const missing = (n.safeguards ?? []).filter((x) => !p.safeguards.includes(x));
   if (sol.build && missing.length) add('privacy', missing.includes('agreement') ? 3 : 2, `Cover this: ${missing.map((x) => SAFEGUARDS.find((g) => g.id === x).name.toLowerCase()).join('; ')}.`);
-  if (n.affected && (p.training < 1 || !(p.champion === n.affected || new RegExp(personOf(client, n.affected).name.split(' ')[0], 'i').test(p.message)))) add('staff', 2, `Bring ${personOf(client, n.affected).name.split(' ')[0]} into it: time to learn it, and a say in how it works.`);
+  const who = affectedBy(n, p.solution), first = who && personOf(client, who).name.split(' ')[0];
+  if (who && (p.training < 1 || !(p.champion === who || new RegExp(first, 'i').test(p.message)))) add('staff', 2, `Bring ${first} into it: time to learn it, and a say in how it works.`);
   if (!p.champion) add('champion', 1, 'Name one person inside the business who will own it.');
   if ((p.metric ?? '').trim().length < 8) add('measure', 2, 'Agree on one number, where it comes from, and what it is today.');
   if (!p.exit) add('exit', 1, 'Let them stop at any time and keep their data.');

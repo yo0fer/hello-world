@@ -1,0 +1,52 @@
+// Runs the learner's Python, next to a private copy of the client's systems. Nothing in here can reach the page or the network.
+//
+// in:  { type: 'run', id, client, surface, options, source, live, only }   { type: 'ai', id, value | error }   { type: 'warm' }
+// out: { type: 'ready' }  { type: 'case', id, n, of }  { type: 'ai', id, name, named }  { type: 'done', id, result }  { type: 'failed', id, message }
+import { BOOTSTRAP } from './bootstrap.js';
+import { storeZip } from './zip.js';
+import { buildWorld } from '../engine/world.js';
+import { createSession, runSession } from '../engine/runner.js';
+
+const VENDOR = new URL('../../vendor/pyodide/', import.meta.url).href;
+let starting = null, worlds = new Map(), waiting = new Map(), nextAsk = 1;
+
+const python = () => (starting ??= (async () => {
+  const { loadPyodide } = await import(VENDOR + 'pyodide.mjs');
+  const lib = await fetch(VENDOR + 'python-lib.json').then((r) => { if (!r.ok) throw new Error(`HTTP ${r.status}`); return r.json(); });
+  const stdLibURL = URL.createObjectURL(storeZip(lib));
+  try {
+    const py = await loadPyodide({ indexURL: VENDOR, stdLibURL });
+    py.runPython(BOOTSTRAP);
+    return { load: py.globals.get('load_solution'), run: py.globals.get('run_solution') };
+  } finally { URL.revokeObjectURL(stdLibURL); }
+})().catch((e) => { starting = null; throw new Error(`Python did not start in this browser. ${e.message}`); }));
+
+const hostOf = (py) => ({
+  load(source, entry) { const out = py.load(source, entry), plain = out.toJs({ dict_converter: Object.fromEntries }); out.destroy(); return plain; },
+  async call(entry, args, bridge) { return JSON.parse(await py.run(entry, JSON.stringify(args), (r) => JSON.stringify(bridge.shop(JSON.parse(r))), async (r) => JSON.stringify(await bridge.ai(JSON.parse(r))))); },
+});
+
+/** A model that lives on the page: every request is posted there and answered later. */
+const remote = (id) => new Proxy({}, { get: (_, name) => (...args) => new Promise((yes, no) => { const ask = nextAsk++; waiting.set(ask, { yes, no }); postMessage({ type: 'ai', id, ask, name, args }); }) });
+
+const short = (v, n = 1500) => { const s = typeof v === 'string' ? v : null; return s != null ? (s.length > n ? s.slice(0, n) + '…' : s) : v; };
+const slim = (v, depth = 0) => (Array.isArray(v) ? (v.length > 40 ? [...v.slice(0, 40).map((x) => slim(x, depth + 1)), `… and ${v.length - 40} more`] : v.map((x) => slim(x, depth + 1))) : v && typeof v === 'object' ? (depth > 5 ? '…' : Object.fromEntries(Object.entries(v).map(([k, x]) => [k, slim(x, depth + 1)]))) : short(v));
+
+self.onmessage = async ({ data: m }) => {
+  if (m.type === 'ai') { const w = waiting.get(m.ask); waiting.delete(m.ask); if (w) m.error ? w.no(new Error(m.error)) : w.yes(m.value); return; }
+  if (m.type === 'warm') { try { await python(); postMessage({ type: 'ready' }); } catch (e) { postMessage({ type: 'failed', message: e.message }); } return; }
+  if (m.type !== 'run') return;
+  try {
+    const py = await python(), host = hostOf(py), key = `${m.client.id}/${m.client.seed}`;
+    postMessage({ type: 'ready' });
+    if (!worlds.has(key)) worlds.set(key, buildWorld(m.client));
+    const session = createSession(m.client, worlds.get(key), m.surface, m.options), loaded = host.load(m.source, session.entry);
+    if (loaded.error) { postMessage({ type: 'done', id: m.id, result: { load: loaded.error, printed: loaded.printed } }); return; }
+    const jobs = m.only ? session.jobs.filter((j, i) => (Array.isArray(m.only) ? m.only.includes(j.id) : i < m.only)) : session.jobs;
+    const r = await runSession(session, host, { jobs, ...(m.live ? { model: remote(m.id) } : {}), onCase: (x, n, of) => postMessage({ type: 'case', id: m.id, n: n + 1, of, ok: x.verdict?.ok ?? null, failed: !!x.error }) });
+    postMessage({ type: 'done', id: m.id, result: {
+      printed: loaded.printed, grade: r.grade, effect: r.effect, state: r.state, seen: r.seen,
+      cases: r.cases.map((x) => ({ id: x.id, title: x.job.title ?? '', input: slim(x.job.input), ok: x.verdict?.ok ?? null, why: x.verdict?.why ?? '', error: x.error ?? null, value: slim(x.value ?? null), trace: x.trace.slice(0, 120).map((t) => slim(t)), steps: x.trace.length })),
+    } });
+  } catch (e) { postMessage({ type: 'failed', id: m.id, message: e.message }); }
+};

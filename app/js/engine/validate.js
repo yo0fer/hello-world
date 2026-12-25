@@ -5,7 +5,7 @@ import { workOut, column } from './explore.js';
 import { newEngagement, pin, learn, allFacts, knows } from './engagement.js';
 import { ask, shadow } from './interview.js';
 import { trueCost, assess, mechanism } from './findings.js';
-import { blankProposal, present, solution, fairPrice, concerns, SAFEGUARDS } from './proposal.js';
+import { blankProposal, present, solution, fairPrice, concerns, affectedBy, SAFEGUARDS } from './proposal.js';
 
 /** Ordinary questions a sensible beginner might ask. Nothing here is tailored to any client. */
 export const QUESTIONS = [
@@ -79,7 +79,7 @@ export function validate(client, { spoilers = false } = {}) {
     e.findings.push(finding); e.people[client.negotiation.owner].trust = 7;
     const review = assess(client, world, e, finding);
     if (review.total < 0.9) say('A complete finding does not score well', `${t.id}: ${review.total}`);
-    const n = client.negotiation, p = { ...blankProposal(client, finding), solution: t.solution, capture: 0.5, approval: 'risky', safeguards: SAFEGUARDS.map((x) => x.id), scope: [...new Set((n.asks ?? []).filter((a) => !a.solutions || a.solutions.includes(t.solution)).flatMap((a) => a.needs.scope ?? []))], champion: n.affected ?? client.people[1].id, training: 3, metric: 'Something measured every week', exit: true };
+    const n = client.negotiation, p = { ...blankProposal(client, finding), solution: t.solution, capture: 0.5, approval: 'risky', safeguards: SAFEGUARDS.map((x) => x.id), scope: [...new Set((n.asks ?? []).filter((a) => !a.solutions || a.solutions.includes(t.solution)).flatMap((a) => a.needs.scope ?? []))], champion: affectedBy(n, t.solution) ?? client.people[1].id, training: 3, metric: 'Something measured every week', exit: true };
     p.price = Math.min(n.budget.setup, Math.round(fairPrice(client, p, finding).high)); p.monthly = Math.round(n.budget.monthly * 0.6);
     const project = { proposal: p, rounds: [] }, left = concerns(client, e, p), turn = present(client, e, project);
     deals[t.id] = turn.decision;
