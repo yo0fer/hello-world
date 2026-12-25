@@ -90,6 +90,7 @@ export async function copy(text) {
 }
 export function codeBlock(source, { label = 'Copy code' } = {}) {
   const b = h('button', { class: 'plain small', type: 'button', onclick: async () => { b.textContent = (await copy(source)) ? 'Copied' : 'Select the text to copy it'; setTimeout(() => { b.textContent = label; }, 1600); } }, label);
-  return h('div', { class: 'codeblock' }, h('div', { class: 'codebar' }, b), h('pre', { tabindex: '0' }, h('code', null, python(source))));
+  const text = h('pre', { tabindex: '0' }, h('code', null, python(source))), bar = h('div', { class: 'codebar' }, b);
+  return source.includes('\n') ? h('div', { class: 'codeblock' }, bar, text) : h('div', { class: 'codeblock one-line' }, text, bar); // a command: the button next to it
 }
 export const debounce = (f, ms) => { let t; const run = (...a) => { clearTimeout(t); t = setTimeout(() => f(...a), ms); }; run.now = (...a) => { clearTimeout(t); f(...a); }; return run; };

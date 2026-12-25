@@ -9,10 +9,7 @@ A note for whoever continues, including an assistant that has never seen this pr
 - 30 lessons with 24 coding exercises and well over 100 smaller ones, checked automatically.
 - The mentor, spoken conversations, skills assessment, portfolio, and the page for real clients, workshops and the application.
 - The help page: settings, AI, backup.
-
-## In progress
-
-- The local lab (`lab/`): the same clients on your own computer with a web service, signed webhooks, an MCP server and an agent.
+- The local lab (`lab/`): the academy on your own computer, an AI of your choice, a practice web service, five exercises with automatic checks, and programs from the page as ordinary Python files. `lab/README.md` explains it.
 
 ## Still to do
 
@@ -20,11 +17,16 @@ A note for whoever continues, including an assistant that has never seen this pr
 2. `docs/strategy.md`, a fresh `docs/architecture.md`, `README.md`.
 3. A full run from start to finish, then publishing the hosted page.
 
+## Not checked, because it was not possible here
+
+- A real AI model, anywhere. There was no key. The connections were tested against stand-ins that answer like the real services.
+- Windows, a Mac, GitHub Codespaces, n8n, and ChatGPT with the MCP server.
+
 ## How to continue
 
 ```
 npm run setup      # once: Python for the browser, 17 MB
-npm test           # everything, about 20 seconds
+npm test           # everything, about 40 seconds. For the lab's exercises 3 to 5, first see lab/README.md
 npm run validate   # the fairness rules for clients
 ```
 
