@@ -2,7 +2,7 @@
 // It uses the same engine calls as the pages, so the tests cover what a learner goes through.
 import { readFileSync } from 'node:fs';
 import { buildWorld } from '../app/js/engine/world.js';
-import { unseal } from '../app/js/engine/sealed.js';
+import { solutionFile, unseal } from '../app/js/engine/sealed.js';
 import { newEngagement, learn, pin, allFacts, spend, note } from '../app/js/engine/engagement.js';
 import { reviewDiagnosis, mechanism, ESTIMATES } from '../app/js/engine/findings.js';
 import { workOut, query } from '../app/js/engine/explore.js';
@@ -14,7 +14,7 @@ import { fromEngagement } from '../app/js/engine/competency.js';
 import { pickSamples } from '../app/js/engine/portfolio.js';
 
 const SEALED = new URL('../app/content/solutions/', import.meta.url);
-export const sealedSolution = (id, surface) => { try { return unseal(readFileSync(new URL(`${id}.${surface}.sealed.txt`, SEALED), 'utf8')).source; } catch { return null; } };
+export const sealedSolution = (id, surface) => { try { return unseal(readFileSync(new URL(solutionFile(id, surface), SEALED), 'utf8')).source; } catch { return null; } };
 
 const weightiest = (client) => client.truths.reduce((a, b) => ((b.weight ?? 1) > (a.weight ?? 1) ? b : a));
 /** Hear what matters, look at the records, and write the finding down with its evidence. */

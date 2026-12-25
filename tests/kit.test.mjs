@@ -15,7 +15,7 @@ import { openMemory } from '../lab/clients.mjs';
 import { startPython } from '../lab/python-host.mjs';
 import { createSession, runSession } from '../app/js/engine/runner.js';
 import { buildWorld } from '../app/js/engine/world.js';
-import { unseal } from '../app/js/engine/sealed.js';
+import { solutionFile, unseal } from '../app/js/engine/sealed.js';
 import { clients } from './helpers.mjs';
 
 const kit = fileURLToPath(new URL('../lab/python/', import.meta.url)), known = fileURLToPath(new URL('../app/content/solutions/', import.meta.url)), dir = mkdtempSync(join(tmpdir(), 'kit-'));
@@ -29,7 +29,7 @@ async function openLab(name, ai = null) {
   const lab = await startLab({ settings, memory }); appendFileSync(file, `LAB_PORT=${lab.port}\nLAB_PROGRAMS=${join(place, 'programs')}\n`);
   return { ...lab, memory, env: { LAB_ENV_FILE: file } };
 }
-const solution = (id, surface) => { const f = join(known, `${id}.${surface}.sealed.txt`); return existsSync(f) ? unseal(readFileSync(f, 'utf8')).source : null; };
+const solution = (id, surface) => { const f = join(known, solutionFile(id, surface)); return existsSync(f) ? unseal(readFileSync(f, 'utf8')).source : null; };
 const cases = clients.flatMap((c) => Object.keys(c.surfaces).map((s) => ({ c, s, source: solution(c.id, s) }))).filter((x) => x.source);
 let lab; before(async () => { lab = await openLab('main'); }); after(async () => { await lab.close(); rmSync(dir, { recursive: true, force: true }); });
 

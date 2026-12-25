@@ -3,11 +3,11 @@
 //   node tools/seal.mjs open ID    write authoring/ID.json from the sealed file. Spoils that client for you.
 //   node tools/seal.mjs keep       pack the whole authoring/ folder into tools/sources.sealed.txt, so that git has a copy
 //   node tools/seal.mjs restore    unpack that copy into authoring/ again. Spoils every client for you.
-import { readdirSync, readFileSync, writeFileSync, mkdirSync, existsSync } from 'node:fs';
+import { readdirSync, readFileSync, writeFileSync, mkdirSync, existsSync, rmSync } from 'node:fs';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { dirname, join, relative, resolve, sep } from 'node:path';
 import { gunzipSync, gzipSync } from 'node:zlib';
-import { seal, unseal } from '../app/js/engine/sealed.js';
+import { seal, solutionFile, unseal } from '../app/js/engine/sealed.js';
 
 const root = fileURLToPath(new URL('..', import.meta.url)), plain = join(root, 'authoring'), out = join(root, 'app/content/clients');
 const packed = join(root, 'tools/sources.sealed.txt');
@@ -52,5 +52,7 @@ if (command === 'keep') {
   writeFileSync(join(out, 'index.json'), JSON.stringify(street.sort((a, b) => order(a) - order(b)), null, 1) + '\n');
   // Reference solutions, shown after the debrief and used by the tests.
   const from = join(plain, 'solutions'), to = join(root, 'app/content/solutions');
-  if (existsSync(from)) { mkdirSync(to, { recursive: true }); for (const f of readdirSync(from).filter((x) => x.endsWith('.py'))) writeFileSync(join(to, f.replace('.py', '.sealed.txt')), seal({ source: readFileSync(join(from, f), 'utf8') })); }
+  if (existsSync(from)) { const keep = new Set(); mkdirSync(to, { recursive: true });
+    for (const f of readdirSync(from).filter((x) => x.endsWith('.py'))) { const [who, surface] = f.split('.'), file = solutionFile(who, surface); keep.add(file); writeFileSync(join(to, file), seal({ source: readFileSync(join(from, f), 'utf8') })); }
+    for (const f of readdirSync(to)) if (f.endsWith('.sealed.txt') && !keep.has(f)) rmSync(join(to, f)); }
 }

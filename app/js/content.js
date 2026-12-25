@@ -1,5 +1,5 @@
 // Loads clients and lessons. Client files stay sealed on disk and are only opened when somebody walks through the door.
-import { seal, unseal, filled } from './engine/sealed.js';
+import { seal, unseal, filled, solutionFile } from './engine/sealed.js';
 import { buildWorld } from './engine/world.js';
 
 const at = (path) => new URL('../content/' + path, import.meta.url);
@@ -26,7 +26,7 @@ export async function openClient(id, store) {
 /** How an experienced builder did it. Only ever asked for after the debrief. */
 export async function solutionFor(id, surface, store) {
   const made = store.get('client-' + id);
-  try { const { source } = unseal(await text(`solutions/${made ? 'any' : id}.${surface}.sealed.txt`)); return made ? filled(source, unseal(made.sealed).fill) : source; } catch { return null; }
+  try { const { source } = unseal(await text(`solutions/${solutionFile(made ? 'any' : id, surface)}`)); return made ? filled(source, unseal(made.sealed).fill) : source; } catch { return null; }
 }
 /** Clients nobody has seen are kept with the learner's own work, sealed like the others. */
 export function keepClient(store, client, at) { store.put('client-' + client.id, { v: 1, id: client.id, at, outside: outside(client), sealed: seal(client) }); return client.id; }
