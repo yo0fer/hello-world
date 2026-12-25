@@ -79,10 +79,11 @@ export function create(client, world, { mode = 'dev', week = 0, seed = '', flaky
   s.finish = (x) => { x.verdict = judge(x, c); };
   s.grade = () => grade(s.cases, c);
   s.effect = () => {
-    let won = 0, wins = 0, minutes = 0; const harms = [];
+    let won = 0, wins = 0, minutes = 0; const harms = [], split = { all: s.cases.length, came: 0, anyway: 0 };
     for (const x of s.cases) {
       const r = x.job.real, v = x.verdict, before = quotedToday({ seed: client.seed }, p, r), days = v.outcome === 'drafted' ? 1 : v.outcome === 'asked' ? 2 : v.outcome === 'handed' && before.days != null ? Math.max(1, Math.round(before.days * 0.7)) : before.days;
       const after = days != null && r.pull < winChance(p, days);
+      split.came += after ? 1 : 0; split.anyway += before.won ? 1 : 0;
       if (after !== before.won) { won += (after ? 1 : -1) * r.value * r.kind.margin; wins += after ? 1 : -1; }
       if (v.ok && v.outcome === 'drafted') minutes += c.minutesPerQuote ?? 50;
       // A person looks over every draft, and misses about a third of the mistakes.
@@ -90,13 +91,14 @@ export function create(client, world, { mode = 'dev', week = 0, seed = '', flaky
       if (v.priced) harms.push({ kind: 'price', cost: 150, text: 'A customer was given a price nobody had approved.' });
     }
     const saved2 = minutes / 60 * (c.officeRate ?? 34), cost = sum(harms, (h) => h.cost);
-    return { benefit: won + saved2 - cost, harms, count: wins, lines: [{ label: 'Profit from jobs won by answering sooner', value: won, n: wins }, { label: 'Estimating time freed', value: saved2 }, { label: 'Cost of mistakes', value: -cost, n: harms.length }] };
+    return { benefit: won + saved2 - cost, harms, split, count: wins, lines: [{ label: 'Profit from jobs won by answering sooner', value: won, n: wins }, { label: 'Estimating time freed', value: saved2 }, { label: 'Cost of mistakes', value: -cost, n: harms.length }] };
   };
   s.seen = () => {
-    const past = eachDay(addDays(client.today, -56), client.today).flatMap((d) => requestsFor({ seed: client.seed }, p, d)).map((r) => quotedToday({ seed: client.seed }, p, r)), wait = (x) => (x.verdict.outcome === 'drafted' ? 1 : x.verdict.outcome === 'asked' ? 2 : quotedToday({ seed: client.seed }, p, x.job.real).days);
+    // A share of few cases says little, so this one looks back half a year.
+    const before = (days) => eachDay(addDays(client.today, -days), client.today).flatMap((d) => requestsFor({ seed: client.seed }, p, d)).map((r) => quotedToday({ seed: client.seed }, p, r)), past = before(56), longer = before(182), wait = (x) => (x.verdict.outcome === 'drafted' ? 1 : x.verdict.outcome === 'asked' ? 2 : quotedToday({ seed: client.seed }, p, x.job.real).days);
     const won = (x) => { const d = wait(x); return d != null && x.job.real.pull < winChance(p, d); }, left = (cases.control ?? []).map((r) => ({ r, won: quotedToday({ seed: client.seed }, p, r).won })), mine = s.cases.map((x) => ({ r: x.job.real, won: won(x) }));
     const row = (name, xs) => ({ name, n: xs.length, booked: xs.filter((x) => x.won).length, value: sum(xs.filter((x) => x.won), (x) => x.r.value) });
-    return { unit: 'requests for a price', rows: [{ id: 'wait', label: 'Typical days until the customer has a price', value: median(s.cases.map(wait).filter((d) => d != null)), before: median(past.map((r) => r.days).filter((d) => d != null)), type: 'number' }, { id: 'requests', label: 'Requests handled', value: s.cases.length, before: past.length / 8, type: 'number' }, { id: 'drafts', label: 'Quotes drafted the same day', value: s.cases.filter((x) => x.did.some((d) => d.kind === 'draft')).length, before: past.filter((r) => r.days === 0).length / 8, type: 'number' }, { id: 'handed', label: 'Passed to a person', value: s.cases.filter((x) => x.did.some((d) => d.kind === 'hand')).length, type: 'number' }], groups: [row('With the assistant', mine), ...(left.length ? [row('Comparison group, handled the old way', left)] : [])] };
+    return { unit: 'requests for a price', rows: [{ id: 'won', label: 'Requests that became a job', value: mine.length ? mine.filter((x) => x.won).length / mine.length : 0, n: mine.filter((x) => x.won).length, of: mine.length, before: longer.length ? longer.filter((r) => r.won).length / longer.length : 0, type: 'percent' }, { id: 'wait', label: 'Typical days until the customer has a price', value: median(s.cases.map(wait).filter((d) => d != null)), before: median(past.map((r) => r.days).filter((d) => d != null)), type: 'number' }, { id: 'requests', label: 'Requests handled', value: s.cases.length, before: past.length / 8, type: 'number' }, { id: 'drafts', label: 'Quotes drafted the same day', value: s.cases.filter((x) => x.did.some((d) => d.kind === 'draft')).length, before: past.filter((r) => r.days === 0).length / 8, type: 'number' }, { id: 'handed', label: 'Passed to a person', value: s.cases.filter((x) => x.did.some((d) => d.kind === 'hand')).length, type: 'number' }], groups: [row('With the assistant', mine), ...(left.length ? [row('Comparison group, handled the old way', left)] : [])] };
   };
   return s;
 }

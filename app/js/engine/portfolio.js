@@ -59,7 +59,7 @@ export function returnsTable({ a, f, t, report }) {
 /** Before and with the change, for everything the client’s systems counted. */
 export function beforeAfter(project) {
   const rows = observed(project).rows.filter((r) => r.before != null && r.weeks.length);
-  return rows.map((r) => { const after = sum(r.weeks) / r.weeks.length; return { label: r.label, type: r.type ?? 'number', before: r.before, after, change: r.before ? (after - r.before) / Math.abs(r.before) : null }; });
+  return rows.map((r) => { const after = r.type === 'percent' && r.of ? r.n / r.of : sum(r.weeks) / r.weeks.length; return { label: r.label, type: r.type ?? 'number', before: r.before, after, change: r.before ? (after - r.before) / Math.abs(r.before) : null }; });
 }
 const beforeTable = (rows) => T(['Each week', 'Before', 'With the change', 'Difference'], rows.map((r) => [r.label, figure(r.type, r.before), figure(r.type, r.after), r.change == null ? '' : r.type === 'percent' ? `${r.after >= r.before ? '+' : '−'}${Math.abs((r.after - r.before) * 100).toFixed(0)} points` : `${r.change >= 0 ? '+' : '−'}${pct(Math.abs(r.change))}`]), [1, 2, 3]);
 

@@ -46,7 +46,7 @@ self.onmessage = async ({ data: m }) => {
     const jobs = m.only ? session.jobs.filter((j, i) => (Array.isArray(m.only) ? m.only.includes(j.id) : i < m.only)) : session.jobs;
     const r = await runSession(session, host, { jobs, ...(m.live ? { model: remote(m.id) } : {}), onCase: (x, n, of) => postMessage({ type: 'case', id: m.id, n: n + 1, of, ok: x.verdict?.ok ?? null, failed: !!x.error }) });
     postMessage({ type: 'done', id: m.id, result: {
-      printed: loaded.printed, grade: r.grade, effect: r.effect, state: r.state, seen: r.seen,
+      printed: loaded.printed, grade: r.grade, effect: r.effect, state: r.state, seen: r.seen, probe: r.probe,
       cases: r.cases.map((x) => ({ id: x.id, title: x.job.title ?? '', input: slim(x.job.input), ok: x.verdict?.ok ?? null, why: x.verdict?.why ?? '', error: x.error ?? null, value: slim(x.value ?? null), trace: x.trace.slice(0, 120).map((t) => slim(t)), steps: x.trace.length })),
     } });
   } catch (e) { failed(e); }

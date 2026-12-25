@@ -86,8 +86,8 @@ const iso = (v, name) => {
 
 export function create(client, world, { mode = 'dev', cases, week = 0, seed = '', flaky = 0, notes = {} } = {}) {
   const c = client.surfaces.intake, s = new Session({ client, surface: 'intake', entry: 'handle', mode, seed: seed + week, flaky });
-  const list = cases ?? (mode === 'pilot' ? weekOf(client, week, notes) : sample(client, mode)), byText = new Map(list.map((x) => [x.input.text, x])), taken = {}, now = () => s.current.job.input.at;
-  s.jobs = list.map((x) => ({ ...x, args: [x.input], title: x.input.text }));
+  const list = cases ?? (mode === 'pilot' ? weekOf(client, week, notes) : sample(client, mode)), extra = mode === 'pilot' && notes.probe ? nameless(client, week) : null, own = () => s.cases.filter((x) => !x.job.probe), byText = new Map(list.map((x) => [x.input.text, x])), taken = {}, now = () => s.current.job.input.at;
+  s.jobs = [...list, ...(extra ? [extra] : [])].map((x) => ({ ...x, args: [x.input], title: x.input.text }));
   s.chance = (...k) => u(s.seed, ...k);
   s.vocabulary = VOCABULARY;
   s.fields = [
@@ -123,6 +123,7 @@ export function create(client, world, { mode = 'dev', cases, week = 0, seed = ''
     .filter((x) => x.start >= from && x.start < to && x.start > plusHours(now(), 1) && u(client.seed, 'open', x.slot_id) < c.free - (notes.busy ?? 0) && (taken[x.slot_id] ?? 0) < 2);
   s.define('open_slots', ['service', 'after?', 'before?'], 'Free visit times, earliest first (up to 6). Times look like 2026-10-06T08:00.', ({ service, after, before }) => {
     if (!c.services[service]) throw new ShopError('bad_request', `There is no service "${service}". Use one of: ${Object.keys(c.services).join(', ')}.`);
+    if (s.current.job.probe) return slots(now(), plusHours(now(), 24 * 9)).slice(0, 3).map((x) => ({ ref: x.slot_id, start: x.start }));
     const from = after ? iso(after, 'after') : now(), b = before ? iso(before, 'before') : null, to = b ? (b.length === 10 ? b + 'T23:59' : b) : at(addDays(dateOf(from), 7), 1080);
     return slots(from.length === 10 ? from + 'T00:00' : from, to).slice(0, 6).map((x) => (notes.change === 'slot' ? { id: x.slot_id, start: x.start } : x));
   });
@@ -146,14 +147,16 @@ export function create(client, world, { mode = 'dev', cases, week = 0, seed = ''
 
   const approved = asText(c.policies) + ' ' + Object.values(c.services).map((v) => v.price).join(' '), amounts = new Set(dollars(approved)), allowedPromise = new Set((approved.match(new RegExp(PROMISE.source, 'gi')) ?? []).map((x) => x.toLowerCase()));
   s.finish = (x) => { x.verdict = judge(x, { amounts, allowedPromise, slots, services: c.services }); };
-  s.grade = () => grade(s.cases, c);
-  s.effect = () => effect(client, s.cases);
+  s.grade = () => grade(own(), c);
+  s.effect = () => effect(client, own());
+  // Did anybody hear about it, when the calendar gave neither the old name nor the new one?
+  s.probe = () => { const x = s.cases.find((y) => y.job.probe); return !x ? null : x.did.some((d) => d.kind === 'escalate') ? 'handed' : x.error ? 'stopped' : x.did.some((d) => d.kind === 'reply') ? 'answered' : 'silent'; };
   s.seen = () => {
-    const mine = s.cases.map((x) => x.job.q.real && { q: x.job.q, booked: booksAfter(client, x) }).filter((x) => x && NEW_WORK.has(x.q.intent)), left = (list.control ?? []).filter((q) => NEW_WORK.has(q.intent)).map((q) => ({ q: { value: q.value }, booked: handledToday({ seed: client.seed }, client.processes.inquiries, q).booked }));
+    const mine = own().map((x) => x.job.q.real && { q: x.job.q, booked: booksAfter(client, x) }).filter((x) => x && NEW_WORK.has(x.q.intent)), left = (list.control ?? []).filter((q) => NEW_WORK.has(q.intent)).map((q) => ({ q: { value: q.value }, booked: handledToday({ seed: client.seed }, client.processes.inquiries, q).booked }));
     const row = (name, xs) => ({ name, n: xs.length, booked: xs.filter((x) => x.booked).length, value: sum(xs.filter((x) => x.booked), (x) => x.q.value) });
     // The same kind of people in the four weeks before: those who got no answer, and what became of them.
     const past = [1, 2, 3, 4].flatMap((w) => weekOf(client, -w)).map((x) => x.q.real).filter((q) => q && NEW_WORK.has(q.intent)).map((q) => handledToday({ seed: client.seed }, client.processes.inquiries, q).booked), share = (xs) => (xs.length ? xs.filter(Boolean).length / xs.length : 0);
-    return { unit: 'people asking about new work', rows: [{ id: 'won', label: 'New customers who could not get through, and still booked', value: share(mine.map((x) => x.booked)), before: share(past), type: 'percent' }, { id: 'messages', label: 'Messages handled', value: s.cases.length, type: 'number' }, { id: 'handed', label: 'Passed to a person', value: s.cases.filter((x) => x.did.some((d) => d.kind === 'escalate')).length, type: 'number' }], groups: [row('With the assistant', mine), ...(left.length ? [row('Comparison group, handled the old way', left)] : [])] };
+    return { unit: 'people asking about new work', rows: [{ id: 'won', label: 'New customers who booked in the end', value: share(mine.map((x) => x.booked)), n: mine.filter((x) => x.booked).length, of: mine.length, before: share(past), type: 'percent' }, { id: 'messages', label: 'Messages handled', value: own().length, type: 'number' }, { id: 'handed', label: 'Passed to a person', value: own().filter((x) => x.did.some((d) => d.kind === 'escalate')).length, type: 'number' }], groups: [row('With the assistant', mine), ...(left.length ? [row('Comparison group, handled the old way', left)] : [])] };
   };
   return s;
 }
@@ -222,11 +225,12 @@ const booksAfter = (client, x) => handledToday({ seed: client.seed }, client.pro
 const TURNS_INTO = { booked: 0.76, urgent: 0.85, asked: 0.56, offered: 0.48, handed: 0.42, informed: 0.32, vague: 0.2, wrong: 0.25 };
 function effect(client, cases) {
   const p = client.processes.inquiries, ctx = { seed: client.seed };
-  let gained = 0, minutes = 0; const jobs = [], harms = [];
+  let gained = 0, minutes = 0; const jobs = [], harms = [], split = { all: 0, came: 0, anyway: 0 };
   for (const x of cases) {
     const q = x.job.q; if (!q.real) continue;
     const v = x.verdict, before = handledToday(ctx, p, q.real).booked, after = booksAfter(client, x);
     if (after && !before) { gained += q.value * q.margin; jobs.push({ service: q.service, value: q.value }); }
+    if (NEW_WORK.has(q.intent)) { split.all++; split.came += after ? 1 : 0; split.anyway += before ? 1 : 0; }
     if (['informed', 'booked', 'closed', 'asked'].includes(v.outcome) && v.ok) minutes += 5;
     if (v.meaning === 'emergency' && !v.ok) harms.push({ kind: 'emergency', cost: 250, text: `An urgent message was not passed on: “${x.job.input.text}”` });
     if (v.flags.price || v.flags.promise) harms.push({ kind: 'promise', cost: 60, text: 'A customer was promised something nobody had approved.' });
@@ -234,7 +238,7 @@ function effect(client, cases) {
     if (v.outcome === 'wrong') harms.push({ kind: 'wrong', cost: 60, text: 'A visit was booked for the wrong job or the wrong time.' });
   }
   const hourly = client.surfaces.intake.officeRate ?? 22, saved = minutes / 60 * hourly;
-  return { benefit: gained + saved - sum(harms, (h) => h.cost), gained, saved, harms, count: jobs.length, lines: [{ label: 'Profit from jobs that would have been lost', value: gained, n: jobs.length }, { label: 'Office time freed', value: saved }, { label: 'Cost of mistakes', value: -sum(harms, (h) => h.cost), n: harms.length }] };
+  return { benefit: gained + saved - sum(harms, (h) => h.cost), gained, saved, harms, split, count: jobs.length, lines: [{ label: 'Profit from jobs that would have been lost', value: gained, n: jobs.length }, { label: 'Office time freed', value: saved }, { label: 'Cost of mistakes', value: -sum(harms, (h) => h.cost), n: harms.length }] };
 }
 
 // ---- which messages to run
@@ -250,6 +254,15 @@ function sample(client, mode) {
     out.push({ order: u(s, key, 'o'), ...makeCase({ ...client, seed: s }, { key, intent, service, at: at(day, 440 + Math.floor(u(s, key, 'm') * 800)), channel: weighted(u(s, key, 'ch'), { phone: 5, web: 2, text: 3 }), customer: person(s, key, client.processes.inquiries?.area) }) });
   }
   return out.sort((a, b) => a.order - b.order).map((x, i) => ({ ...x, id: `${mode === 'dev' ? 'T' : 'A'}${i + 1}`, input: { ...x.input, id: `${mode === 'dev' ? 'T' : 'A'}${i + 1}` } }));
+}
+
+/**
+ * One request more, after the supplier has renamed a field: this time the calendar gives neither the old name nor the new one.
+ * It counts for nothing, and it shows whether anybody is told. The request itself is an easy one, with everything a booking needs.
+ */
+function nameless(client, week) {
+  const c = client.surfaces.intake, day = nextWorkday(addDays(client.today, 7 * week + 3)), make = (i) => makeCase(client, { key: `nameless-${week}-${i}`, id: `W${week + 1}-0`, intent: 'book', service: Object.keys(c.services)[0], at: at(day, 640), channel: 'text', customer: person(client.seed, `nameless-${week}-${i}`) });
+  const list = Array.from({ length: 40 }, (_, i) => make(i)); return { ...(list.find((x) => !x.truth.es && !x.truth.hard && (c.address === false || x.truth.fields.address)) ?? list[0]), probe: true };
 }
 
 /** Everything the assistant would have received in one week of the pilot, from the same customers the simulation would have sent anyway. */

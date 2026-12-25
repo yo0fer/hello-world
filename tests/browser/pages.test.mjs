@@ -74,8 +74,34 @@ test('ready-made pieces land where Python can read them, and the page says which
 async function finished() {
   const c = clients.find((x) => x.tier === 1) ?? clients[0], g = investigate(clone(c)), p = offer(g); negotiate(g, p); const surface = solution(p.agreed.solution).surface, python = await startPython();
   try { await deliver(g, p, { python, source: surface ? sealedSolution(c.id, surface) : null }); } finally { python.stop(); }
-  report(g, p); return { id: c.id, docs: { ['eng-' + c.id]: g.eng } };
+  const { entries } = report(g, p); return { id: c.id, docs: { ['eng-' + c.id]: g.eng }, entries };
 }
+test('the weeks, the results and the debrief explain themselves', { skip, timeout: 60000 }, async () => {
+  const { id, docs, entries } = await finished(), key = 'eng-' + id, at = (weeks, stage) => { const e = clone(docs[key]), p = e.projects[0]; p.pilot.weeks = p.pilot.weeks.slice(0, weeks); e.stage = stage; delete p.report; return { [key]: e }; }, secret = 'You hummed all the time.';
+  const profile = { v: 1, lessons: {}, entries: entries.map((e, i) => ({ ...e, score: i ? e.score : 0.4, why: i ? e.why : [{ points: 60, text: secret }], from: key, at: '2026-12-20' })), prefs: { coach: true, ai: true }, application: {}, started: '2026-12-01' };
+  // two weeks live: what each number means stands with the latest week, and old advice is gone
+  let w = await open(at(2, 'pilot'), { size: [360, 780] }), { page } = w;
+  try {
+    const text = await w.go(`client-${id}-pilot`); assert.match(text, /\d+ of \d+/); assert.match(await page.locator('#together').innerText(), /in both weeks: \d+% \(\d+ of \d+\)/); assert.equal(await page.locator('.facts.told').count(), 1); assert.deepEqual(w.wrong, []);
+  } finally { await w.close(); }
+  // the table folds on a phone, and every number still says what it is
+  for (const size of [[360, 780], [1280, 900]]) {
+    w = await open(at(4, 'report'), { size }); page = w.page;
+    try {
+      const text = await w.go(`client-${id}-report`); assert.match(text, /How do I get from this table to a figure/); const wide = await page.evaluate(() => [...document.querySelectorAll('.wide')].filter((x) => x.scrollWidth > x.clientWidth + 1).length); assert.equal(wide, 0, `at ${size[0]} pixels a table has to be pushed sideways`);
+      assert.equal(await page.locator('#weeks thead').isVisible(), size[0] > 640); await page.click('#how-to summary'); assert.ok(await page.locator('#how-to li').count() >= 5); await w.calm(); assert.deepEqual(w.wrong, []);
+    } finally { await w.close(); }
+  }
+  // the debrief adds it up, and says what cost points. Nobody else gets to read that
+  w = await open({ ...docs, profile }, { size: [390, 844], scheme: 'dark' }); page = w.page;
+  try {
+    await w.go(`client-${id}-debrief`); await page.click('#adds-up summary'); const sum = await page.locator('#adds-up').innerText(); assert.match(sum, /ran the same (four )?weeks a second time/); assert.match(sum, /Four weeks together/); assert.match(sum, /And from your table\?/); assert.match(await page.locator('#missing').innerText(), /You hummed all the time\. \(60 points\)/); await w.calm();
+    await w.go('portfolio'); assert.ok((await page.locator('main').innerText()).includes(secret) || await page.locator(`text=${secret}`).count(), 'the learner cannot find the reason in the portfolio'); const [f] = await Promise.all([page.waitForEvent('download'), page.click('#save-portfolio')]); assert.ok(!readFileSync(await f.path(), 'utf8').includes(secret), 'a reason for a low score left the house'); assert.deepEqual(w.wrong, []);
+  } finally { await w.close(); }
+  // weeks played before these explanations existed
+  const old = clone(docs[key]); for (const x of old.projects[0].pilot.weeks) { delete x.split; delete x.probe; for (const r of x.seen?.rows ?? []) { delete r.n; delete r.of; } }
+  w = await open({ [key]: old, profile: { ...profile, entries: profile.entries.map(({ why, ...e }) => e) } }); try { for (const x of ['pilot', 'report', 'debrief']) await w.go(`client-${id}-${x}`); await w.go(`case-${id}`); assert.deepEqual(w.wrong, []); } finally { await w.close(); }
+});
 test('documents can be changed, shown as slides and looked at before sending', { skip, timeout: 60000 }, async () => {
   const { id, docs } = await finished(), w = await open(docs, { size: [390, 844] }), { page } = w, own = 'My own sentence, with <b>signs</b> & an odd "quote".';
   try {

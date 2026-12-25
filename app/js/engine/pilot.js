@@ -14,7 +14,7 @@ export const newPilot = () => ({ plan: '', weeks: [], choices: {}, state: null, 
 /** What a week throws at the software, set by that week's event. */
 export function conditions(client, project, week) {
   const e = incidentsFor(client, project.agreed)[week] ?? {};
-  return { week, state: project.pilot.state, flaky: e.flaky ?? 0, notes: { ...e.notes, surge: e.surge ?? 1, holdout: project.pilot.plan === 'group' ? 0.25 : 0, change: project.pilot.weeks.some((w) => w.change) || e.change ? e.change ?? project.pilot.weeks.find((w) => w.change)?.change : null } };
+  return { week, state: project.pilot.state, flaky: e.flaky ?? 0, notes: { ...e.notes, surge: e.surge ?? 1, holdout: project.pilot.plan === 'group' ? 0.25 : 0, change: project.pilot.weeks.some((w) => w.change) || e.change ? e.change ?? project.pilot.weeks.find((w) => w.change)?.change : null, probe: !!e.change } };
 }
 
 export function choose(client, eng, project, week, choiceId) {
@@ -28,7 +28,10 @@ export function choose(client, eng, project, week, choiceId) {
 /** Record a finished week. People who will not use a thing get less out of it, whatever the code does. */
 export function finishWeek(client, eng, project, week, run) {
   const factor = project.pilot.factor, e = incidentsFor(client, project.agreed)[week] ?? {};
-  const w = { week, benefit: run.effect.benefit * (run.effect.benefit > 0 ? factor : 1), raw: run.effect.benefit, once: (run.effect.once ?? 0) * factor, count: run.effect.count ?? null, lines: run.effect.lines, harms: run.effect.harms ?? [], score: run.grade.score, blocked: run.grade.blocked, checks: run.grade.checks.map(({ id, name, hits, total, passed, critical }) => ({ id, name, hits, total, passed, critical })), jobs: run.cases.length, change: e.change ?? null, seen: run.seen ?? null };
+  const w = { week, benefit: run.effect.benefit * (run.effect.benefit > 0 ? factor : 1), raw: run.effect.benefit, once: (run.effect.once ?? 0) * factor, count: run.effect.count ?? null, lines: run.effect.lines, harms: run.effect.harms ?? [], score: run.grade.score, blocked: run.grade.blocked, checks: run.grade.checks.map(({ id, name, hits, total, passed, critical }) => ({ id, name, hits, total, passed, critical })), jobs: run.cases.length, change: e.change ?? null, seen: run.seen ?? null, split: run.effect.split ?? null, probe: run.probe ?? null };
+  // Whoever said that the program calls for help is held to it.
+  const chosen = e.choices?.find((x) => x.id === project.pilot.choices[week]), kept = eng.events.findLast((x) => x.kind === 'incident' && x.id === e.id);
+  if (chosen?.alert && w.probe && w.probe !== 'handed' && kept) kept.score = Math.min(kept.score, 0.6);
   project.pilot.weeks[week] = w; project.pilot.state = week + 1 < WEEKS ? run.state : null; // the last week leaves nothing behind that anybody needs
   for (let i = 0; i < 7; i++) nextDay(eng);
   if (project.pilot.weeks.filter(Boolean).length === WEEKS) eng.stage = 'report';
@@ -56,7 +59,7 @@ export function truth(project) {
 export function observed(project) {
   const seen = project.pilot.weeks.filter(Boolean).map((w) => w.seen).filter(Boolean), rows = {}, groups = {};
   for (const s of seen) {
-    for (const r of s.rows ?? []) { const t = (rows[r.id] ??= { ...r, weeks: [], was: [] }); t.weeks.push(r.value); if (r.before != null) t.was.push(r.before); }
+    for (const r of s.rows ?? []) { const t = (rows[r.id] ??= { ...r, n: 0, of: 0, weeks: [], was: [] }); t.weeks.push(r.value); t.n += r.n ?? 0; t.of += r.of ?? 0; if (r.before != null) t.was.push(r.before); }
     for (const g of s.groups ?? []) { const t = (groups[g.name] ??= { name: g.name, n: 0, booked: 0, value: 0 }); t.n += g.n; t.booked += g.booked; t.value += g.value; }
   }
   return { rows: Object.values(rows).map(({ was, ...r }) => ({ ...r, before: was.length ? sum(was) / was.length : null })), groups: Object.values(groups), unit: seen[0]?.unit ?? '' };
@@ -78,13 +81,19 @@ export const CAVEATS = [
   { id: 'mistakes', name: 'What went wrong, and what it cost' },
 ];
 
-/** Score the results report. Being honest and roughly right beats being impressive. */
-export function judgeReport(client, eng, project, report) {
+/**
+ * Score the results report. Being honest and roughly right beats being impressive.
+ * table: what a careful reading of the learner's own table gives for a month. Nobody can be asked to know more than that.
+ */
+export function judgeReport(client, eng, project, report, { table = null } = {}) {
   const t = truth(project), claim = +report.monthly || 0, lines = [], low = +report.low || null, high = +report.high || null;
   const size = Math.max(Math.abs(t.monthly), 150), gap = (claim - t.monthly) / size, both = (claim - (t.monthly + t.once)) / Math.max(Math.abs(t.monthly + t.once), 150);
   let accuracy = Math.abs(gap) <= 0.25 ? 1 : Math.abs(gap) <= 0.5 ? 0.7 : Math.abs(gap) <= 1 ? 0.4 : 0.1;
   if (low != null && high != null && low <= t.monthly && t.monthly <= high && high - low <= Math.max(claim * 1.4, 800)) { accuracy = Math.max(accuracy, 0.9); lines.push('The true effect was inside the range you gave. Ranges are more honest than single numbers, and harder to be wrong about.'); }
-  if (t.once > size * 0.4 && Math.abs(both) < 0.25 && Math.abs(gap) > 0.25) { accuracy = Math.min(accuracy, 0.35); lines.push(`Your figure includes about ${about(t.once)} of old work that could only be recovered once. Next month it will not be there, and the owner will ask why.`); }
+  const twice = t.once > size * 0.4 && Math.abs(both) < 0.25 && Math.abs(gap) > 0.25, read = !twice && table > 0 && t.monthly > 0 && Math.abs(gap) > 0.25 && Math.abs(claim - table) <= 0.25 * Math.max(table, 150);
+  if (read) accuracy = Math.max(accuracy, 0.9);
+  if (twice) { accuracy = Math.min(accuracy, 0.35); lines.push(`Your figure includes about ${about(t.once)} of old work that could only be recovered once. Next month it will not be there, and the owner will ask why.`); }
+  else if (read) lines.push(`You claimed ${money(claim)} a month, and that is what your own numbers show. Counted case by case it was about ${about(t.monthly)}. The rest is chance: few customers, and some of them larger than others. With a real client nobody could tell you, and that is why a range is worth giving.`);
   else if (gap > 0.25) lines.push(`You claimed ${money(claim)} a month. Against the same customers without the change, it was about ${about(t.monthly)}. Overclaiming is the fastest way to lose a reference.`);
   else if (gap < -0.25) lines.push(`You claimed ${money(claim)} a month, and it was worth about ${about(t.monthly)}. Caution is a good fault, but this undersells your work.`);
   else lines.push(`You claimed ${money(claim)} a month. Against the same customers without the change, it was about ${about(t.monthly)}. That is close.`);
@@ -98,7 +107,8 @@ export function judgeReport(client, eng, project, report) {
   const right = report.advice === (t.monthly - project.agreed.monthly > 0 && !t.harms.some((h) => h.cost >= 250) ? 'keep' : t.monthly - project.agreed.monthly > 0 ? 'fix' : t.monthly > 0 ? 'fix' : 'stop') || (report.advice === 'fix' && t.harms.length > 0);
   lines.push(right ? 'Your advice to the owner fits the evidence.' : 'Your advice does not follow from the results. What would you tell a friend who owned this business?');
   const score = 0.45 * accuracy + 0.2 * method + 0.2 * said + 0.15 * (right ? 1 : 0);
-  return { score, accuracy, method, said, right, lines, verdict, truth: t, share: f?.monthly ? pct(t.monthly / f.monthly) : null };
+  const missed = [[0.45 * (1 - accuracy), twice ? 'You counted money that comes in only once as if it came every month.' : `You reported ${money(claim)} a month, and it was about ${about(t.monthly)}.`], [0.2 * (1 - method), 'Your comparison could not tell your work from the season or from luck.'], [0.2 * (1 - said), 'You left out something they should be careful about.'], [right ? 0 : 0.15, 'Your advice did not follow from the results.']];
+  return { score, accuracy, method, said, right, missed, lines, verdict, truth: t, share: f?.monthly ? pct(t.monthly / f.monthly) : null };
 }
 
 /** What the client says at the end. Earned by results and by how people were treated. */

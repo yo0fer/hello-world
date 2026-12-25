@@ -61,7 +61,8 @@ session = {
   api:    { method: { params, fn, doc } },  what `shop` can do. fn may throw ShopError(code, message)
   truthFor(text),                           only for the practice model and the judge
   grade()  -> { score, passed, checks, cases },
-  effect() -> { benefit, lines, harms }     dollars against "nothing changes", with the same customers
+  effect() -> { benefit, lines, harms, split }  dollars against "nothing changes", with the same customers
+  seen()   -> { rows, groups }              what the client's own systems would count, for the learner's report
 }
 ```
 
@@ -76,9 +77,9 @@ There are three kinds of run: practice cases that the learner may look at, hidde
 | Say what is wrong | `findings.js` | Cause, evidence from people *and* records, monthly cost |
 | Propose and negotiate | `proposal.js` | The owner's worries, budget and patience. After a handful of rounds it is a no. |
 | Build and test | `runner.js`, `surfaces/`, `practice.js` | Behavior with cases that the learner has not seen. Anything that could harm a customer stops the launch. |
-| Go live | `pilot.js`, `everyday.js` | Four weeks, with something going wrong in each. Fixes that are no program have their own obstacles. |
-| Report | `pilot.js` | The distance between the reported and the true effect, and what was left out |
-| Look back | `debrief`, `competency.js`, `portfolio.js` | Evidence for twelve skills, and the documents for the portfolio |
+| Go live | `pilot.js`, `everyday.js`, `reading.js` | Four weeks, with something going wrong in each. Fixes that are no program have their own obstacles. A choice that promises an alarm (`alert`) is tested with one request more, which counts for nothing else. |
+| Report | `pilot.js`, `reading.js` | The distance between the reported and the true effect, and what was left out. Whoever reports what their own table shows is not blamed for chance. |
+| Look back | `debrief`, `reading.js`, `competency.js`, `portfolio.js` | How the true gain adds up, evidence for twelve skills, and the documents for the portfolio. A score is a hundred points less a list of what was missing, so it can always say why. Only the learner sees the reasons. |
 
 `mentor.js` looks at what the learner has done so far and names the next useful step. It never knows more than the learner does. `finals.js` judges the client without hints.
 

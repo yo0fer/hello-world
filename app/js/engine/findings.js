@@ -102,7 +102,7 @@ export function assess(client, world, eng, finding) {
   const pins = (finding.pins ?? []).map((id) => eng.pins.find((p) => p.id === id)).filter(Boolean);
   const decoy = (client.decoys ?? []).find((d) => d.mechanism === finding.mechanism);
   if (!truth) {
-    return { id: finding.id, truth: null, cause: 0, evidence: 0, size: 0, total: 0, solid: false, lines: [decoy?.rebuttal ?? 'I cannot find support for this in the records. What would you expect to see if it were true, and did you look?'] };
+    return { id: finding.id, truth: null, cause: 0, evidence: 0, size: 0, total: 0, people: false, records: false, solid: false, lines: [decoy?.rebuttal ?? 'I cannot find support for this in the records. What would you expect to see if it were true, and did you look?'] };
   }
   const kinds = pins.map((p) => supports(client, truth, p)), people = kinds.includes('people'), records = kinds.includes('records');
   const evidence = (people ? 0.5 : 0) + (records ? 0.5 : 0), exact = truth.mechanism === finding.mechanism, size = judgeSize(world, truth, +finding.monthly);
@@ -112,7 +112,7 @@ export function assess(client, world, eng, finding) {
       : records ? 'The records point this way. Now find out from the people involved why it happens.' : pins.length ? 'The items you attached do not really bear on this. Which ones would convince a doubtful owner?' : 'Nothing is attached yet. What would convince a doubtful owner?');
   lines.push(SIZE_LINE[size.verdict]);
   const total = 0.4 * (exact ? 1 : 0.75) + 0.3 * evidence + 0.3 * size.score;
-  return { id: finding.id, truth: truth.id, cause: exact ? 1 : 0.75, evidence, size: size.score, verdict: size.verdict, total, solid: evidence === 1 && size.score >= 0.5, lines };
+  return { id: finding.id, truth: truth.id, cause: exact ? 1 : 0.75, evidence, people, records, size: size.score, verdict: size.verdict, ratio: size.ratio ?? null, total, solid: evidence === 1 && size.score >= 0.5, lines };
 }
 
 /** Review the whole diagnosis. Early clients say plainly how much is still hidden; later ones leave the learner to judge. */

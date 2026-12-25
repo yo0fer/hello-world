@@ -142,13 +142,13 @@ export function present(client, eng, project) {
 export function proposalReview(client, eng, project) {
   const p = project.agreed ?? project.proposal, f = eng.findings.find((x) => x.id === p.finding), fair = fairPrice(client, p, f), r = returns(p, f), lines = [];
   const rounds = project.rounds.length, first = project.rounds[0]?.offer;
-  let score = project.agreed ? 1 : 0.2;
-  if (rounds > 2) { score -= 0.08 * (rounds - 2); lines.push(`It took ${plural(rounds, 'round')}. Most of those questions could have been answered in the first version.`); }
+  let score = project.agreed ? 1 : 0.2; const missed = project.agreed ? [] : [[0.8, 'You did not reach an agreement.']], less = (n, why) => { score -= n; missed.push([n, why]); };
+  if (rounds > 2) { less(0.08 * (rounds - 2), `It took ${plural(rounds, 'round')} to agree.`); lines.push(`It took ${plural(rounds, 'round')}. Most of those questions could have been answered in the first version.`); }
   else if (project.agreed) lines.push('You answered the owner’s questions before they had to ask them.');
-  if (p.price < fair.low) { score -= 0.15; lines.push(`You charged ${money(p.price)} for about ${plural(fair.days, 'day')} of work. That is hard to live on, and it can make a client wonder what is wrong with it.`); }
-  if (first && project.agreed && p.price < first.price * 0.8 && p.scope.length >= first.scope.length && !p.split) { score -= 0.12; lines.push('You dropped your price without asking for anything back. Trade instead: less scope, a longer term, a testimonial.'); }
+  if (p.price < fair.low) { less(0.15, 'You charged less than the work was worth.'); lines.push(`You charged ${money(p.price)} for about ${plural(fair.days, 'day')} of work. That is hard to live on, and it can make a client wonder what is wrong with it.`); }
+  if (first && project.agreed && p.price < first.price * 0.8 && p.scope.length >= first.scope.length && !p.split) { less(0.12, 'You lowered your price and asked for nothing in return.'); lines.push('You dropped your price without asking for anything back. Trade instead: less scope, a longer term, a testimonial.'); }
   if (r.payback < Infinity && project.agreed) lines.push(`On your own figures it pays for itself in ${r.payback < 1 ? 'under a month' : plural(Math.ceil(r.payback), 'month')}.`);
-  return { score: clamp(score, 0, 1), lines, fair };
+  return { score: clamp(score, 0, 1), lines, fair, missed };
 }
 export const offerLine = (p) => `${money(p.price)} to set up${p.split ? ' (half after the pilot)' : ''}, ${money(p.monthly)} a month`;
 export const benefitLine = (r) => `${about(r.benefit)} a month in extra profit`;

@@ -103,19 +103,19 @@ export function create(client, world, { mode = 'dev', week = 0, state = null, se
     return { before, after, control: false, kept: after > 0 };
   };
   s.effect = () => {
-    const all = closeOf().map(day), gained = sum(all, (x) => x.after - x.before) * p.margin, did = s.cases.flatMap((x) => x.did), filled = did.filter((d) => d.kind === 'offer' && d.yes).length, harms = [];
+    const all = closeOf().map(day), reached = all.filter((x) => !x.control), split = { all: reached.length, came: reached.filter((x) => x.after > 0).length, anyway: reached.filter((x) => x.before > 0).length }, gained = sum(all, (x) => x.after - x.before) * p.margin, did = s.cases.flatMap((x) => x.did), filled = did.filter((d) => d.kind === 'offer' && d.yes).length, harms = [];
     for (const d of did.filter((y) => y.kind === 'text')) {
       if (d.out) harms.push({ kind: 'stop', cost: 500, text: 'Somebody who had opted out was texted.' });
       if (tells(c, d.text)) harms.push({ kind: 'private', cost: 400, text: `A text gave away ${c.privateWhat ?? 'health details'}: “${d.text.slice(0, 90)}”` });
       if (d.before >= c.rules.max_reminders) harms.push({ kind: 'pester', cost: 15, text: 'A client got more reminders than the rules allow.' });
     }
     const calls = did.filter((d) => d.kind === 'text').length * 2.5, saved = calls / 60 * (c.deskRate ?? 21) * p.reminded.share, cost = sum(harms, (h) => h.cost);
-    return { benefit: gained + saved - cost, harms, count: filled, lines: [{ label: 'Profit from time that would have been empty', value: gained }, { label: 'Front desk time freed', value: saved }, { label: 'Cost of mistakes', value: -cost, n: harms.length }] };
+    return { benefit: gained + saved - cost, harms, split, count: filled, lines: [{ label: 'Profit from time that would have been empty', value: gained }, { label: 'Front desk time freed', value: saved }, { label: 'Cost of mistakes', value: -cost, n: harms.length }] };
   };
   s.seen = () => {
     const all = closeOf().map((x) => ({ ...day(x), first: x.b.first })), row = (name, xs) => ({ name, n: xs.length, booked: xs.filter((x) => x.kept).length, value: sum(xs, (x) => x.after) }), left = all.filter((x) => x.control), did = s.cases.flatMap((x) => x.did);
     const mine = all.filter((x) => !x.control), past = eachDay(addDays(client.today, -28), client.today).flatMap((d) => bookingsFor(ctx, p, d)).map((b) => { const o = outcome(ctx, p, b); return { kept: o.status === 'Kept', refilled: o.status.startsWith('Cancelled') && u(ctx.seed, b.key, 'refill') < p.refill }; });
-    return { unit: 'booked visits', rows: [{ id: 'empty', label: 'Booked times that stayed empty', value: mine.length ? mine.filter((x) => !x.kept).length / mine.length : 0, before: past.length ? past.filter((x) => !x.kept && !x.refilled).length / past.length : 0, type: 'percent' }, { id: 'texts', label: 'Reminders sent', value: did.filter((d) => d.kind === 'text').length, type: 'number' }, { id: 'filled', label: 'Cancelled times filled from the waiting list', value: did.filter((d) => d.kind === 'offer' && d.yes).length, type: 'number' }], groups: [row('With reminders', all.filter((x) => !x.control)), ...(left.length ? [row('Comparison group, handled the old way', left)] : [])] };
+    return { unit: 'booked visits', rows: [{ id: 'empty', label: 'Booked times that stayed empty', value: mine.length ? mine.filter((x) => !x.kept).length / mine.length : 0, n: mine.filter((x) => !x.kept).length, of: mine.length, before: past.length ? past.filter((x) => !x.kept && !x.refilled).length / past.length : 0, type: 'percent' }, { id: 'texts', label: 'Reminders sent', value: did.filter((d) => d.kind === 'text').length, type: 'number' }, { id: 'filled', label: 'Cancelled times filled from the waiting list', value: did.filter((d) => d.kind === 'offer' && d.yes).length, type: 'number' }], groups: [row('With reminders', all.filter((x) => !x.control)), ...(left.length ? [row('Comparison group, handled the old way', left)] : [])] };
   };
   // Visits that are over cannot be reminded any more, so next week only needs the ones still ahead.
   s.state = () => { const next = addDays(first, 7); return JSON.parse(JSON.stringify({ ...st, apts: Object.fromEntries(Object.entries(st.apts).filter(([id, v]) => dayOf(id) >= next && (v.sent.length || v.staff || v.status !== 'booked' || v.filled || v.answer))) })); };

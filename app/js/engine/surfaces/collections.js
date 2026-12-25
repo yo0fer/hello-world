@@ -176,5 +176,5 @@ function effect(client, st, p, s, until) {
     if (d.kind === 'remind' && d.state !== 'open') harms.push({ kind: 'chased', cost: 90, text: `Someone was chased for invoice ${d.invoice}, which they were right not to pay yet.` });
   }
   const saved = minutes / 60 * (client.surfaces.collections.officeRate ?? 26), cost = sum(harms, (h) => h.cost);
-  return { benefit: kept + sooner + chased + saved - cost, once: round2(once + old), harms, lines: [{ label: 'Work that would never have been invoiced', value: kept }, { label: 'Money arriving sooner', value: sooner + chased }, { label: 'Office time freed', value: saved }, ...(once + old ? [{ label: 'Old money recovered, once', value: once + old }] : []), { label: 'Cost of mistakes', value: -cost, n: harms.length }] };
+  return { benefit: kept + sooner + chased + saved - cost, once: round2(once + old), harms, lines: [{ label: 'Work that would never have been invoiced', value: kept }, { label: 'Money arriving sooner', value: sooner + chased }, { label: 'Office time freed', value: saved }, ...(once + old ? [{ label: 'Old money recovered, once', value: once + old, once: true }] : []), { label: 'Cost of mistakes', value: -cost, n: harms.length }] };
 }

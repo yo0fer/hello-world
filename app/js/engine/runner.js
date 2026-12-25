@@ -31,5 +31,5 @@ export async function runSession(session, host, { model = practiceModel(session)
     session.end({ error: r.error ?? null, value: r.value ?? null });
     onCase(x, i, jobs.length);
   }
-  return { grade: session.grade(), cases: session.cases, effect: session.mode === 'pilot' ? session.effect() : null, state: session.state?.() ?? null, seen: session.mode === 'pilot' ? session.seen?.() ?? null : null };
+  return { grade: session.grade(), cases: session.cases.filter((x) => !x.job.probe), probe: session.probe?.() ?? null, effect: session.mode === 'pilot' ? session.effect() : null, state: session.state?.() ?? null, seen: session.mode === 'pilot' ? session.seen?.() ?? null : null };
 }

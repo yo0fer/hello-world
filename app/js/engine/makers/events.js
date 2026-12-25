@@ -38,7 +38,7 @@ export function intakeEvents(c) {
     [
       E(2, 'renamed', desk, 'A letter from the calendar company', '“Dear customer, from tonight open_slots() returns the field id where it used to return slot_id. Nothing else changes.” It was sent to an address that is read once a month.', [
         C('now', 1, 1, up(desk, 0.5), 'Change the program this afternoon, and test it before the update arrives', 'It takes a quarter of an hour, because you knew about it.', { patch: true }),
-        C('both', 1, 1, up(desk, 0.5), 'Teach the program to accept both names, and to call for help when it finds neither', 'It would have survived tonight, and it will survive the next letter as well.', { patch: true }),
+        C('both', 1, 1, up(desk, 0.5), 'Teach the program to accept both names, and to call for help when it finds neither', 'It would have survived tonight, and it will survive the next letter as well.', { patch: true, alert: true }),
         C('see', 0, 1, down(desk, 1), 'It is one word. See what happens', 'You will see in the results what happened.'),
       ], 'You do not own the systems you connect to. Somebody has to read their mail, and something has to notice when they change.', { change: 'slot' }),
       E(2, 'storm', books, 'The internet comes and goes', 'They are digging up the street. Since Tuesday the calendar answers slowly, or not at all, and nobody can say whether a booking went through.', [
