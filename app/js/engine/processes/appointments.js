@@ -46,7 +46,7 @@ export function outcome(ctx, p, b, reminded = null) {
 
 export function history(ctx, p) {
   const rows = [];
-  let lost = 0;
+  let lost = 0, silent = 0;
   for (const date of eachDay(ctx.start, ctx.today)) {
     for (const b of bookingsFor(ctx, p, date)) {
       const o = outcome(ctx, p, b), refilled = o.status.startsWith('Cancelled') && u(ctx.seed, b.key, 'refill') < p.refill;
@@ -58,10 +58,11 @@ export function history(ctx, p) {
       if (kept || refilled) {
         ctx.ledger.push({ date, account: 'Revenue', line: p.revenueLine ?? 'Visits', amount: b.price });
         ctx.ledger.push({ date, account: 'Direct costs', line: p.costLine ?? 'Supplies', amount: b.price * (1 - p.margin) });
-      } else lost += b.price * p.margin;
+      } else { lost += b.price * p.margin; if (o.status === 'No-show') silent += b.price * p.margin; }
     }
   }
   ctx.costs['no-shows'] = lost / ctx.monthsLong;
+  ctx.facts.silentNoShows = silent / ctx.monthsLong;
   addTable(ctx, {
     id: 'appointments', title: 'Appointments', noun: 'appointments', system: p.system ?? 'Booking software', about: 'Every booked slot and what became of it. Amount is what was actually earned.',
     columns: ['id|Visit|id', 'booked_on|Booked on|date', 'at|Appointment|datetime', 'provider|Provider|category', 'service|Type|category', 'client|Client|id', 'first_visit|First visit|category', 'days_ahead|Booked days ahead|number', 'reminder|Reminder|category', 'status|Status|category', 'refilled|Gap refilled|category', 'amount|Earned|money', 'list_price|List price|money'],
@@ -69,9 +70,9 @@ export function history(ctx, p) {
 }
 
 /** People who said "call me if something opens up". */
-export function waitlist(ctx, p, date) {
+export function waitlist(ctx, p, date, count = p.waitlist, from = 0) {
   const s = ctx.seed, out = [];
-  for (let i = 0; i < p.waitlist; i++) {
+  for (let i = from; i < from + count; i++) {
     const key = `wl-${Math.floor(i / 6)}-${i}`, who = client(ctx, p, p.clients + 200 + i), v = pickAt(u(s, key, 'prov'), p.providers);
     const days = [1, 2, 3, 4, 5].filter((d) => u(s, key, 'd' + d) < 0.62), early = 8 + Math.floor(u(s, key, 'from') * 5);
     out.push({

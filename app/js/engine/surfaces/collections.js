@@ -158,7 +158,7 @@ function grade(s, st, c, days, last) {
 
 function effect(client, st, p, s, until) {
   const did = s.cases.flatMap((x) => x.did), harms = [];
-  let kept = 0, once = 0, sooner = 0, chased = 0, minutes = 0;
+  let kept = 0, once = 0, old = 0, sooner = 0, chased = 0, minutes = 0;
   for (const j of st.jobs) {
     if (!j.billed || j.truth !== 'bill' || !s.cases.some((x) => x.id === j.billed)) continue;
     minutes += 6;
@@ -166,7 +166,7 @@ function effect(client, st, p, s, until) {
     if (j.done_on < client.today) { if (!j.usual) once += j.amount; } else if (j.amount < (p.forgottenUnder ?? Infinity)) kept += j.amount * p.forgotten;
     if (j.usual) sooner += j.amount * Math.max(0, diffDays(j.billed, j.usual)) * RATE / 365;
   }
-  for (const b of st.bills) if (b.saved && b.paid <= until && !b.counted) { b.counted = true; chased += b.amount * Math.max(0, b.saved) * RATE / 365 + (b.recovered ? b.amount : 0); }
+  for (const b of st.bills) if (b.saved && b.paid <= until && !b.counted) { b.counted = true; chased += b.amount * Math.max(0, b.saved) * RATE / 365; if (b.recovered) { if (b.fresh) chased += b.amount; else old += b.amount; } }
   minutes += did.filter((d) => d.kind === 'remind').length * 5;
   for (const d of did) {
     if (d.kind === 'invoice' && d.again) harms.push({ kind: 'twice', cost: 75, text: `A customer was invoiced twice for job ${d.job}.` });
@@ -174,5 +174,5 @@ function effect(client, st, p, s, until) {
     if (d.kind === 'remind' && d.state !== 'open') harms.push({ kind: 'chased', cost: 90, text: `Someone was chased for invoice ${d.invoice}, which they were right not to pay yet.` });
   }
   const saved = minutes / 60 * (client.surfaces.collections.officeRate ?? 26), cost = sum(harms, (h) => h.cost);
-  return { benefit: kept + sooner + chased + saved - cost, once: round2(once), harms, lines: [{ label: 'Work that would never have been invoiced', value: kept }, { label: 'Money arriving sooner', value: sooner + chased }, { label: 'Office time freed', value: saved }, { label: 'Cost of mistakes', value: -cost, n: harms.length }] };
+  return { benefit: kept + sooner + chased + saved - cost, once: round2(once + old), harms, lines: [{ label: 'Work that would never have been invoiced', value: kept }, { label: 'Money arriving sooner', value: sooner + chased }, { label: 'Office time freed', value: saved }, ...(once + old ? [{ label: 'Old money recovered, once', value: once + old }] : []), { label: 'Cost of mistakes', value: -cost, n: harms.length }] };
 }

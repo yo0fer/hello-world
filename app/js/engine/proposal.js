@@ -8,13 +8,14 @@ const S = (id, name, solves, more) => ({ id, name, solves, surface: id, build: t
 export const SOLUTIONS = [
   S('intake', 'An assistant that answers missed calls, web forms and texts', { 'unanswered-demand': 0.6, 'service-overload': 0.5 }, { days: 6, run: 90, about: 'Replies within a minute when nobody can, books simple jobs, and passes anything urgent or unusual to a person.' }),
   S('collections', 'A billing assistant that invoices finished work and follows up', { 'late-billing': 0.75, 'slow-collections': 0.5 }, { days: 4, run: 40, about: 'Finds finished work without an invoice, sends invoices the same day, and reminds late payers politely.' }),
-  S('reminders', 'Reminders that also fill cancelled slots', { 'no-shows': 0.45 }, { days: 4, run: 60, about: 'Confirms visits by text and offers freed time to people who asked for it.' }),
+  S('reminders', 'Reminders that also fill cancelled slots', { 'no-shows': 0.35 }, { days: 4, run: 60, about: 'Confirms visits by text and offers freed time to people who asked for it.' }),
   S('quotes', 'A quoting assistant that drafts prices from the price book', { 'slow-quotes': 0.6, 'inaccurate-quotes': 0.5 }, { days: 8, run: 70, about: 'Reads a request, works out materials and labour, and leaves a draft for the estimator to approve.' }),
   S('orders', 'An assistant that turns messy orders into clean ones', { 'order-errors': 0.7, 'duplicate-entry': 0.6 }, { days: 5, run: 50, about: 'Reads texts and emails, matches them to the catalogue, and asks when something is unclear.' }),
   S('forecast', 'A daily forecast of what to make', { overproduction: 0.55 }, { days: 5, run: 25, about: 'Suggests quantities from past sales, the weather, the weekday and local events.' }),
   S('knowledge', 'A searchable assistant for the business’s own know-how', { 'knowledge-bottleneck': 0.55, 'service-overload': 0.4 }, { days: 6, run: 60, about: 'Answers staff questions from approved documents, shows its source, and says when it does not know.' }),
-  S('outreach', 'Win-back messages to the right customers', { 'silent-churn': 0.4, 'wrong-audience': 0.5 }, { days: 5, run: 50, about: 'Picks who to contact, respects consent, and measures against people who were left alone.' }),
-  S('routine', 'A better routine, no new software', { 'late-billing': 0.4, 'slow-quotes': 0.25, 'unanswered-demand': 0.2, 'no-shows': 0.2, 'slow-collections': 0.3, 'order-errors': 0.25, 'knowledge-bottleneck': 0.2, overproduction: 0.2, 'silent-churn': 0.1, 'wrong-audience': 0.35 }, { surface: null, build: false, days: 2, run: 0, about: 'Change who does what, when. Cheap and quick, and it depends on people keeping it up.' }),
+  S('outreach', 'Win-back messages to the right customers', { 'silent-churn': 0.4 }, { days: 5, run: 50, about: 'Picks who to contact, respects consent, and measures against people who were left alone.' }),
+  S('routine', 'A better routine, no new software', { 'late-billing': 0.4, 'slow-quotes': 0.25, 'unanswered-demand': 0.2, 'no-shows': 0.2, 'slow-collections': 0.3, 'order-errors': 0.25, 'knowledge-bottleneck': 0.2, overproduction: 0.2, 'silent-churn': 0.1, 'wrong-audience': 0.3 }, { surface: null, build: false, days: 2, run: 0, about: 'Change who does what, when. Cheap and quick, and it depends on people keeping it up.' }),
+  S('feature', 'Switch on something they already pay for', { 'duplicate-entry': 0.65, 'document-chasing': 0.5, 'no-shows': 0.18, 'late-billing': 0.2, 'slow-collections': 0.3, 'weak-follow-up': 0.35, 'wrong-audience': 0.55 }, { surface: null, build: false, days: 1.5, run: 0, about: 'Most small firms use a fraction of the software they have. Often the fastest fix is a setting, a form or an integration that is already included.' }),
   S('hire', 'Hire another person', { 'unanswered-demand': 0.55, understaffed: 0.7, 'service-overload': 0.6, 'late-billing': 0.4, 'slow-quotes': 0.4, 'order-errors': 0.2 }, { surface: null, build: false, days: 3, run: 3900, about: 'Sometimes the honest answer. Costs the most every month and takes weeks to find the right person.' }),
   S('ads', 'Spend more on advertising', { 'too-few-leads': 0.4 }, { surface: null, build: false, days: 3, run: 1500, about: 'Brings more people to the door. Only helps if the business can serve them.' }),
 ];
@@ -93,7 +94,7 @@ export function concerns(client, eng, p) {
   const days = workDays(client, p);
   if (days > (n.maxDays ?? 12)) add('scope', 2, 'Do one thing well, then the next.');
   for (const a of n.asks ?? []) {
-    const met = a.needs.scope ? a.needs.scope.every((s) => p.scope.includes(s)) : a.needs.safeguard ? p.safeguards.includes(a.needs.safeguard) : a.needs.fact ? !!eng.facts[a.needs.fact] : true;
+    const met = a.needs.without ? !a.needs.without.some((s) => p.scope.includes(s)) : a.needs.scope ? a.needs.scope.every((s) => p.scope.includes(s)) : a.needs.safeguard ? p.safeguards.includes(a.needs.safeguard) : a.needs.fact ? !!eng.facts[a.needs.fact] : true;
     if (!met && (!a.solutions || a.solutions.includes(p.solution))) out.push({ id: a.id, weight: a.weight ?? 2, fix: a.fix, by: a.by ?? n.owner, line: a.line });
   }
   return out.sort((x, y) => y.weight - x.weight);

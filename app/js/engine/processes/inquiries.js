@@ -1,5 +1,6 @@
 // People contacting the business, and what happens to them.
 //
+// Optional: reasons (labels), bookedLabel, jobTable{title,noun,about}, urgentWants (chance an urgent caller buys).
 // params: { perDay:{week,sat,sun}, arrive:{week:{hour:weight},...}, answer:{week:{hour:chance},...}, season:{month:x},
 //   channels, intents, services:[{id,name,low,mode,high,margin,minutes,weight}], close, voicemail,
 //   callback:{rate,median,sigma}, retry:{rate,median,sigma}, digital:{never,median,sigma}, patience:{median,sigma}, base:{perDay,service},
@@ -32,7 +33,7 @@ export function inquiryDay(ctx, p, date) {
       customer: person(s, key, p.area),
       value: Math.round(tri(u(s, key, 'value'), service.low, service.mode, service.high) / 5) * 5,
       // Would this person buy, if somebody handled them properly and in time?
-      wants: NEW_WORK.has(intent) && u(s, key, 'wants') < (urgent ? Math.max(p.close, 0.85) : intent === 'price' ? p.close * 0.6 : p.close),
+      wants: NEW_WORK.has(intent) && u(s, key, 'wants') < (urgent ? p.urgentWants ?? Math.max(p.close, 0.85) : intent === 'price' ? p.close * 0.6 : p.close),
       patience: logn(u(s, key, 'patience'), p.patience.median * (urgent ? 0.5 : 1), p.patience.sigma),
       leavesMessage: u(s, key, 'vm') < p.voicemail,
     });
@@ -98,7 +99,7 @@ export function jobsBetween(ctx, p, from, to) {
 }
 
 export function history(ctx, p) {
-  const calls = [], messages = [], jobs = [];
+  const calls = [], messages = [], jobs = [], labels = { ...REASON, ...p.reasons }, bookedLabel = p.bookedLabel ?? 'Booked a job';
   let lost = 0, never = 0;
   for (const date of eachDay(ctx.start, ctx.today)) {
     for (const q of inquiryDay(ctx, p, date)) {
@@ -106,14 +107,14 @@ export function history(ctx, p) {
       if (q.wants && !h.booked) { const x = q.value * q.service.margin; lost += x; if (h.hours == null) never += x; }
       const known = h.outcome === 'answered' || h.outcome === 'replied' || h.hours != null;
       if (q.channel === 'phone') {
-        const reason = known ? REASON[q.intent] : '', result = known && NEW_WORK.has(q.intent) ? (h.booked ? 'yes' : 'no') : '';
+        const reason = known ? labels[q.intent] : '', result = known && NEW_WORK.has(q.intent) ? (h.booked ? 'yes' : 'no') : '';
         const spoke = { outcome: 'answered', taken_by: h.by, seconds: 40 + Math.floor(u(ctx.seed, q.key, 'sec') * 320), reason, called_back: '', reached: '', booked: result };
         const missed = { outcome: h.outcome, taken_by: '', seconds: 12 + Math.floor(u(ctx.seed, q.key, 'sec') * 40), reason: h.again ? '' : reason, called_back: !h.again && reply ? reply : '', reached: known ? 'yes' : 'no', booked: h.again ? '' : result };
         calls.push({ at: q.at, caller: q.customer.phone, ...(h.outcome === 'answered' ? spoke : missed) });
         if (h.again) calls.push({ at: reply, caller: q.customer.phone, ...spoke });
       } else {
         messages.push({
-          id: 'M' + (2001 + messages.length), at: q.at, channel: q.channel === 'web' ? 'Website form' : 'Text', name: q.customer.name, reason: REASON[q.intent],
+          id: 'M' + (2001 + messages.length), at: q.at, channel: q.channel === 'web' ? 'Website form' : 'Text', name: q.customer.name, reason: labels[q.intent],
           replied: reply, hours_to_reply: h.hours == null ? null : round2(h.hours), booked: NEW_WORK.has(q.intent) ? (h.booked ? 'yes' : 'no') : '',
         });
       }
@@ -132,14 +133,14 @@ export function history(ctx, p) {
   log.forEach((c, i) => { c.id = 'C' + (10001 + i); if (c.called_back >= ctx.today) c.called_back = ''; });
   addTable(ctx, {
     id: 'calls', title: 'Phone log', noun: 'calls', system: p.phoneSystem ?? 'Phone system', about: 'Every incoming call. A reason is only recorded when somebody spoke to the caller. Reached later says whether a missed caller and the office ever spoke afterwards, because either side rang back.',
-    columns: ['id|Call|id', 'at|When|datetime', 'caller|Caller|text', 'outcome|Outcome|category', 'taken_by|Taken by|category', 'seconds|Length (sec)|number', 'reason|Reason|category', 'called_back|We called back|datetime', 'reached|Reached later|category', 'booked|Booked a job|category'],
+    columns: ['id|Call|id', 'at|When|datetime', 'caller|Caller|text', 'outcome|Outcome|category', 'taken_by|Taken by|category', 'seconds|Length (sec)|number', 'reason|Reason|category', 'called_back|We called back|datetime', 'reached|Reached later|category', `booked|${bookedLabel}|category`],
   }, log);
   if (messages.length) addTable(ctx, {
     id: 'messages', title: 'Web and text messages', noun: 'messages', system: p.messageSystem ?? 'Shared inbox', about: 'Website forms and texts, with when somebody replied.',
-    columns: ['id|Message|id', 'at|When|datetime', 'channel|Channel|category', 'name|Name|text', 'reason|Reason|category', 'replied|Replied|datetime', 'hours_to_reply|Hours to reply|number', 'booked|Booked a job|category'],
+    columns: ['id|Message|id', 'at|When|datetime', 'channel|Channel|category', 'name|Name|text', 'reason|Reason|category', 'replied|Replied|datetime', 'hours_to_reply|Hours to reply|number', `booked|${bookedLabel}|category`],
   }, messages);
   addTable(ctx, {
-    id: 'jobs', title: 'Completed jobs', noun: 'jobs', system: p.jobSystem ?? 'Scheduling software', about: 'Work finished in the period.',
+    id: 'jobs', title: p.jobTable?.title ?? 'Completed jobs', noun: p.jobTable?.noun ?? 'jobs', system: p.jobSystem ?? 'Scheduling software', about: p.jobTable?.about ?? 'Work finished in the period.',
     columns: ['id|Job|id', 'booked_on|Booked|date', 'done_on|Completed|date', 'customer|Customer|text', 'phone|Phone|text', 'service|Service|category', 'source|Came from|category', 'crew|Done by|category', 'hours|Hours|number', 'amount|Amount|money'],
   }, done);
   ctx.costs['unanswered-demand'] = lost / ctx.monthsLong;

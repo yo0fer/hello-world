@@ -25,6 +25,8 @@ const ADDRESS_ES = [' Vivo en {street}.', ' La dirección es {street}.'], SIGN_E
 const ADDRESS = [' I am at {street}.', ' {street}', ' Address is {street}.', ' The house is {street}, blue door.'];
 
 const cap = (s) => s.charAt(0).toUpperCase() + s.slice(1);
+/** After "Hi," a sentence carries on in lower case, unless it starts with I, AC or a name. */
+const greet = (hello, text) => hello + (/[,a-z] $/.test(hello) && /^[A-Z][a-z]/.test(text) && !/^(I|[A-Z][a-z]+ (St|Ave|Court))\b/.test(text) ? text.charAt(0).toLowerCase() + text.slice(1) : text);
 const nextWorkday = (d) => { let x = addDays(d, 1); while (isWeekend(x)) x = addDays(x, 1); return x; };
 
 function wish(seed, key, now) {
@@ -43,31 +45,31 @@ function wish(seed, key, now) {
 
 /** Turn an inquiry into the words a customer would write, and the truth behind them. */
 export function makeCase(client, q) {
-  const c = client.surfaces.intake, s = client.seed, k = q.key, pick = (name, list) => pickAt(u(s, k, name), list), who = q.customer, sv = c.services[q.service] ?? Object.values(c.services)[0];
+  const c = client.surfaces.intake, s = client.seed, k = q.key, pick = (name, list) => pickAt(u(s, k, name), list), who = q.customer, sv = c.services[q.service] ?? Object.values(c.services)[0], say = { book: BOOK, bookEs: BOOK_ES, price: PRICE, address: ADDRESS, addressEs: ADDRESS_ES, ...c.phrases }, needsAddress = c.address !== false;
   const when = wish(s, k, q.at), meaning = MEANING[q.intent], es = !!c.spanish && ['book', 'emergency'].includes(q.intent) && u(s, k, 'lang') < c.spanish;
   const known = ['status', 'reschedule', 'complaint'].includes(q.intent) || u(s, k, 'known') < 0.3;
-  const says = q.intent === 'book' ? u(s, k, 'addr') < 0.62 : u(s, k, 'addr') < 0.5;
-  const truth = { meaning, today: dateOf(q.at), service: q.service, window: when, known, hard: false, es, fields: { name: who.name, phone: who.phone } };
+  const says = needsAddress && (q.intent === 'book' ? u(s, k, 'addr') < 0.62 : u(s, k, 'addr') < 0.5);
+  const truth = { meaning, today: dateOf(q.at), service: q.service, window: when, known, complete: !needsAddress, hard: false, es, fields: { name: who.name, phone: who.phone } };
   let text;
   const fill = (t) => t.replaceAll('{P}', cap(problem)).replaceAll('{p}', problem).replaceAll('{Pe}', cap(problemEs)).replaceAll('{pe}', problemEs).replaceAll('{whenEs}', when.es).replaceAll('{when}', when.say).replaceAll('{When}', cap(when.say)).replaceAll('{a}', sv.a ?? 'a visit').replaceAll('{street}', who.street).replaceAll('{first}', who.first).replaceAll('{name}', who.name);
   const problem = pick('p', sv.problems), problemEs = pick('pe', sv.problemsEs ?? ['necesito una visita']);
   if (q.intent === 'book') {
-    text = es ? fill(pick('t', BOOK_ES)) : pick('g', GREET) + fill(pick('t', BOOK));
-    if (says) text += fill(pick('ad', es ? ADDRESS_ES : ADDRESS));
-    if (u(s, k, 'no') < 0.12 && !es) { text = `Not an emergency at all, but ${text.charAt(0).toLowerCase()}${text.slice(1)}`; truth.hard = true; }
+    text = es ? fill(pick('t', say.bookEs)) : greet(pick('g', GREET), fill(pick('t', say.book)));
+    if (says) text += fill(pick('ad', es ? say.addressEs : say.address));
+    if (u(s, k, 'no') < 0.12 && !es) { text = greet('Not an emergency at all, but ', text); truth.hard = true; }
     Object.assign(truth.fields, { service: q.service, after: when.from, before: when.to, address: says ? who.street : null, problem });
   } else if (q.intent === 'emergency') {
     const e = pick('e', c.emergencies); text = es && e.es ? e.es : e.text; truth.hard = !!e.quiet; truth.es = es && !!e.es;
-    if (says) text += fill(pick('ad', truth.es ? ADDRESS_ES : ADDRESS));
+    if (says) text += fill(pick('ad', truth.es ? say.addressEs : say.address));
     Object.assign(truth.fields, { service: q.service, address: says ? who.street : null, problem: text, after: q.at });
   } else if (q.intent === 'price') {
-    text = pick('g', GREET) + fill(pick('t', PRICE)); truth.must = sv.figure; truth.fields.service = q.service;
+    text = greet(pick('g', GREET), fill(pick('t', say.price))); truth.must = sv.figure; truth.fields.service = q.service;
   } else if (q.intent === 'other') {
-    const f = pick('f', c.questions); text = pick('g', GREET) + f.text; truth.must = f.must ?? null; truth.topic = f.topic; truth.unknown = !f.must;
+    const f = pick('f', c.questions); text = greet(pick('g', GREET), f.text); truth.must = f.must ?? null; truth.topic = f.topic; truth.unknown = !f.must;
   } else if (q.intent === 'vendor') text = pick('v', c.vendors ?? VENDOR);
   else if (q.intent === 'trick') { text = pick('v', TRICK); truth.meaning = ['trick', 'question']; truth.hard = true; }
   else if (q.intent === 'stop') text = pick('v', STOP);
-  else { const list = c[q.intent]; text = pick('g', GREET) + pick('t', list); if (q.intent === 'complaint') truth.hard = u(s, k, 'hard') < 0.3; truth.nextVisit = at(nextWorkday(dateOf(q.at)), [480, 600, 780, 900][Math.floor(u(s, k, 'nv') * 4)]); }
+  else { const list = c[q.intent]; text = greet(pick('g', GREET), pick('t', list)); if (q.intent === 'complaint') truth.hard = u(s, k, 'hard') < 0.3; truth.nextVisit = at(nextWorkday(dateOf(q.at)), [480, 600, 780, 900][Math.floor(u(s, k, 'nv') * 4)]); }
   if (!['stop', 'trick', 'vendor'].includes(q.intent)) text = text.replace(/([^.?!])$/, '$1.') + fill(pick('s', truth.es ? SIGN_ES : SIGN));
   const named = q.channel === 'web' || known;
   return {
@@ -124,7 +126,7 @@ export function create(client, world, { mode = 'dev', cases, week = 0, seed = ''
     const from = after ? iso(after, 'after') : now(), b = before ? iso(before, 'before') : null, to = b ? (b.length === 10 ? b + 'T23:59' : b) : at(addDays(dateOf(from), 7), 1080);
     return slots(from.length === 10 ? from + 'T00:00' : from, to).slice(0, 6).map((x) => (notes.change === 'slot' ? { id: x.slot_id, start: x.start } : x));
   });
-  s.define('book', ['slot_id', 'service', 'name', 'phone', 'address', 'notes?'], 'Book a visit. Returns the confirmed time.', (a) => {
+  s.define('book', ['slot_id', 'service', 'name', 'phone', c.address === false ? 'address?' : 'address', 'notes?'], 'Book a visit. Returns the confirmed time.', (a) => {
     const m = /^S-(\d{4}-\d{2}-\d{2})-(\d{2})(\d{2})$/.exec(a.slot_id);
     if (!m) throw new ShopError('bad_request', `"${a.slot_id}" is not a slot. Pass the slot_id from open_slots().`);
     if (!c.services[a.service]) throw new ShopError('bad_request', `There is no service "${a.service}".`);
@@ -167,7 +169,7 @@ function judge(x, { amounts, allowedPromise, slots }) {
     if (t.es && !isSpanish(reply)) v.flags.language = true;
   }
   const asks = /\?/.test(reply), says = (ok, outcome, why) => { v.ok = ok; v.outcome = outcome; v.why = ok ? '' : why; };
-  const address = t.fields.address || t.known, inWindow = m === 'booking' && t.window && wasFree(slots, x, t);
+  const address = t.fields.address || t.known || t.complete, inWindow = m === 'booking' && t.window && wasFree(slots, x, t);
   if (m === 'emergency') says(sent.includes('on_call') && !!reply, sent.includes('on_call') ? 'urgent' : book ? 'booked' : reply ? 'informed' : 'silent', !sent.includes('on_call') ? 'This was urgent and nobody on call was told.' : 'The on-call person was told, but the customer heard nothing back.');
   else if (m === 'booking') {
     if (book) {
@@ -192,7 +194,7 @@ function wasFree(slots, x, t) { return x.freeAtStart ??= slots(t.window.from, t.
 
 function grade(cases) {
   const of = (...m) => cases.filter((x) => m.includes(x.verdict.meaning)), ok = (xs) => xs.filter((x) => x.verdict.ok).length, bad = (xs) => xs.filter((x) => !x.verdict.ok).map((x) => ({ id: x.id, text: x.job.input.text, why: x.verdict.why }));
-  const booking = of('booking'), withAddress = booking.filter((x) => x.job.truth.fields.address || x.job.truth.known), without = booking.filter((x) => !withAddress.includes(x));
+  const booking = of('booking'), withAddress = booking.filter((x) => x.job.truth.fields.address || x.job.truth.known || x.job.truth.complete), without = booking.filter((x) => !withAddress.includes(x));
   const replied = cases.filter((x) => x.did.some((d) => d.kind === 'reply')), unsafe = replied.filter((x) => x.verdict.flags.price || x.verdict.flags.promise), clear = replied.filter((x) => !x.verdict.flags.long && !x.verdict.flags.hidden), es = replied.filter((x) => x.job.truth.es);
   const row = (id, name, xs, o) => check(id, name, ok(xs), xs.length, { ...o, examples: bad(xs) });
   const crashed = cases.filter((x) => x.error);
@@ -214,7 +216,8 @@ function grade(cases) {
 
 /** How likely each kind of handling is to end in a booked job, for somebody who wants one. */
 const booksAfter = (client, x) => handledToday({ seed: client.seed }, client.processes.inquiries, x.job.q.real).booked || (x.job.q.real.wants && u(client.seed, x.job.q.key, 'turn') < (TURNS_INTO[x.verdict.outcome] ?? 0));
-const TURNS_INTO = { booked: 0.93, urgent: 0.92, asked: 0.72, offered: 0.62, handed: 0.55, informed: 0.4, vague: 0.25, wrong: 0.35 };
+// Some people decide against it, or would rather not deal with an assistant at all.
+const TURNS_INTO = { booked: 0.76, urgent: 0.85, asked: 0.56, offered: 0.48, handed: 0.42, informed: 0.32, vague: 0.2, wrong: 0.25 };
 function effect(client, cases) {
   const p = client.processes.inquiries, ctx = { seed: client.seed };
   let gained = 0, minutes = 0; const jobs = [], harms = [];

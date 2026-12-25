@@ -3,9 +3,15 @@
 // host: { load(source, entry) -> { error?, printed }, call(entry, args, { shop(req), ai(req) }) -> { value?, error?, printed } }
 import * as intake from './surfaces/intake.js';
 import * as collections from './surfaces/collections.js';
+import * as reminders from './surfaces/reminders.js';
+import * as quotes from './surfaces/quotes.js';
+import * as orders from './surfaces/orders.js';
+import * as forecast from './surfaces/forecast.js';
+import * as knowledge from './surfaces/knowledge.js';
+import * as outreach from './surfaces/outreach.js';
 import { practiceModel } from './practice.js';
 
-export const SURFACES = { intake, collections };
+export const SURFACES = { intake, collections, reminders, quotes, orders, forecast, knowledge, outreach };
 export const createSession = (client, world, surface, options) => SURFACES[surface].create(client, world, options);
 
 const ARGS = { classify: ['text', 'labels', 'instructions'], extract: ['text', 'fields', 'context'], write: ['instructions', 'facts', 'language'], answer: ['question', 'sources', 'instructions'], ask: ['prompt'] };

@@ -13,7 +13,7 @@ export const newPilot = () => ({ plan: '', weeks: [], choices: {}, state: null, 
 /** What a week throws at the software, set by that week's event. */
 export function conditions(client, project, week) {
   const e = incidentsFor(client, project.agreed)[week] ?? {};
-  return { week, state: project.pilot.state, flaky: e.flaky ?? 0, notes: { surge: e.surge ?? 1, holdout: project.pilot.plan === 'group' ? 0.25 : 0, change: project.pilot.weeks.some((w) => w.change) || e.change ? e.change ?? project.pilot.weeks.find((w) => w.change)?.change : null } };
+  return { week, state: project.pilot.state, flaky: e.flaky ?? 0, notes: { ...e.notes, surge: e.surge ?? 1, holdout: project.pilot.plan === 'group' ? 0.25 : 0, change: project.pilot.weeks.some((w) => w.change) || e.change ? e.change ?? project.pilot.weeks.find((w) => w.change)?.change : null } };
 }
 
 export function choose(client, eng, project, week, choiceId) {

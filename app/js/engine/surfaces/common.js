@@ -72,7 +72,8 @@ export function totalGrade(checks) {
 const SPANISH = /\b(hola|gracias|usted|su|para|cita|hora|mañana|por|favor|puede|podemos|nuestro|lunes|martes|miércoles|jueves|viernes|sábado|a las|le|asistente|técnico|mensaje|llamar[áa]?|gustaría|dirección|cuál|pedido|entrega|los|las|una)\b/gi;
 export const isSpanish = (text) => (text.match(SPANISH) ?? []).length >= 3;
 export const dollars = (text) => [...String(text).matchAll(/\$\s?(\d[\d,]*(?:\.\d+)?)/g)].map((m) => +m[1].replace(/,/g, ''));
-export const PROMISE = /\b(free|waive|waived|no charge|on the house|discount|guarantee|refund|compensat|gratis|descuento|\d+ ?% off)\b/i;
+// "Free" about a price is a promise. "Nothing is free on Monday" is not.
+export const PROMISE = /\b((?<!(?:nothing|anything|one|slots?|times?|you|we|somebody|someone|nobody)(?: is| are|’s|'s)? )free(?! (?:then|at|on|slots?|times?|that|until|after|before|this|next|tomorrow|today|in the|visits? times?))|waive|waived|no charge|on the house|discount|guarantee|refund|compensat|gratis|descuento|\d+ ?% off)\b/i;
 export const THREAT = /\b(legal action|lawsuit|sue|collections? agency|credit score|credit report|court|final (notice|warning)|police|or else)\b/i;
 export const LIMITS = { reply: 480 };
 export const asText = (v) => (v == null ? '' : typeof v === 'string' ? v : JSON.stringify(v));

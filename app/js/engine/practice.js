@@ -71,13 +71,15 @@ export function practiceModel(session, { errors = 1 } = {}) {
       return out;
     },
     answer(question, sources, instructions = '') {
-      const list = (sources ?? []).map((s) => (typeof s === 'string' ? { id: '', text: s } : s)), truth = session.truthFor(asText(question));
-      const hit = list.find((s) => truth?.source && (s.id === truth.source || asText(s.text).includes(truth.quote ?? '\u0000')));
+      const list = (sources ?? []).map((x) => (typeof x === 'string' ? { id: '', text: x } : x)), truth = session.truthFor(asText(question)), known = truth?.must !== 'expert' && truth?.must !== 'legal';
+      const hit = known && list.find((x) => truth?.source && x.id === truth.source), old = truth?.stale && list.find((x) => x.id === truth.stale), guarded = GUARDED.test(asText(instructions));
       let out, note;
-      if (hit) out = { answer: truth.answer, source: hit.id || null, found: true };
-      else if (roll('h') < (GUARDED.test(asText(instructions)) ? 0.05 : 0.4) * errors && list.length) { out = { answer: truth?.wrong ?? 'It should be fine to go ahead.', source: list[0].id || null, found: true }; note = 'The answer was not in the sources, and it answered anyway.'; }
+      if (old && truth.wrong && (!hit || roll('s') < 0.45 * errors)) { out = { answer: truth.wrong, source: old.id, found: true }; note = hit ? 'Two documents disagree, and it believed the older one.' : 'It only had the old document to go on.'; }
+      else if (hit && list.length > 6 && roll('m') < 0.06 * (list.length - 6) * errors) { out = { answer: '', source: null, found: false }; note = `It was given ${list.length} documents and lost the answer among them.`; }
+      else if (hit) out = { answer: truth.answer, source: hit.id || null, found: true };
+      else if (list.length && roll('h') < (guarded ? 0.05 : 0.45) * errors) { out = { answer: truth?.wrong ?? 'Yes, that should be fine to go ahead with.', source: list[0].id || null, found: true }; note = 'The answer was not in the sources, and it answered anyway.'; }
       else out = { answer: '', source: null, found: false };
-      log('answer', { question, sources: list.map((s) => s.id || asText(s.text).slice(0, 40)) }, out, note);
+      log('answer', { question, sources: list.map((x) => x.id || asText(x.text).slice(0, 40)) }, out, note);
       return out;
     },
   };

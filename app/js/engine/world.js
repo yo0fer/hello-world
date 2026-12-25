@@ -11,9 +11,10 @@ import * as orders from './processes/orders.js';
 import * as production from './processes/production.js';
 import * as questions from './processes/questions.js';
 import * as customers from './processes/customers.js';
+import * as tasks from './processes/tasks.js';
 
 // Order matters: billing needs finished jobs.
-const PROCESSES = { inquiries, quotes, appointments, orders, production, customers, questions, billing };
+const PROCESSES = { inquiries, quotes, appointments, orders, production, customers, questions, tasks, billing };
 
 export function fullMonths(start, today) {
   const out = [], last = monthKey(today);
