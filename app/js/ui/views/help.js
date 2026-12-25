@@ -31,7 +31,7 @@ export default async function help(app, parts) {
 }
 
 const how = (on) => on('how', 'How it works', h('p', null, 'Every shop on the street has something wrong with it, and nobody will tell you what. You work through each one the way you would with a real client:'), h('ol', { class: 'stack tight' }, STEPS.map(([a, b]) => h('li', null, h('strong', null, a + '. '), b))),
-  h('p', null, 'Lessons of ten to forty-five minutes come in between, just before you need them. ', to('learn', 'See the whole route'), '. With eight to ten hours a week it takes about twelve weeks. From the third week you also work with a real person, because ', to('ready', 'that is what the application asks about'), '.'));
+  h('p', null, 'Lessons of ten minutes to an hour come in between, just before you need them. ', to('learn', 'See the whole route'), '. With eight to ten hours a week it takes about twelve weeks. From the third week you also work with a real person, because ', to('ready', 'that is what the application asks about'), '.'));
 
 const questions = (on) => on('questions', 'Common questions', [
   ['I have never programmed. Can I do this?', ['Yes. The first lesson on Python starts from nothing, and every program here is shorter than two pages. With an AI connected, the build page has a part called “Direct a developer”, which writes what you describe. You still have to read it, test it and answer for it. That is how many consultants work today.']],
@@ -40,6 +40,7 @@ const questions = (on) => on('questions', 'Common questions', [
   ['Who decides my score?', ['The simulator. It knows what is wrong at each shop, and it runs the same customers with and without your program, so it can compare your numbers with the true ones. AI writes feedback, but it never gives points.']],
   ['Can I do a client again?', ['Yes, under “Your progress” on this page. The same customers come back. For a shop you know nothing about, ', to('client-new', 'make a new client'), '.']],
   ['Does it work on a phone?', ['Lessons, interviews and records do. For programming you want a keyboard and a wide screen.']],
+  ['Does this belong to OpenAI?', ['No. It is an independent training project. OpenWorks is OpenAI’s program, and only ', h('a', { href: 'https://openai.com/openworks/', target: '_blank', rel: 'noopener' }, 'its own page'), ' says what counts. The shops and people on the street are invented.']],
   ['The first test takes long to start.', ['The page loads Python once, about as much as a short video. After that it starts quickly.']],
 ].map(([q, a]) => h('details', { class: 'case' }, h('summary', null, h('span', null, q)), h('p', null, a))));
 

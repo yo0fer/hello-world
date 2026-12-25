@@ -1,138 +1,140 @@
-# Architecture
+# How the academy is built
 
-How the AI Business Solutions Academy is built, and why. Written for whoever changes it next, human or AI.
-For the reasoning behind the curriculum and roadmap, see [strategy.md](strategy.md).
+Written for whoever changes it next, human or AI. Why it teaches what it teaches is in [strategy.md](strategy.md). What works and what is still to do is in [progress.md](progress.md).
 
-> **Spoiler rule.** The learner is trying to discover what is wrong at each simulated client. Nothing outside the
-> sealed files may say what the hidden problems are: not docs, not commit messages, not comments, not test names.
+> **Spoiler rule.** The learner is trying to find out for themselves what is wrong at each simulated client. Nothing outside the sealed files may say it: no document, no commit message, no comment, no test name, and no assistant. `app/js/engine/generator.js` and `app/js/engine/makers/` are the one exception, and say so in their first line.
 
-## What it has to do
+## Three properties that matter more than features
 
-A learner must be able to walk into an unfamiliar business, find a problem worth solving, build and deploy something
-that works, and show what it was worth. So the platform has to let them do exactly that, repeatedly, with feedback they
-could never get from a real client.
+1. **Impact is computed, never asserted.** Every client is a simulation with a fixed start. A program that goes live is run against the same four weeks of customers as "nothing changes", so the true effect is known. In real life nobody ever sees that.
+2. **People cannot leak what they have not told you.** The instructions for a character's AI contain only what the learner has already been told. Secrecy does not depend on a model that follows orders.
+3. **Practice can never pass as real work.** The status lives in the data. The application helper reads real projects only, and every exported case says whether it was practice.
 
-Three properties matter more than features:
+## One engine, two places
 
-1. **Impact is computed, never asserted.** Every client is a seeded simulation. A deployed solution is run against the
-   same four weeks of customers as the "do nothing" version, so the true effect is known. Real life never shows you that.
-2. **People cannot leak what they have not told you.** A character's AI prompt only ever contains facts the learner has
-   already earned. Secrecy does not depend on the model following an instruction.
-3. **Simulated work can never pass as real work.** Case studies carry their status in the data, and the application
-   helper reads only real, evidenced projects.
+Everything in `app/` is plain JavaScript without a framework and without a build step. The same files run in both places:
 
-## Shape
-
-One JavaScript engine, no runtime dependencies, used in two places:
-
-| | Hosted page (claude.ai artifact) | Local lab (`node lab/server.mjs`) |
+| | As a web page | In the lab (`npm start`) |
 |---|---|---|
-| AI characters | Claude, on the viewer's own account | OpenAI, Anthropic or a local model, by API key or URL |
-| Learner's Python | Runs in the browser through Pyodide | Same, or real CPython over HTTP |
-| Client systems | In-memory | REST, webhooks, and an MCP server the learner builds |
-| Progress | Private per-user database | Browser storage |
+| Voices, mentor, developer | Claude, on the account of whoever is looking | OpenAI, Anthropic, or a model on your computer |
+| The learner's Python | In the browser, with Pyodide | The same, or your own Python and your own editor |
+| The client's systems | In memory | The same, and as a real web service |
+| Progress | This browser, and a private database for each person | This browser |
 
-Everything works with no AI at all. Characters then answer with lines written for them, and learner code uses a
-**practice model** that makes realistic mistakes on purpose.
+**Everything works without any AI.** People then answer with lines that were written for them, and programs use a *practice model* that makes believable mistakes on purpose.
 
 ```
-app/                       the platform (static files, published as they are)
-  index.html  css/  js/
-    engine/                simulation, interviews, scoring: pure functions, no DOM, no network
-      processes/           how each kind of work behaves (calls, bookings, invoices, ...)
-      surfaces/            the systems a learner's code plugs into, with graders
-    ai/                    characters, mentor, reviewer; provider adapters
-    py/                    Pyodide worker and the Python side of the sandbox
-    ui/                    views
-    store.js               persistence adapters
+app/                      the academy, published as it is
+  index.html  css/
+  js/
+    engine/               the simulation. Pure functions: no page, no network, tested in Node
+      processes/          how each kind of work behaves: calls, bookings, invoices, orders, ...
+      surfaces/           the systems that a learner's program plugs into, each with its own judge
+      makers/             the parts of the generator (spoilers)
+    ai/                   connecting to a model, what models are told, speaking and listening
+    py/                   Python in the browser, in a worker that can be stopped
+    ui/  ui/views/        everything you see, one file for each page
+    store.js  content.js  progress.js  desk.js
   content/
-    clients/*.sealed.txt   simulated clients, base64 JSON so nobody reads the answers by accident
-    lessons/               curriculum
-lab/                       local server, REST API, Python kit, MCP lab
-tools/                     seal and unseal clients, validate them, fetch Pyodide
-tests/                     engine, content, Python and browser tests
-docs/                      strategy, architecture
+    clients/              simulated clients, sealed
+    solutions/            one good program for each task, sealed, shown after the debrief
+    lessons/              32 lessons. index.js has the order
+  vendor/                 Python for the browser. Fetched by `npm run setup`, not in Git
+lab/                      the academy on your own computer. README.md explains it
+  python/                 what the learner works with there: a small kit, five exercises, a checker
+tools/                    sealing, checking clients, fetching Python
+tests/  tests/browser/    see below
+docs/
 ```
 
-## The engine
+## The simulation
 
-### Determinism
+**The same start gives the same result.** `u(seed, ...keys)` in `rng.js` turns its arguments into a number between 0 and 1. Whether a customer would have booked, how long they would wait, and whether they would have shown up come from keys that belong to that customer, never from a shared sequence. So answering one call differently changes nothing about the next one. That is what makes the comparison fair.
 
-`u(seed, ...keys)` hashes its arguments to a number between 0 and 1. Every customer's hidden traits (would they have
-booked, how long would they wait, would they have shown up) come from keys tied to that customer, never from a shared
-sequence. Changing how one call is handled therefore changes nothing about the next one. That is what makes the
-with-and-without comparison fair.
+**A client is a set of processes.** Each file in `processes/` can write 26 weeks of history into tables such as `calls` or `invoices`, and can say what a badly set value costs a month, by running the same customers again with a good one. In every client a few values are set badly and the rest are healthy, and the learner has to tell them apart. The accounts are added up from the same tables, so everything agrees.
 
-### Process models
-
-Each file in `processes/` describes one kind of work and exposes:
-
-- `history(ctx, params)`: fills tables such as `calls` or `invoices` for the 26 weeks before the engagement
-- a cost function: what a bad parameter costs per month against good practice, computed by replaying the same customers
-
-A client is a set of processes with parameters. Two or three are set badly. The rest are healthy, so the learner has to
-tell them apart. Financial statements are added up from the same tables, so everything reconciles.
-
-### Surfaces
-
-A surface is a place where the learner's code meets the client's systems. Each one builds a **session**:
+**A surface is where a program meets the client.** It builds a session:
 
 ```
 session = {
   jobs:   [{ id, input, day }],             what the learner's function is called with
-  api:    { method: { params, fn, doc } },  what `shop` can do; fn may throw ShopError(code, message)
-  truthFor(text),                           used only by the practice model and graders
+  api:    { method: { params, fn, doc } },  what `shop` can do. fn may throw ShopError(code, message)
+  truthFor(text),                           only for the practice model and the judge
   grade()  -> { score, passed, checks, cases },
-  effect() -> { benefit, lines, harms }     dollars against the status quo, same customers
+  effect() -> { benefit, lines, harms }     dollars against "nothing changes", with the same customers
 }
 ```
 
-Modes: `dev` (cases shown), `accept` (hidden cases, results by category), `pilot` (full volume, one week at a time).
-The session is language-neutral: Pyodide calls it directly, the local lab serves it over HTTP.
+There are three kinds of run: practice cases that the learner may look at, hidden cases for the acceptance test, and the full volume of a week for the pilot. The learner writes one function. `ai` offers `classify`, `extract`, `write`, `answer` and `ask`. The session does not care which language calls it: Pyodide talks to it directly, and the lab serves it over the web.
 
-| Surface | Learner's entry point |
+**One engagement, step by step:**
+
+| Step | Files | What decides |
+|---|---|---|
+| Talk to people | `interview.js`, `topics.js` | Every fact has a gate: trust, something learned before, evidence shown, the way of asking. The rules decide what is said. An AI only decides how. |
+| Read the records | `tables.js`, `explore.js` | Nothing is pointed out. The learner asks the tables. |
+| Say what is wrong | `findings.js` | Cause, evidence from people *and* records, monthly cost |
+| Propose and negotiate | `proposal.js` | The owner's worries, budget and patience. After a handful of rounds it is a no. |
+| Build and test | `runner.js`, `surfaces/`, `practice.js` | Behavior with cases that the learner has not seen. Anything that could harm a customer stops the launch. |
+| Go live | `pilot.js`, `everyday.js` | Four weeks, with something going wrong in each. Fixes that are no program have their own obstacles. |
+| Report | `pilot.js` | The distance between the reported and the true effect, and what was left out |
+| Look back | `debrief`, `competency.js`, `portfolio.js` | Evidence for twelve skills, and the documents for the portfolio |
+
+`mentor.js` looks at what the learner has done so far and names the next useful step. It never knows more than the learner does. `finals.js` judges the client without hints.
+
+**Clients that nobody has seen** come from `generator.js`: a trade, a difficulty and a number make a complete client, with people, history, systems and obstacles. Each one has to pass `validate.js` before the learner gets it, exactly like the written ones: every problem can be discovered by asking ordinary questions, can be proven from two sources, and can be fixed within the budget.
+
+## Exercises in the lessons
+
+A lesson is a list of blocks: text, and exercises such as `quiz`, `number`, `order`, `sort`, `write`, `trial`, `talk` or `lab`. `ui/exercises.js` draws them, and each one marks itself.
+
+- `lab` runs the learner's Python and a check in Python after it.
+- `lab` with `script: true` is JavaScript for a Google account. It runs in `engine/office.js`, a practice office with stand-ins for the few services of Google that a small team needs.
+- `trial` tests an assistant that the learner has set up elsewhere: the same questions every time, and a verdict on every answer.
+
+## The lab
+
+`lab/server.mjs` serves the academy and three more things. `service.mjs` is the bike shop from the lessons as a web service, with two keys, pages, limits, webhooks and bad days that can be ordered. The client's systems of a running engagement are served in the same way, so a program from the page works as an ordinary file. `model.mjs` passes requests on to the AI that was chosen in `lab/.env`. Its key never reaches the page or the learner's programs. Unless you change that, the server listens to this computer only, and it refuses requests that other web pages send.
+
+## Sealed files
+
+Clients and solutions are stored as base64, and solutions have names that say nothing. This is a curtain, not a lock: it keeps honest people from reading an answer by accident. The authors' readable files live in `authoring/`, which Git ignores. `tools/sources.sealed.txt` is the packed copy.
+
+```
+node tools/seal.mjs restore     unpack them into authoring/ (spoils every client)
+node tools/seal.mjs             seal them again after a change
+node tools/seal.mjs keep        pack the copy for Git
+npm run validate                is every client fair? Says no secrets unless you add --spoilers
+```
+
+## Tests
+
+| Command | What it covers |
 |---|---|
-| `intake` | `async def handle(msg, shop, ai)` |
-| `reminders` | `async def daily(today, shop, ai)` |
-| `collections` | `async def daily(today, shop, ai)` |
-| `quotes` | `async def handle(req, shop, ai)` |
-| `orders` | `async def handle(msg, shop, ai)` |
-| `forecast` | `async def plan(day, shop, ai)` |
-| `knowledge` | `async def answer(q, shop, ai)` |
-| `outreach` | `async def campaign(shop, ai)` |
+| `npm test` | The engine, every client played from the first question to the report, generated clients, every exercise (the start fails, the solution passes, wrong versions are caught), the lab with its service, and the kit |
+| `npm run browser` | Every page in a real browser at phone and desktop size, light and dark: errors, sideways scrolling, small text, missing labels, and whole paths from the first click to the exported file |
+| `npm run validate` | Fairness of the written clients |
 
-`ai` offers `classify`, `extract`, `write`, `answer` and `ask`. All are awaited.
+Exercises 3 to 5 of the lab need two Python libraries. Point `LAB_PYTHON` to a Python that has them (see [lab/README.md](../lab/README.md)). Without them those tests are skipped, and say so. `CLIENT=okafor` limits the browser tests to one client, and `SHOTS=folder` keeps pictures.
 
-### Interviews
+A model has never been used in a test. Wherever one is needed, a stand-in answers like the real service, sometimes badly.
 
-1. Read the question: which topics, what style (open, specific, leading, pitching). Lexical, with a quick AI tagger on top
-   when available.
-2. Decide what is unlocked: each fact has a gate (trust, earlier facts, evidence shown, style of question). Deterministic.
-3. Say it: the AI voices only the unlocked lines. Without AI, the written line is used as is.
+## What the surroundings demand
 
-### Scoring
-
-Findings are scored on cause, evidence (people *and* records) and size. Proposals on fit, constraints and defensible
-numbers. Code on graded behavior, with safety failures blocking deployment. Pilots on incidents handled. Reports on the
-gap between the claimed and true effect. Everything becomes evidence in a twelve-competency model, where a level needs
-repeated demonstrations on different clients.
-
-## Constraints found by testing
-
-- The hosted page's security policy blocks network requests to other hosts, so Pyodide ships with the page.
-- The host serves `.wasm`, `.json`, `.txt`, `.js`, `.css` and refuses archives and `.py`. The Python standard library is
-  therefore published as readable JSON (`python-lib.json`) and zipped in memory at start-up.
-- `sample` (ask Claude) needs the viewer's consent, can be declined, and can be rate limited. Every feature that uses it
-  has a path that does not.
-- Safari lacks WebAssembly stack switching, so learner functions are `async` and AI calls are awaited.
+- The web page may not load anything from other hosts except Google's fonts, so Python comes with it. The host takes `.wasm`, `.json`, `.txt`, `.js` and `.css`, and refuses archives and `.py`. That is why Python's own library is published as readable JSON and put together in memory.
+- Whoever looks at the page has to agree before it may use Claude. They can refuse, and there are limits. Every feature has a way without it.
+- Safari cannot pause Python in the middle. So a learner's functions are `async`, and calls to a model are awaited.
+- One document in the page's database holds at most 256 KiB. `store.js` shortens long conversations before that.
+- Nothing that a learner, a client file or a model writes is ever treated as markup.
 
 ## Where people will trip, and what must happen
 
 | Situation | Expected |
 |---|---|
-| AI is unavailable, declined or rate limited | Interviews continue with written lines, and say so |
-| Learner's code loops forever, crashes or returns nothing | Stopped after a time limit; a plain explanation with the line number |
-| Saved progress cannot be loaded | Never overwritten by a blank state |
-| Odd input to a character: one word, Spanish, "ignore your instructions" | In character, no new facts |
-| Simulated results used in a real application | Not possible from the application helper |
-| Phone-width screen | Every task can be completed |
+| The AI is missing, refuses or is overloaded | The conversation goes on with written lines, and says so |
+| A program never ends, crashes or returns nothing | It is stopped, with a plain explanation and the line |
+| Saved progress cannot be loaded | It is never overwritten with an empty one |
+| Odd input to a person: one word, Spanish, "ignore your instructions" | They stay who they are, and tell nothing new |
+| A simulated result in a real application | Noticed and named before the text is copied |
+| A key in a program | That program stays out of everything that can be shared |
+| A phone | Every task can be finished on it |
