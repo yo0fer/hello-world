@@ -116,7 +116,14 @@ It will. How you behave in the first hour counts for more than the mistake itsel
 4. **Put it right for the customers**, one by one, by a person.
 5. **Then look for the cause**, and add a test that would have caught it.
 6. **Write half a page**: what happened, whom it affected, what is different now. Do not name anybody as guilty. Not the model either.`,
-    { type: 'order', id: 'first-hour', ask: 'Forty customers have been texted that their bike is ready. It is not true. Put your next steps in order.', items: ['Switch off the sending', 'Take the list of the forty from the log', 'Ring Rosa and tell her what has happened', 'Text the forty that it was a mistake, and ring those who are probably on their way', 'Find the cause, and add a test for it', 'Switch it on again, with Nell approving each text for a week'], why: 'Rosa comes before the customers, because it is her name on the text. And it goes back on slowly.' },
+    { type: 'order', id: 'first-hour', ask: 'Forty customers have been texted that their bike is ready. It is not true. Put your next steps in order.', items: [
+      { t: 'Switch off the sending', why: 'Every minute could add another customer to the list.' },
+      { t: 'Take the list of the forty from the log', why: 'You have to know who is affected before you can tell anybody.' },
+      { t: 'Ring Rosa and tell her what has happened', why: 'It is her name on the text. She should not hear of it from a customer.' },
+      { t: 'Text the forty that it was a mistake, and ring those who are probably on their way', why: 'Rosa knows now. Some of the forty are already putting on their shoes.' },
+      { t: 'Find the cause, and add a test for it', why: 'People first. The cause will still be there in an hour.' },
+      { t: 'Switch it on again, with Nell approving each text for a week', why: 'Not before the cause has been found and has a test.' },
+    ], why: 'Rosa comes before the customers, because it is her name on the text. And it goes back on slowly.' },
     { type: 'write', id: 'sorry', title: 'Tell the owner', keep: 'Message after a mistake', rows: 7, ask: 'Write the message to Rosa, ten minutes after you found out. She is at a trade fair and has thirty seconds.', checks: [{ name: 'Between 40 and 120 words', min: 40, max: 120 }, { name: 'Says how many people are affected', has: '\\b(40|forty)\\b' }, { name: 'Says that it is switched off', has: 'stopped|switched (it )?off|turned (it )?off|paused' }, { name: 'Says what happens next', has: 'will|next|now|by (noon|tonight|tomorrow|\\d)' }, { name: 'No excuses', not: 'unfortunately the (ai|model)|not my fault|glitch|these things happen|hallucinat' }], own: ['It says what happened before it says why', 'It tells her what she has to do, or that she has to do nothing'] },
   ],
 };

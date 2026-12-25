@@ -27,7 +27,7 @@ Most decisions in a small business are rules. A rule is free, instant, and right
       { t: 'Should we give this angry customer their money back?', bin: 'person', why: 'It costs money and a relationship. A model can prepare the facts, and a person decides.', no: 'Who has to live with the answer?' },
       { t: 'Which of tomorrow’s appointments get a reminder?', bin: 'rule', why: 'All of them, except the people who have asked you not to.', no: 'Does anything here need to be understood?' },
       { t: 'Which product does “the squeaky chicken thing, the big one” mean?', bin: 'model', why: 'Matching loose words to a list is just what models are good at. Check that the answer is really on the list.' },
-      { t: 'Does this message say that somebody smells gas?', bin: 'person', why: 'Send anything that might be an emergency to a person at once. A word list plus a model decides only one thing: *might* it be?', no: 'What happens if it is wrong?' },
+      { t: 'Somebody may have written about a gas leak. Is it serious?', bin: 'person', why: 'Send anything that might be an emergency to a person at once. A word list and a model decide only one thing: *might* it be one?', no: 'What happens if it is wrong?' },
     ], why: 'A good system is usually 80 percent rules, a little bit of model, and a clear way to reach a person.' },
     `## Now write it
 

@@ -12,7 +12,14 @@ export default {
 3. **By itself**, with a daily list of what it did and what it left for people.
 
 Move on when the numbers say so, not when the calendar does. “When Nell has changed fewer than 3 of the last 100” is a good rule.`,
-    { type: 'order', id: 'steps', ask: 'Put the launch of the “bike is ready” texts in order.', items: ['Agree with Rosa and Nell on the number that has to be reached', 'Run it for a week without sending anything, and compare', 'Show Nell where the off switch is', 'Nell approves every text before it goes out', 'It sends by itself, and Nell gets a list at the end of the day', 'After four weeks, look at the numbers together'], why: 'The off switch comes before the first real text. People relax when they know how to stop something.' },
+    { type: 'order', id: 'steps', ask: 'Put the launch of the “bike is ready” texts in order.', items: [
+      { t: 'Agree with Rosa and Nell on the number that has to be reached', why: 'Choose the number before anybody has seen a result. Later, everybody picks one that fits.' },
+      { t: 'Run it for a week without sending anything, and compare', why: 'As long as nothing is sent, a mistake costs nothing.' },
+      { t: 'Show Nell where the off switch is', why: 'Before the first real text, and not after the first problem.' },
+      { t: 'Nell approves every text before it goes out', why: 'The first real texts all go past a person.' },
+      { t: 'It sends by itself, and Nell gets a list at the end of the day', why: 'Only when she has approved enough of them to trust it.' },
+      { t: 'After four weeks, look at the numbers together', why: 'Now you can compare with the number that you agreed on at the start.' },
+    ], why: 'The off switch comes before the first real text. People relax when they know how to stop something.' },
     `## The person whose day changes
 
 There is always one person whose work changes the most. At Pedal & Post it is Nell. She may be thinking: *Is this here to replace me? Will I be blamed when it is wrong? Does anybody see that I now have two systems?*

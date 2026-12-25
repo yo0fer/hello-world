@@ -35,7 +35,14 @@ A task that fits into those 25 minutes: everybody makes [one project](#lesson-as
 
 People learn from what **they** do. If you are talking for more than twenty of the sixty minutes, cut something.`,
     { type: 'number', id: 'talking', ask: 'How many of the sixty minutes in this plan belong to you alone?', unit: 'minutes', answer: 12, within: 0.5, hint: 'Look at the last column for “You are”.', why: 'Twelve. It will feel far too short while you prepare, and just right on the evening.' },
-    { type: 'order', id: 'live', ask: 'Put your seven-minute demonstration in order.', items: ['Show a real email that somebody in the room might have got', 'Ask for an answer without giving any details, and read out how bland it is', 'Add the facts: opening hours, price, the tone you like', 'Read the new answer aloud, and find the mistake in it together', 'Correct it, and say who would send it: a person', 'Now it is their turn, with their own email'], why: 'The bland first answer and the mistake are the two most important moments. They teach people to give facts and to check. A perfect demonstration teaches neither.' },
+    { type: 'order', id: 'live', ask: 'Put your seven-minute demonstration in order.', items: [
+      { t: 'Show a real email that somebody in the room might have got', why: 'They have to recognize the problem before they care about an answer.' },
+      { t: 'Ask for an answer without giving any details, and read out how bland it is', why: 'It shows why details matter, before you ask anybody to type them.' },
+      { t: 'Add the facts: opening hours, price, the tone you like', why: 'This repairs what they have just seen go wrong.' },
+      { t: 'Read the new answer aloud, and find the mistake in it together', why: 'It sounds good now. That is when people stop checking.' },
+      { t: 'Correct it, and say who would send it: a person', why: 'You have to find the mistake before you can correct it.' },
+      { t: 'Now it is their turn, with their own email', why: 'They have seen the whole thing once, mistake included.' },
+    ], why: 'The bland first answer and the mistake are the two most important moments. They teach people to give facts and to check. A perfect demonstration teaches neither.' },
     `## Prepare for the room, not for the topic
 
 - **Ask beforehand** in one line: what do you do, and what annoys you most? Then use their own examples.

@@ -38,7 +38,7 @@ One real business or organization, from the first visit to the handover. It can 
 - **they have confirmed it in writing**, and agreed that you may tell others about it
 
 Only this one counts as proof. The other two are practice, very good practice.`,
-    { type: 'sort', id: 'proof', ask: 'Somebody asks what you can do. What does each of these prove?', bins: [{ id: 'practice', name: 'That I have practiced' }, { id: 'real', name: 'That it works in the real world' }], items: [
+    { type: 'sort', id: 'proof', ask: 'Somebody asks what you can do. What does each of these prove?', bins: [{ id: 'practice', name: 'It is practice, or only my word' }, { id: 'real', name: 'It works in the real world' }], items: [
       { t: '100 points for a program for a simulated client', bin: 'practice', why: 'You can build it under controlled conditions. That is worth something, and it is not a client.' },
       { t: 'A coach’s message: “We have not lost a single sign-up since October”', bin: 'real', why: 'Somebody else says it, about something that happened.' },
       { t: 'All competencies on level 4 in this course', bin: 'practice', why: 'Only you and this program say so.', no: 'Who has checked it?' },
@@ -50,7 +50,16 @@ Only this one counts as proof. The other two are practice, very good practice.`,
       { t: 'Show what AI can do, then ask where it could be used', why: 'You would hear ten ideas and learn nothing about the business.' },
       { t: 'Go through a questionnaire with fifty questions', why: 'You would get fifty short answers. Watching ten minutes of real work tells you more.' },
     ] },
-    { type: 'order', id: 'whole', ask: 'Put the whole job in order.', items: ['Talk to the people who do the work', 'Check what they said against the records', 'Say what is wrong and what it costs a month', 'Agree on one small fix and a price', 'Build it, and test it with cases that go wrong', 'Run it next to the old way, then on its own', 'Compare with what would have happened anyway', 'Hand it over, with an owner and a runbook'], why: 'Building is step five of eight. If somebody asks what you do for a living, this is the answer.' },
+    { type: 'order', id: 'whole', ask: 'Put the whole job in order.', items: [
+      { t: 'Talk to the people who do the work', why: 'They tell you where to look. Without them, records are only numbers.' },
+      { t: 'Check what they said against the records', why: 'People say that it happens. The records say how often.' },
+      { t: 'Say what is wrong and what it costs a month', why: 'You need both sides before you can name a cause and a cost.' },
+      { t: 'Agree on one small fix and a price', why: 'What the problem costs decides what a fix may cost.' },
+      { t: 'Build it, and test it with cases that go wrong', why: 'Nobody pays for something they have not agreed to.' },
+      { t: 'Run it next to the old way, then on its own', why: 'It has to pass its tests before it meets a customer.' },
+      { t: 'Compare with what would have happened anyway', why: 'There is nothing to compare before it has run for a few weeks.' },
+      { t: 'Hand it over, with an owner and a runbook', why: 'They should know what it is worth before they take it over.' },
+    ], why: 'Building is step five of eight. If somebody asks what you do for a living, this is the answer.' },
     `## What is still missing?
 
 Open [your progress](#portfolio) and look at the two weakest competencies. Do not practice what you are already good at. Then plan the next thirty days: with dates, and with names of real people.`,

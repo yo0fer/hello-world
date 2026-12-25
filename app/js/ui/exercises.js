@@ -15,6 +15,7 @@ import { tick, cross, say } from './parts.js';
 import { addPython } from './python.js';
 import { feedback, answerAs } from '../ai/prompts.js';
 import { judge, practiceAnswer, report, BY } from '../engine/trial.js';
+import { toMove } from '../engine/sequence.js';
 import { SECRET } from '../engine/portfolio.js';
 
 /** What a finished exercise is worth: the first try counts most, but coming back always pays. */
@@ -51,16 +52,19 @@ function number(x, s, env) {
 function order(x, s, env) {
   const now = s.order ?? shuffled(x.items.length, x.id), move = (i, d) => { const a = [...now]; [a[i], a[i + d]] = [a[i + d], a[i]]; s.order = a; s.checked = false; env.save(s); env.refresh(); };
   const check = () => { s.order = now; s.checked = true; s.tries = (s.tries ?? 0) + 1; now.every((v, i) => v === i) ? env.done(s, worth(s.tries)) : env.save(s); env.refresh(); };
-  return box(x, 'Put in order', h('strong', null, inline(x.ask)), h('ol', { class: 'lines orders' }, now.map((v, i) => h('li', null, h('div', null, s.done ? tick(true) : s.checked ? (v === i ? tick(true) : cross()) : h('span', { class: 'num soft' }, String(i + 1)), h('span', null, inline(x.items[v])), s.done ? null : h('span', { class: 'row', style: { gap: '4px', 'flex-wrap': 'nowrap' } }, h('button', { type: 'button', class: 'second small', id: `${x.id}-up-${v}`, disabled: !i, 'aria-label': `Move “${x.items[v]}” up`, onclick: () => move(i, -1) }, 'Up'), h('button', { type: 'button', class: 'second small', id: `${x.id}-down-${v}`, disabled: i === now.length - 1, 'aria-label': `Move “${x.items[v]}” down`, onclick: () => move(i, 1) }, 'Down')))))),
-    s.done ? h('p', null, inline(x.why ?? '')) : h('div', { class: 'row' }, h('button', { type: 'button', id: x.id + '-check', onclick: check }, 'Check the order'), s.checked ? h('span', { class: 'soft' }, 'The ticked ones are in the right place.') : null));
+  const moves = s.checked && !s.done ? toMove(now) : new Map(), about = (v) => (s.done || moves.has(v) ? h('small', { style: { display: 'block' } }, moves.has(v) ? h('strong', null, moves.get(v) < 0 ? 'Further up. ' : 'Further down. ') : null, inline(x.items[v].why)) : null);
+  return box(x, 'Put in order', h('strong', null, inline(x.ask)), h('ol', { class: 'lines orders' }, now.map((v, i) => h('li', null, h('div', null, s.done ? tick(true) : s.checked ? (moves.has(v) ? cross() : tick(true)) : h('span', { class: 'num soft' }, String(i + 1)), h('span', null, inline(x.items[v].t), about(v)), s.done ? null : h('span', { class: 'row', style: { gap: '4px', 'flex-wrap': 'nowrap' } }, h('button', { type: 'button', class: 'second small', id: `${x.id}-up-${v}`, disabled: !i, 'aria-label': `Move “${x.items[v].t}” up`, onclick: () => move(i, -1) }, 'Up'), h('button', { type: 'button', class: 'second small', id: `${x.id}-down-${v}`, disabled: i === now.length - 1, 'aria-label': `Move “${x.items[v].t}” down`, onclick: () => move(i, 1) }, 'Down')))))),
+    s.done ? h('p', null, inline(x.why ?? '')) : h('div', { class: 'row' }, h('button', { type: 'button', id: x.id + '-check', onclick: check }, 'Check the order'), s.checked ? h('span', { class: 'soft' }, moves.size === 1 ? 'Only one has to move.' : 'The ticked ones are in the right order. The others have to move.') : null));
 }
 
+/** Some things fit in two places. Then both are right. */
+const fits = (it, bin) => [it.bin].flat().includes(bin);
 function sort(x, s, env) {
   const put = (s.put ??= {}), rows = shuffled(x.items.length, x.id), full = () => x.items.every((_, i) => put[i]);
-  const button = h('button', { type: 'button', id: x.id + '-check', disabled: !full(), onclick: () => { s.checked = { ...put }; s.tries = (s.tries ?? 0) + 1; x.items.every((it, i) => put[i] === it.bin) ? env.done(s, worth(s.tries)) : env.save(s); env.refresh(); } }, 'Check');
+  const button = h('button', { type: 'button', id: x.id + '-check', disabled: !full(), onclick: () => { s.checked = { ...put }; s.tries = (s.tries ?? 0) + 1; x.items.every((it, i) => fits(it, put[i])) ? env.done(s, worth(s.tries)) : env.save(s); env.refresh(); } }, 'Check');
   return box(x, 'Sort these', h('strong', null, inline(x.ask)), h('div', { class: 'sorting' }, rows.map((i) => {
     const it = x.items[i], judged = s.checked && s.checked[i] === put[i];
-    return h('div', { class: 'sortrow' }, h('label', { for: `${x.id}-${i}` }, inline(it.t)), h('select', { id: `${x.id}-${i}`, disabled: s.done, onchange: (e) => { put[i] = e.target.value; env.save(s); button.disabled = !full(); } }, h('option', { value: '', selected: !put[i] }, 'Choose…'), x.bins.map((b) => h('option', { value: b.id, selected: put[i] === b.id }, b.name))), judged ? verdict(put[i] === it.bin, h('small', null, put[i] === it.bin ? inline(it.why ?? 'Right.') : inline(it.no ?? 'Think again about this one.'))) : null);
+    return h('div', { class: 'sortrow' }, h('label', { for: `${x.id}-${i}` }, inline(it.t)), h('select', { id: `${x.id}-${i}`, disabled: s.done, onchange: (e) => { put[i] = e.target.value; env.save(s); button.disabled = !full(); } }, h('option', { value: '', selected: !put[i] }, 'Choose…'), x.bins.map((b) => h('option', { value: b.id, selected: put[i] === b.id }, b.name))), judged ? verdict(fits(it, put[i]), h('small', null, fits(it, put[i]) ? inline(it.why ?? 'Right.') : inline(it.no ?? 'Think again about this one.'))) : null);
   })), s.done ? h('p', null, inline(x.why ?? '')) : h('div', { class: 'row' }, button));
 }
 

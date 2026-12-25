@@ -37,10 +37,10 @@ The form is short. Name, city, whether you can work there in person, a link, a l
 > Describe a real problem you solved with AI, what you did, and what changed for the person using it.
 
 A client, a personal project or a community project all count. Read it once more and look at the words: **real**, **you**, **changed**, **person**.`,
-    { type: 'sort', id: 'counts', ask: 'Which of these would answer that question?', bins: [{ id: 'yes', name: 'Answers it' }, { id: 'half', name: 'Almost' }, { id: 'no', name: 'Does not' }], items: [
+    { type: 'sort', id: 'counts', ask: 'Which of these would answer that question? “Almost” means that it is real, and that the most important part is missing.', bins: [{ id: 'yes', name: 'Answers it' }, { id: 'half', name: 'Almost' }, { id: 'no', name: 'Does not' }], items: [
       { t: 'My aunt’s bakery took cake orders on paper. I built a form that writes the order sheet. Wrong orders went from about four a month to none in six weeks, and she stopped staying late on Fridays.', bin: 'yes', why: 'A real person, a real change, a number, and how long you watched.' },
       { t: 'I finished six simulated client projects with an average score of 94.', bin: 'no', why: 'Practice. It is how you get good, and it is not an answer to this question.', no: 'Look for the word “real” in the question.' },
-      { t: 'I built a chatbot for a dentist. It uses the latest model and can answer any question.', bin: 'half', why: 'Real, perhaps. But nothing changed for anybody, as far as we can tell.', no: 'What changed for the person using it?' },
+      { t: 'I built a chatbot for my dentist’s website. It has been running since May, and answers about thirty questions a week.', bin: 'half', why: 'Real, and in use. But thirty answers are not a change. Do the phones ring less? Does anybody go home earlier?', no: 'It is real, and people use it. What does the form ask for that is not in here?' },
       { t: 'I completed an online course in prompt engineering.', bin: 'no', why: 'Nobody’s problem was solved.', no: 'Whose problem was it?' },
       { t: 'I helped the food bank sort 300 volunteer emails with AI.', bin: 'half', why: 'Real and useful. Add what it changed: how long did it take before, and after?', no: 'It is real work. What is missing is what changed.' },
     ], why: 'This is why the academy sends you out to a real project from week 3 instead of week 12. Practice makes you good. One honest, measured result makes you a candidate.' },
@@ -50,17 +50,17 @@ A client, a personal project or a community project all count. Read it once more
 
 **In the lessons** you learn one idea at a time, on a bike repair shop called Pedal & Post.
 
-**Under Real work**, in blue, you plan and record what you do for actual people. Your application draft is built only from that.
+**Under Real work**, in blue, you plan and record what you do for actual people. Your application draft is built only from that. The plan gets you two things before you apply: one real project, because the form asks for it, and one small workshop, because partners run one every month.
 
 Here is the plan. The weeks overlap on purpose.`,
     { type: 'order', id: 'plan', ask: 'Put the plan in the order that gets you to a strong application soonest.', items: [
-      'Learn to interview and to read records, and practice on a simulated client',
-      'Learn to build small, tested programs, and start looking for a small real project',
-      'Do the real project for free, and measure before and after',
-      'Run one small workshop for real people',
-      'Apply, with a real result and a link',
-      'Keep working on harder clients while you wait',
-    ], why: 'You could finish every lesson first. That would cost you about two months, and it would not add anything to the one answer that matters.' },
+      { t: 'Learn to interview and to read records, and practice on a simulated client', why: 'Everything else depends on finding the right problem.' },
+      { t: 'Learn to build small, tested programs, and start looking for a small real project', why: 'Finding somebody takes weeks, so start to look while you are still learning.' },
+      { t: 'Do the real project for free, and measure before and after', why: 'First you have to be able to build something. And the form asks for a result like this one.' },
+      { t: 'Run one small workshop for real people', why: 'It is easier with a real example to show. Partners run one every month, so do your first before you apply.' },
+      { t: 'Apply, with a real result and a link', why: 'There is no deadline. Apply when you have something real to describe.' },
+      { t: 'Keep working on harder clients while you wait', why: 'Nobody can say how long an answer takes. Use the time.' },
+    ], why: 'So you do not have to finish every lesson before you begin. That would cost you about two months, and add nothing to the one answer that matters.' },
     `## Before you go on
 
 Two practical questions decide more than talent does. Are you in, or near, one of the pilot communities? The pilot covers Chicago, Kansas City, Fargo, Madison, Cleveland, South Bend, St. Louis, Jackson, Charlotte, Oklahoma City, Charleston, Nashville, Austin, Houston, Atlanta, Los Angeles, Incline Village, Olympia, Seattle and New York. People elsewhere can still apply. And who do you already know who runs something: a shop, a club, a church office, a small charity? You will need that name in week 3.`,

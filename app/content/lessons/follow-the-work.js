@@ -12,7 +12,15 @@ export default {
 Everybody in a business can tell you about their own part. Hardly anybody can tell you the whole of it. So do not map departments. Pick **one thing that moves**, such as a repair, an order, a patient or an invoice, and follow it from start to end.
 
 At every step write down four things: **who** has it, **what** they do, **where** it is written down, and **how long** it sits there before the next person touches it.`,
-    { type: 'order', id: 'steps', ask: 'Here is one repair at Pedal & Post. Put it in order.', items: ['A customer brings in a bike', 'Nell writes a ticket and hangs the bike on a hook', 'Abe repairs it', 'Abe turns the ticket round and hangs the bike at the back', 'The finished bike waits for a quiet moment at the desk', 'Nell rings the customer', 'The customer collects it and pays'], why: 'Did you see it? One of these steps has nobody’s name in it. **The finished bike waits.** That is the step to look at.' },
+    { type: 'order', id: 'steps', ask: 'Here is one repair at Pedal & Post. Put it in order.', items: [
+      { t: 'A customer brings in a bike', why: 'Nothing can happen before this.' },
+      { t: 'Nell writes a ticket and hangs the bike on a hook', why: 'Abe works from the ticket, so it has to be there first.' },
+      { t: 'Abe repairs it', why: 'He takes the next bike from its hook.' },
+      { t: 'Abe turns the ticket round and hangs the bike at the back', why: 'A ticket that is turned round means: finished.' },
+      { t: 'The finished bike waits for a quiet moment at the desk', why: 'Nell rings when it goes quiet, not when the bike is finished.' },
+      { t: 'Nell rings the customer', why: 'Until she does, the customer does not know.' },
+      { t: 'The customer collects it and pays', why: 'Nobody comes before they have been told.' },
+    ], why: 'Did you see it? One of these steps has nobody’s name in it. **The finished bike waits.** That is the step to look at.' },
     `## Working time and waiting time
 
 Every process is made of two kinds of time. In **working time** somebody is doing something. In **waiting time** the work lies on a desk, in a tray or on a hook. Waiting is nearly always the bigger part, and nobody mentions it, because nobody is doing it.

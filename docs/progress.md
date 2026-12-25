@@ -13,7 +13,7 @@ A note for whoever continues, including an assistant that has never seen this pr
 
 ## Still to do
 
-1. What a first-time learner stumbled over in the first client. Done: the build page, and the pilot, results and debrief pages, which now explain their numbers and scores. In progress: questions that nobody understood in the interviews. Then: a few unclear spots in the first two lessons, the records and the findings.
+1. What a first-time learner stumbled over in the first client. Done: the build page; the pilot, results and debrief pages, which now explain their numbers and scores; and the exercises, where arguable answers count and an order says what has to move and why. In progress: questions that nobody understood in the interviews, and the records and findings pages (how long the records run, sentences that can be read aloud).
 2. A last run from start to finish, then publishing the hosted page.
 
 ## Not checked, because it was not possible here

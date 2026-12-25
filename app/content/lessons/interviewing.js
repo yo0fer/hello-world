@@ -33,8 +33,8 @@ Three phrases do most of the work: **“Walk me through…”**, **“Tell me ab
       { t: 'So you’d save a lot of time if this was automatic, right?', bin: 'yes', why: 'Your answer is already in the question. They only have to agree.', no: 'Could they say no to this without being rude?' },
       { t: 'Why didn’t you just write it down?', bin: 'guard', why: 'It sounds like blame, whatever you meant.', no: 'How would you feel if a stranger asked you this?' },
       { t: 'When was the last time that went wrong? What did you do?', bin: 'story', why: 'One real event, and what a person did about it.' },
-      { t: 'Do customers complain?', bin: 'yes', why: '“Not really.” And that is the end of it.', no: 'What is the shortest possible answer?' },
-      { t: 'We could build you an assistant that does all of this.', bin: 'guard', why: 'You have started selling. They now have to defend how they work, instead of telling you about it.', no: 'Is this a question at all?' },
+      { t: 'Do customers complain?', bin: ['yes', 'guard'], why: '“Not really.” Some say it to be polite, and some because they feel accused. Either way it is the end of the story.', no: 'What is the shortest possible answer?' },
+      { t: 'We could build you an assistant that does all of this.', bin: ['guard', 'yes'], why: 'You have started selling. Some will nod, and some will defend how they work. Nobody tells you any more about it.', no: 'Is this a question at all?' },
     ], why: 'Two or three open questions about real days will teach you more than twenty about opinions.' },
     `## Four habits
 

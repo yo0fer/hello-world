@@ -39,6 +39,18 @@ describe('the lessons’ programs run in the page', { skip, concurrency: 2 }, ()
   });
 });
 
+test('an exercise says what is wrong with an answer, and accepts every answer that is right', { skip, timeout: 60000 }, async () => {
+  const w = await open({}, { size: [390, 844] }), { page } = w, now = () => page.$$eval('#x-plan [id^=plan-up-]', (all) => all.map((b) => +b.id.split('-').pop())), body = async (id) => (await import(`../../app/content/lessons/${id}.js`)).default.body;
+  const arrange = async (want) => { for (let k = 0; k < 40; k++) { const i = (await now()).findIndex((v, n) => v !== want[n]); if (i < 0) return; await page.click(`#plan-up-${want[i]}`); await w.drawn(); } assert.fail('the order cannot be reached'); };
+  try {
+    await w.go('lesson-first-visit'); await arrange([1, 2, 0, 3, 4, 5]); await page.click('#plan-check'); await w.drawn(); const said = await page.locator('#x-plan').innerText(); assert.match(said, /Further up\./); assert.match(said, /Only one has to move/); assert.equal((said.match(/Further (up|down)/g) ?? []).length, 1);
+    await arrange([0, 1, 2, 3, 4, 5]); await page.click('#plan-check'); await w.drawn(); assert.equal(await page.locator('#plan-check').count(), 0, 'the right order is not accepted');
+    const which = (await body('interviewing')).find((b) => b.id === 'which'); assert.ok(which.items.some((x) => Array.isArray(x.bin)));
+    for (const n of [0, 1]) { await w.go('home'); await page.evaluate(() => window.academy.store.put('lesson-interviewing', { v: 1, work: {} })); await page.reload(); await w.go('lesson-interviewing'); for (const [i, x] of which.items.entries()) { const bins = [x.bin].flat(); await page.selectOption(`#which-${i}`, bins[n] ?? bins[0]); } await page.click('#which-check'); await w.drawn(); assert.equal(await page.locator('#which-check').count(), 0, `answer ${n + 1} is not accepted`); }
+    await w.calm(); assert.deepEqual(w.wrong, []);
+  } finally { await w.close(); }
+});
+
 test('a real project, a workshop and the application', { skip, timeout: 60000 }, async () => {
   const w = await open(), { page } = w, fill = async (id, v) => { await page.fill(id, v); await page.dispatchEvent(id, 'change'); await page.waitForTimeout(60); };
   try {

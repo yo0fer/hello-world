@@ -8,6 +8,7 @@ import { newEngagement } from '../app/js/engine/engagement.js';
 import { ask } from '../app/js/engine/interview.js';
 import { startPython } from '../lab/python-host.mjs';
 import { tryScript } from '../app/js/engine/office.js';
+import { toMove } from '../app/js/engine/sequence.js';
 
 const only = process.env.LESSON?.split(','), lessons = ITEMS.filter((i) => i.kind === 'lesson' && (!only || only.includes(i.id))), known = new Set(COMPETENCIES.map((c) => c.id));
 const TYPES = new Set(['quiz', 'number', 'order', 'sort', 'lab', 'talk', 'scene', 'write', 'trial', 'table', 'paper', 'flow', 'chart']);
@@ -30,8 +31,8 @@ for (const i of lessons) test(`lesson: ${i.id}`, async (t) => {
     assert.ok(TYPES.has(b.type), b.type); if (!['flow', 'chart'].includes(b.type)) assert.match(b.id ?? '', /^[a-z][a-z0-9-]*$/, 'has an id');
     if (b.type === 'quiz') { const right = b.options.filter((o) => o.ok).length; assert.ok(right >= 1 && right < b.options.length, `${b.id}: some right, some wrong`); assert.ok(b.options.every((o) => o.why), `${b.id}: every answer explains itself`); }
     if (b.type === 'number') { const a = typeof b.answer === 'function' ? b.answer() : b.answer, slack = b.within ?? Math.abs(a) * (b.share ?? 0.03); assert.ok(Number.isFinite(a), b.id); for (const n of b.near ?? []) { const v = typeof n.v === 'function' ? n.v() : n.v; assert.ok(Math.abs(v - a) > slack, `${b.id}: a common mistake is not accepted as right`); } assert.ok(b.why, b.id); }
-    if (b.type === 'sort') { const bins = new Set(b.bins.map((y) => y.id)); assert.ok(b.items.every((y) => bins.has(y.bin) && y.why), b.id); assert.ok([...bins].every((y) => b.items.some((z) => z.bin === y)), `${b.id}: every bin is used`); }
-    if (b.type === 'order') assert.ok(b.items.length >= 4 && new Set(b.items).size === b.items.length, b.id);
+    if (b.type === 'sort') { const bins = new Set(b.bins.map((y) => y.id)); assert.ok(b.items.every((y) => [y.bin].flat().every((z) => bins.has(z)) && y.why), b.id); assert.ok(b.items.every((y) => [y.bin].flat().length < bins.size), `${b.id}: something has to be wrong`); assert.ok([...bins].every((y) => b.items.some((z) => [z.bin].flat()[0] === y)), `${b.id}: every bin is used`); }
+    if (b.type === 'order') { assert.ok(b.items.length >= 4 && new Set(b.items.map((y) => y.t)).size === b.items.length, b.id); assert.ok(b.items.every((y) => y.t && /[.?]$/.test(y.why)), `${b.id}: every step says why it comes there`); }
     if (b.type === 'scene') { assert.ok(b.steps.length >= 3 && b.steps.every((s) => s.options.length >= 2 && s.options.some((o) => o.ok === 1) && s.options.every((o) => o.why && o.ok >= 0 && o.ok <= 1)), b.id); assert.ok(b.steps.every((s) => b.people[s.who ?? b.who]), `${b.id}: somebody speaks`); }
     if (b.type === 'write') {
       for (const c of b.checks ?? []) { assert.ok(c.name && (c.min ?? c.max ?? c.has ?? c.not) != null, b.id); for (const r of [c.has, c.not]) if (r) assert.doesNotThrow(() => new RegExp(r, 'i'), `${b.id}: ${c.name}`); }
@@ -46,5 +47,14 @@ for (const i of lessons) test(`lesson: ${i.id}`, async (t) => {
       for (const c of best.results) assert.ok(c.ok, `the solution passes “${c.name}”: ${c.message}`);
       assert.ok(first.error || first.results.some((c) => !c.ok), 'the starting version does not pass already'); assert.ok(b.hints?.length >= 1, 'has a hint');
     });
+  }
+});
+
+test('in an ordering exercise, only what is out of place has to move, and the way it is told to is the right one', () => {
+  const all = (xs) => (xs.length < 2 ? [xs] : xs.flatMap((x, i) => all(xs.filter((_, k) => k !== i)).map((r) => [x, ...r])));
+  assert.deepEqual([...toMove([1, 2, 3, 0])], [[0, -1]]); assert.deepEqual([...toMove([3, 0, 1, 2])], [[3, 1]]);
+  for (const now of all([0, 1, 2, 3, 4, 5])) {
+    const moves = toMove(now), stay = now.filter((v) => !moves.has(v)); assert.deepEqual(stay, [...stay].sort((a, b) => a - b), `${now}: what stays is in order`);
+    for (const [v, way] of moves) { const at = now.indexOf(v), above = stay.filter((x) => now.indexOf(x) < at), right = stay.filter((x) => x < v); assert.ok(way < 0 ? above.length > right.length : above.length < right.length, `${now}: ${v}`); }
   }
 });
