@@ -17,7 +17,7 @@ Everything in `app/` is plain JavaScript without a framework and without a build
 | | As a web page | In the lab (`npm start`) |
 |---|---|---|
 | Voices, mentor, developer | Claude, on the account of whoever is looking | OpenAI, Anthropic, or a model on your computer |
-| The learner's Python | In the browser, with Pyodide | The same, or your own Python and your own editor |
+| The learner's Python | In the browser, with Pyodide. The learner adds it once | The same, already there. Or your own Python and your own editor |
 | The client's systems | In memory | The same, and as a real web service |
 | Progress | This browser, and a private database for each person | This browser |
 
@@ -94,7 +94,7 @@ A lesson is a list of blocks: text, and exercises such as `quiz`, `number`, `ord
 
 ## The lab
 
-`lab/server.mjs` serves the academy and three more things. `service.mjs` is the bike shop from the lessons as a web service, with two keys, pages, limits, webhooks and bad days that can be ordered. The client's systems of a running engagement are served in the same way, so a program from the page works as an ordinary file. `model.mjs` passes requests on to the AI that was chosen in `lab/.env`. Its key never reaches the page or the learner's programs. Unless you change that, the server listens to this computer only, and it refuses requests that other web pages send.
+`lab/server.mjs` serves the academy and three more things. `service.mjs` is the bike shop from the lessons as a web service, with two keys, pages, limits, webhooks and bad days that can be ordered. `check.py` has a second shop for itself, so its bad days do not touch what the learner is doing. The client's systems of a running engagement are served in the same way, so a program from the page works as an ordinary file. `model.mjs` passes requests on to the AI that was chosen in `lab/.env`. Its key never reaches the page or the learner's programs. Unless you change that, the server listens to this computer only, and it refuses requests that other web pages send.
 
 ## Sealed files
 
@@ -121,7 +121,7 @@ A model has never been used in a test. Wherever one is needed, a stand-in answer
 
 ## What the surroundings demand
 
-- The web page may not load anything from other hosts except Google's fonts, so Python comes with it. The host takes `.wasm`, `.json`, `.txt`, `.js` and `.css`, and refuses archives and `.py`. That is why Python's own library is published as readable JSON and put together in memory.
+- The web page may not load anything from other hosts except Google's fonts, and it does not carry other people's compiled code. So it comes without Python. The learner downloads the official package of [Pyodide](https://pyodide.org) from npm once (6 MB) and hands it to the page. `js/py/parcel.js` unpacks it, compares each part with a checksum, starts Python from memory, and keeps the package in this browser. The lab uses the same package, and `npm run setup` fetches it. Everything except running a Python program works without it.
 - Whoever looks at the page has to agree before it may use Claude. They can refuse, and there are limits. Every feature has a way without it.
 - Safari cannot pause Python in the middle. So a learner's functions are `async`, and calls to a model are awaited.
 - One document in the page's database holds at most 256 KiB. `store.js` shortens long conversations before that.

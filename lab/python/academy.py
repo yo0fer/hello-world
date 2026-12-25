@@ -16,6 +16,7 @@ import re
 import sys
 from collections import namedtuple
 from http.client import HTTPException
+from itertools import takewhile
 from pathlib import Path
 from urllib import error, parse
 from urllib.request import ProxyHandler, Request, build_opener
@@ -106,6 +107,7 @@ def _read(status, response):
 
 def _from_words(words):
     """text="Rang, no answer." fail=2   becomes   {"text": "Rang, no answer.", "fail": 2}. JSON is fine too."""
+    words = list(takewhile(lambda word: not word.startswith("#"), words))  # not every terminal leaves out what comes after a #
     if not words:
         return None
     if words[0].lstrip().startswith("{"):
@@ -131,5 +133,5 @@ if __name__ == "__main__":
         raise SystemExit(f"{problem}.\nAn example: python3 academy.py POST /repairs/R1046/notes text=\"Rang, no answer.\"")
     except NoAnswer as problem:
         raise SystemExit(str(problem))
-    print(reply.status)
+    print(reply.status, f"  Retry-After: {reply.headers['Retry-After']}" if reply.headers["Retry-After"] else "")
     print(reply.data if isinstance(reply.data, str) else json.dumps(reply.data, indent=2, ensure_ascii=False))

@@ -5,6 +5,7 @@ import { EXERCISES, COUNTED } from '../exercises.js';
 import { done, nextItem, record } from '../../progress.js';
 import { COMPETENCIES } from '../../engine/competency.js';
 import { say, tick } from '../parts.js';
+import { addPython } from '../python.js';
 
 export const load = (id) => import(`../../../content/lessons/${id}.js`).then((m) => m.default);
 const skill = (id) => COMPETENCIES.find((c) => c.id === id)?.name;
@@ -32,9 +33,14 @@ export default async function lesson(app, parts) {
     h('ul', null, left().map((b) => h('li', null, h('a', { href: `#lesson-${id}`, onclick: (e) => { e.preventDefault(); document.getElementById('x-' + b.id)?.scrollIntoView({ behavior: 'smooth', block: 'start' }); } }, b.title ?? b.ask.replace(/\*\*/g, '').split(/(?<=[.?!]) /)[0])))),
     h('div', { class: 'row' }, over ? h('span', { class: 'soft' }, 'You skipped this one earlier.') : h('button', { type: 'button', class: 'plain', onclick: async () => { if (await app.confirm('Skip this lesson?', 'It will be ticked off, but it will not count towards your skills. You can come back whenever you like.', 'Skip it')) { finish(true); const n = nextItem(app); app.go(n ? linkTo(n).slice(1) : 'learn'); } } }, 'I know this already')), ]);
 
-  if (x.body.some((b) => b.type === 'lab' && !b.script)) setTimeout(() => app.lab.warm(), 600);
-  return h('div', { class: 'band' }, h('article', { class: 'in lesson' },
+  const page = h('div', { class: 'band' }, h('article', { class: 'in lesson' },
     h('header', { class: 'stack' }, h('nav', { 'aria-label': 'Where this is' }, h('a', { href: '#learn-' + ITEMS.find((n) => n.key === id).stage }, 'Lessons')), h('h1', null, i.title), h('p', { class: 'lead' }, inline(x.why)), h('div', { class: 'row' }, over ? h('span', { class: 'row' }, tick(true), p.lessons[id].skipped ? 'Skipped' : 'Finished') : null, h('span', { class: 'soft' }, `About ${i.minutes} minutes, ${counted.length} exercises`))),
     body, end, x.sources?.length ? h('details', null, h('summary', null, 'Where this comes from'), h('ul', null, x.sources.map((s) => h('li', null, inline(s))))) : null,
     before ? h('p', null, h('a', { href: linkTo(before) }, `Back to: ${before.title}`)) : null));
+
+  // Python is loaded ahead of time. Where the page comes without it, the first program says how to add it.
+  const programs = x.body.filter((b) => b.type === 'lab' && !b.script), first = programs.find((b) => !saved.work[b.id]?.done) ?? programs[0];
+  const tell = () => { const at = page.querySelector(`#x-${first.id} .labout`); if (at && !at.querySelector('.addpython')) at.prepend(addPython(app, { id: first.id + '-python' })); };
+  if (first && app.lab.missing) tell(); else if (first) setTimeout(async () => { if (!(await app.lab.warm())) tell(); }, 600);
+  return page;
 }

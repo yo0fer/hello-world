@@ -34,20 +34,23 @@ const SHOP = [
 ];
 
 export function createService({ keys, clients = null, model = null, rate = { burst: 100, perSecond: 50 }, pauses = [0, 1000, 4000, 15000], patience = 3000 } = {}) {
-  const calm = () => ({ wait: 0, limit: 0, fail: 0, drop: 0 }); let shop = openShop(), trouble = calm(), events = 0;
-  const hooks = new Map(), rings = [], requests = [], runs = new Map(), buckets = new Map(); let closed = false;
+  const calm = () => ({ wait: 0, limit: 0, fail: 0, drop: 0 }), runs = new Map(); let closed = false;
+  // Two shops, each with everything that belongs to it. One is the learner's own. The other is for check.py, which turns it upside down: its keys end in “.check”.
+  const opened = () => ({ shop: openShop(), trouble: calm(), events: 0, hooks: new Map(), rings: [], requests: [], buckets: new Map() }), own = opened(), second = opened();
+  const place = (req) => (/\.check$/.test(req.headers.authorization ?? '') ? second : own);
 
   // ---- the doorbell
-  function ring(type, data) {
-    const event = { id: `evt_${randomBytes(6).toString('hex')}`, type, at: `${shop.today}T14:30:00`, data }; events++;
-    for (const h of hooks.values()) if (h.events.includes(type) || type === 'test') { deliver(h, event); if (events % 3 === 0) deliver(h, event, 'a second time, although the first was answered. Real services do that now and then'); }
+  const happens = (o, type, data = {}) => ({ id: `evt_${randomBytes(6).toString('hex')}`, type, at: `${o.shop.today}T14:30:00`, data });
+  function ring(o, type, data) {
+    const event = happens(o, type, data); o.events++;
+    for (const h of o.hooks.values()) if (h.events.includes(type)) { deliver(o, h, event); if (o.events % 3 === 0) deliver(o, h, event, 'a second time, although the first was answered. Real services do that now and then'); }
     return event;
   }
-  async function deliver(hook, event, note) {
+  async function deliver(o, hook, event, note) {
     const d = { event: event.id, type: event.type, url: hook.url, done: false, ...(note ? { note } : {}), attempts: [] }, body = JSON.stringify(event);
-    rings.push(d); if (rings.length > 200) rings.shift(); if (note) await wait(250);
+    o.rings.push(d); if (o.rings.length > 200) o.rings.shift(); if (note) await wait(250);
     for (const pause of pauses) {
-      if (pause) await wait(pause); if (closed || !hooks.has(hook.id)) return;
+      if (pause) await wait(pause); if (closed || !o.hooks.has(hook.id)) return;
       const began = Date.now(), a = { status: null };
       try { const r = await fetch(hook.url, { method: 'POST', redirect: 'manual', signal: AbortSignal.timeout(patience), headers: { 'content-type': 'application/json', 'x-signature': sign(keys.secret, body), 'user-agent': 'pedal-and-post-lab' }, body }); a.status = r.status; await r.body?.cancel(); }
       catch (e) { a.problem = e.name === 'TimeoutError' ? `no answer within ${patience / 1000} seconds` : 'nobody opened: is your program running?'; }
@@ -87,18 +90,18 @@ export function createService({ keys, clients = null, model = null, rate = { bur
   }
 
   const LAB = [
-    { m: 'GET', path: '/webhooks', about: 'Who gets a ring.', run: () => ({ data: [...hooks.values()] }) },
-    { m: 'POST', path: '/webhooks', about: 'Ask for a ring when something happens. Each one is signed: X-Signature is the HMAC-SHA256 of the body with LAB_WEBHOOK_SECRET, in hex.', body: { url: str('Where your program listens, on this computer'), events: { type: 'array', items: { type: 'string' }, description: 'Which events. The only one so far is repair.finished' } }, need: ['url'], status: 201, run: ({ body }) => {
+    { m: 'GET', path: '/webhooks', about: 'Who gets a ring.', run: ({ o }) => ({ data: [...o.hooks.values()] }) },
+    { m: 'POST', path: '/webhooks', about: 'Ask for a ring when something happens. Each one is signed: X-Signature is the HMAC-SHA256 of the body with LAB_WEBHOOK_SECRET, in hex.', body: { url: str('Where your program listens, on this computer'), events: { type: 'array', items: { type: 'string' }, description: 'Which events. The only one so far is repair.finished' } }, need: ['url'], status: 201, run: ({ o, body }) => {
       let url; try { url = new URL(body.url); } catch { no(400, 'bad_request', '“url” is not an address. An example: http://localhost:5000/events'); }
       if (!/^https?:$/.test(url.protocol) || !NEAR.has(url.hostname)) no(400, 'bad_request', 'The lab only rings at programs on this computer, for example http://localhost:5000/events.');
-      const h = { id: `wh_${randomBytes(4).toString('hex')}`, url: url.href, events: Array.isArray(body.events) && body.events.length ? body.events.map(String) : ['repair.finished'] }; hooks.set(h.id, h); return h;
+      const h = { id: `wh_${randomBytes(4).toString('hex')}`, url: url.href, events: Array.isArray(body.events) && body.events.length ? body.events.map(String) : ['repair.finished'] }; o.hooks.set(h.id, h); return h;
     } },
-    { m: 'POST', path: '/webhooks/{id}/test', about: 'Ring once, with an event of the type “test”.', run: ({ at }) => { const h = hooks.get(at.id) ?? no(404, 'not_found', 'There is no such webhook.'); const e = { id: `evt_${randomBytes(6).toString('hex')}`, type: 'test', at: `${shop.today}T14:30:00`, data: {} }; deliver(h, e); return e; } },
-    { m: 'DELETE', path: '/webhooks/{id}', about: 'No more rings.', run: ({ at }) => (hooks.delete(at.id) ? { gone: at.id } : no(404, 'not_found', 'There is no such webhook.')) },
-    { m: 'GET', path: '/deliveries', about: 'Every ring, with each attempt and what your program answered. Look here first when nothing happens.', run: () => ({ data: [...rings].reverse() }) },
-    { m: 'GET', path: '/log', about: 'The last requests to this service. Useful to see what your program really did.', run: () => ({ data: [...requests].reverse() }) },
-    { m: 'POST', path: '/trouble', about: 'Make the shop’s service behave badly on purpose, to see what your program does then. Send {} to switch it off.', body: { wait: { type: 'number', description: 'Seconds before each answer, up to 10' }, limit: int('How many of the next requests get a 429, as if you had asked too fast'), fail: int('How many of the next requests get a 503, with nothing done'), drop: int('After how many of the next changes the line goes dead, although the change was made') }, run: ({ body }) => { const n = (v, most) => Math.min(most, Math.max(0, Number(v) || 0)); trouble = { wait: n(body.wait, 10), limit: Math.floor(n(body.limit, 1000)), fail: Math.floor(n(body.fail, 1000)), drop: Math.floor(n(body.drop, 1000)) }; return trouble; } },
-    { m: 'POST', path: '/reset', about: 'Put the shop back to Tuesday morning: no new tickets, no messages, no webhooks, no trouble.', run: () => { shop = openShop(); trouble = calm(); hooks.clear(); rings.length = 0; requests.length = 0; events = 0; buckets.clear(); return { ok: true }; } },
+    { m: 'POST', path: '/webhooks/{id}/test', about: 'Ring once, with an event of the type “test”.', run: ({ o, at }) => { const h = o.hooks.get(at.id) ?? no(404, 'not_found', 'There is no such webhook.'), e = happens(o, 'test'); deliver(o, h, e); return e; } },
+    { m: 'DELETE', path: '/webhooks/{id}', about: 'No more rings.', run: ({ o, at }) => (o.hooks.delete(at.id) ? { gone: at.id } : no(404, 'not_found', 'There is no such webhook.')) },
+    { m: 'GET', path: '/deliveries', about: 'Every ring, with each attempt and what your program answered. Look here first when nothing happens.', run: ({ o }) => ({ data: [...o.rings].reverse() }) },
+    { m: 'GET', path: '/log', about: 'The last requests to this service. Useful to see what your program really did.', run: ({ o }) => ({ data: [...o.requests].reverse() }) },
+    { m: 'POST', path: '/trouble', about: 'Make the shop’s service behave badly on purpose, to see what your program does then. Send {} to switch it off.', body: { wait: { type: 'number', description: 'Seconds before each answer, up to 10' }, limit: int('How many of the next requests get a 429, as if you had asked too fast'), fail: int('How many of the next requests get a 503, with nothing done'), drop: int('After how many of the next changes the line goes dead, although the change was made') }, run: ({ o, body }) => { const n = (v, most) => Math.min(most, Math.max(0, Number(v) || 0)); return (o.trouble = { wait: n(body.wait, 10), limit: Math.floor(n(body.limit, 1000)), fail: Math.floor(n(body.fail, 1000)), drop: Math.floor(n(body.drop, 1000)) }); } },
+    { m: 'POST', path: '/reset', about: 'Put the shop back to Tuesday morning: no new tickets, no messages, no webhooks, no trouble.', run: ({ o }) => { Object.assign(o, opened()); return { ok: true }; } },
     { m: 'POST', path: '/runs', about: 'Start a test of your program with a client’s systems. You need an agreement with that client in the academy on this computer.', body: { client: str('The client’s id'), system: str('The system’s name'), trouble: { type: 'boolean', description: 'Rough conditions: some calls fail' }, live: { type: 'boolean', description: 'Use the AI from lab/.env instead of the practice model' } }, need: ['client', 'system'], status: 201, run: ({ body }) => startRun(body) },
     { m: 'GET', path: '/runs/{run}', about: 'How far it is, and once it is finished, the result.', run: ({ run }) => report(run) },
     { m: 'POST', path: '/runs/{run}/next', about: 'The next job, or null when there are no more. Closes the job before.', run: ({ run }) => nextJob(run) },
@@ -108,10 +111,10 @@ export function createService({ keys, clients = null, model = null, rate = { bur
   const ROUTES = [...SHOP.map((r) => ({ ...r, shop: true })), ...LAB].map((r) => ({ ...r, parts: r.path.split('/').slice(1) }));
 
   // ---- the counter
-  const who = (req) => { const key = /^Bearer (.+)$/.exec(req.headers.authorization ?? '')?.[1]; return key == null ? null : same(key, keys.key) ? 'full' : same(key, keys.readKey) ? 'read-only' : null; };
+  const who = (req) => { const key = /^Bearer (.+?)(\.check)?$/.exec(req.headers.authorization ?? '')?.[1]; return key == null ? null : same(key, keys.key) ? 'full' : same(key, keys.readKey) ? 'read-only' : null; };
   const TOO_FAST = (n) => no(429, 'rate_limited', `Too many requests. The limit is ${n} a second. Wait, then go on.`, { 'retry-after': '1' });
   /** A test run asks hundreds of small questions, so it has a gate of its own, ten times as wide. */
-  function slowDown(key, wide = 1) {
+  function slowDown({ buckets }, key, wide = 1) {
     const now = Date.now(), most = rate.burst * wide, each = rate.perSecond * wide, gate = `${key}/${wide}`, b = buckets.get(gate) ?? { left: most, at: now };
     b.left = Math.min(most, b.left + ((now - b.at) / 1000) * each); b.at = now; buckets.set(gate, b); if (b.left < 1) TOO_FAST(each); b.left--;
   }
@@ -123,12 +126,12 @@ export function createService({ keys, clients = null, model = null, rate = { bur
   }
   const send = (res, status, value, headers = {}) => { res.writeHead(status, { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store', ...headers }); res.end(JSON.stringify(value)); };
 
-  async function answer(req, res, url, entry) {
+  async function answer(req, res, url, entry, o) {
     const parts = url.pathname.split('/').slice(2).filter(Boolean).map(decodeURIComponent), q = Object.fromEntries(url.searchParams);
     if (req.method === 'GET' && !parts.length) return send(res, 200, { name: 'Pedal & Post', documentation: '/v1/openapi.json', endpoints: ROUTES.map((r) => `${r.m} /v1${r.path}  ${r.about}`) });
     if (req.method === 'GET' && parts.join() === 'openapi.json') return send(res, 200, openapi(ROUTES, url.origin));
     const key = (entry.key = who(req)); if (!key) no(401, 'unauthorized', req.headers.authorization ? 'This key is not one of ours.' : 'Say who you are: Authorization: Bearer <LAB_KEY from lab/.env>.', { 'www-authenticate': 'Bearer' });
-    slowDown(key, parts[0] === 'runs' ? 10 : 1);
+    slowDown(o, key, parts[0] === 'runs' ? 10 : 1);
     let fits = ROUTES.filter((r) => r.parts.length === parts.length && r.parts.every((p, i) => p[0] === '{' || p === parts[i])), run = parts[0] === 'runs' && parts[1] ? runs.get(parts[1]) : null;
     if (parts[0] === 'runs' && parts[1] && !run) no(404, 'not_found', 'There is no such run. The lab forgets them when it stops.');
     // Everything else under a run is one of the client's systems.
@@ -147,21 +150,21 @@ export function createService({ keys, clients = null, model = null, rate = { bur
     for (const k of Object.keys(q)) if (!route.query?.[k]) no(400, 'bad_request', `There is no “${k}” here.${route.query ? ` You can use: ${Object.keys(route.query).join(', ')}.` : ''}`);
     for (const k of route.need ?? []) if (body[k] == null || body[k] === '') no(400, 'bad_request', `“${k}” is missing.`);
     if (route.shop && !entry.agent.startsWith('check/')) { // check.py looks on, and is not disturbed by the trouble it makes for you
-      if (trouble.wait) await wait(trouble.wait * 1000);
-      if (trouble.limit > 0) { trouble.limit--; TOO_FAST(rate.perSecond); }
-      if (trouble.fail > 0) { trouble.fail--; no(503, 'unavailable', 'The shop’s computer is busy. Nothing was done. Try again in a moment.', { 'retry-after': '1' }); }
+      if (o.trouble.wait) await wait(o.trouble.wait * 1000);
+      if (o.trouble.limit > 0) { o.trouble.limit--; no(429, 'rate_limited', 'Too many requests. Wait as many seconds as the header Retry-After says, then go on.', { 'retry-after': '1' }); }
+      if (o.trouble.fail > 0) { o.trouble.fail--; no(503, 'unavailable', 'The shop’s computer is busy. Nothing was done. Try again in a moment.', { 'retry-after': '1' }); }
     }
     const again = route.once && req.headers['idempotency-key'] ? `${route.path} ${req.headers['idempotency-key']}` : null;
-    if (again && shop.once.has(again)) return send(res, 200, shop.once.get(again), { 'idempotent-replay': 'true' });
-    const value = await route.run({ shop, at, q, body, run, ring }); if (again) shop.once.set(again, value);
-    if (route.shop && route.m === 'POST' && trouble.drop > 0 && !entry.agent.startsWith('check/')) { trouble.drop--; entry.note = 'done, but the line went dead'; return res.destroy(); }
+    const { once } = o.shop; if (again && once.has(again)) return send(res, 200, once.get(again), { 'idempotent-replay': 'true' });
+    const value = await route.run({ o, shop: o.shop, at, q, body, run, ring: (type, data) => ring(o, type, data) }); if (again) once.set(again, value);
+    if (route.shop && route.m === 'POST' && o.trouble.drop > 0 && !entry.agent.startsWith('check/')) { o.trouble.drop--; entry.note = 'done, but the line went dead'; return res.destroy(); }
     return send(res, route.status ?? 200, value);
   }
 
   async function handle(req, res, url) {
-    const entry = { at: new Date().toISOString(), method: req.method, path: url.pathname + url.search, status: null, key: null, agent: String(req.headers['user-agent'] ?? '').slice(0, 60) };
-    if (!/^\/v1\/(log|deliveries|reset|trouble)$/.test(url.pathname)) { requests.push(entry); if (requests.length > 500) requests.shift(); }
-    try { await answer(req, res, url, entry); }
+    const o = place(req), entry = { at: new Date().toISOString(), method: req.method, path: url.pathname + url.search, status: null, key: null, agent: String(req.headers['user-agent'] ?? '').slice(0, 60) };
+    if (!/^\/v1\/(log|deliveries|reset|trouble)$/.test(url.pathname)) { o.requests.push(entry); if (o.requests.length > 500) o.requests.shift(); }
+    try { await answer(req, res, url, entry, o); }
     catch (e) {
       if (res.headersSent || res.destroyed) { res.destroy(); return; }
       if (e instanceof Refusal) send(res, e.status, { error: { code: e.code, message: e.message } }, e.headers);
@@ -169,7 +172,7 @@ export function createService({ keys, clients = null, model = null, rate = { bur
       else { console.error(e); send(res, 500, { error: { code: 'broken', message: 'The lab itself made a mistake. Its terminal says more.' } }); }
     } finally { entry.status = res.headersSent ? res.statusCode : 0; }
   }
-  return { handle, runs, close() { closed = true; hooks.clear(); } };
+  return { handle, runs, close() { closed = true; } };
 }
 
 /** A description that Postman, n8n and AI assistants can read. */

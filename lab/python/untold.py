@@ -24,7 +24,7 @@ def find_untold():
     # 1. The other pages. answer.data["next"] is not None when there are more: ask again with query cursor=...
     # 2. The order.
     # 3. Status 429 means that you ask too fast. Wait as many seconds as the header Retry-After says, then ask again.
-    # 4. Status 503 means that the shop is busy, and NoAnswer that the line went dead. Try again, but not more than 3 times.
+    # 4. Status 503 means that the shop is busy, and NoAnswer that the line went dead. Try 3 more times, then raise GaveUp.
     # 5. Status 401 or 403 means that the key is wrong. Trying again will not help: raise GaveUp at once.
     answer = request("GET", f"{LAB}/repairs", query={"status": "ready"}, key=setting("LAB_READ_KEY"))
     found = []
@@ -35,5 +35,8 @@ def find_untold():
 
 
 if __name__ == "__main__":
-    for r in find_untold():
-        print(f"{r['ticket']}  finished {r['finished']}  {r['customer']}, {r['bike']}")
+    try:
+        for r in find_untold():
+            print(f"{r['ticket']}  finished {r['finished']}  {r['customer']}, {r['bike']}")
+    except GaveUp as reason:
+        raise SystemExit(str(reason))

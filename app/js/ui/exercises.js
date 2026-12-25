@@ -12,6 +12,7 @@ import { questions, sheet } from './views/records.js';
 import { portrait } from './street.js';
 import { bars } from './charts.js';
 import { tick, cross, say } from './parts.js';
+import { addPython } from './python.js';
 import { feedback, answerAs } from '../ai/prompts.js';
 import { judge, practiceAnswer, report, BY } from '../engine/trial.js';
 import { SECRET } from '../engine/portfolio.js';
@@ -81,7 +82,7 @@ function lab(x, s, env) {
       if (r.error?.line ?? r.line) edit.flag(r.error?.line ?? r.line);
       if (ok && x.keep && !SECRET.test(source)) { s.text = `${x.kept}\n\n${r.results.map((c) => `- ${c.name}`).join('\n')}\n\n\`\`\`js\n${source.trim()}\n\`\`\``; s.keptAt = app.now(); }
       if (ok && !s.done) { env.done(s, s.shown ? 0.5 : s.tries <= 4 ? 1 : 0.85); await env.refresh(); const again = document.getElementById('x-' + x.id)?.querySelector('.labout'); if (again) swap(again, results(r)); } else { env.save(s); swap(out, results(r), ok ? null : helpers()); }
-    } catch (e) { swap(out, say('bad', h('p', null, e.message))); }
+    } catch (e) { swap(out, e.code === 'no-python' ? addPython(app, { id: x.id + '-python', then: run }) : say('bad', h('p', null, e.message))); }
     going = false; button.disabled = false;
   }
   const helpers = () => { const given = s.hints ?? 0; return h('div', { class: 'stack tight' }, (x.hints ?? []).slice(0, given).map((t) => say('warn', h('p', null, inline(t)))), h('div', { class: 'row' }, given < (x.hints ?? []).length ? h('button', { type: 'button', class: 'plain small', onclick: (e) => { s.hints = given + 1; env.save(s); e.target.closest('.stack').replaceWith(helpers()); } }, given ? 'Another hint' : 'Give me a hint') : null, (s.tries ?? 0) >= 2 && x.solution ? h('button', { type: 'button', class: 'plain small', onclick: (e) => { s.shown = true; env.save(s); e.target.closest('.stack').replaceWith(h('div', { class: 'stack tight' }, h('p', null, 'One way to do it. Read it line by line, then type it yourself.'), codeBlock(x.solution, { lang: x.script ? 'js' : 'python' }))); } }, 'Show one way to do it') : null)); };

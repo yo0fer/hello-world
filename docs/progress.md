@@ -8,12 +8,12 @@ A note for whoever continues, including an assistant that has never seen this pr
 - Interviews, records, findings, proposals with negotiation, building in real Python, automatic tests, a pilot with a true before-and-after comparison, the report and the debrief.
 - 32 lessons with 26 coding exercises and well over 100 smaller ones, checked automatically. One of them sets up an assistant in ChatGPT without code, and tests it. Another is about where a finished program lives, with two scripts for a client's own Google account.
 - The mentor, spoken conversations, skills assessment, portfolio, and the page for real clients, workshops and the application.
-- The help page: settings, AI, backup.
+- The help page: settings, AI, backup, and Python for the browser. A published page comes without Python, and the learner adds the official package once.
 - The local lab (`lab/`): the academy on your own computer, an AI of your choice, a practice web service, five exercises with automatic checks, and programs from the page as ordinary Python files. `lab/README.md` explains it.
 
 ## Still to do
 
-1. `docs/strategy.md`, a fresh `docs/architecture.md`, `README.md`.
+1. What a first-time learner stumbled over in the first client: questions that nobody understood, and a few unclear spots on the build, results and debrief pages.
 2. A last run from start to finish, then publishing the hosted page.
 
 ## Not checked, because it was not possible here
@@ -25,7 +25,7 @@ A note for whoever continues, including an assistant that has never seen this pr
 ## How to continue
 
 ```
-npm run setup      # once: Python for the browser, 17 MB
+npm run setup      # once: Python for the browser, 6 MB
 npm test           # everything, about 40 seconds. For the lab's exercises 3 to 5, first see lab/README.md
 npm run browser    # every page and every client in a real browser, about 65 seconds. Needs Playwright with Chromium
 npm run validate   # the fairness rules for clients

@@ -1,6 +1,6 @@
 # The lab
 
-The lab is the academy on your own computer. It shows the same pages as on the web, and adds three things that a browser cannot do:
+The academy teaches you to help small businesses with AI: lessons, and invented clients whom you visit in your browser. The lab is the same academy on your own computer. It adds three things that a browser cannot do:
 
 - a bike shop's system as a real web service, with keys, limits, webhooks and bad days
 - your programs as ordinary files, in your own editor
@@ -19,7 +19,7 @@ npm start
 
 Then open <http://localhost:4173>. Stop it with Control and C.
 
-The first start fetches Python for the browser (17 MB) and makes the file `lab/.env`. In it are keys that the lab has made up for itself. Your programs use them, and nobody outside your computer can.
+The first start fetches Python for the browser (6 MB) and makes the file `lab/.env`. In it are keys that the lab has made up for itself. Your programs use them, and nobody outside your computer can.
 
 Below, every command says `python3`. On Windows it is `python`.
 
@@ -40,18 +40,20 @@ There are two keys in `lab/.env`. `LAB_KEY` may do everything. `LAB_READ_KEY` ma
 **Bad days.** Real services are slow, busy or gone at the worst moment. You can order such a moment, to see what your program does:
 
 ```
-python3 academy.py POST /trouble fail=2      the next two requests get a 503
-python3 academy.py POST /trouble drop=1      the next change is made, but the line goes dead before the answer
-python3 academy.py POST /trouble limit=3     three times "too many requests"
-python3 academy.py POST /trouble wait=5      five seconds before every answer
-python3 academy.py POST /trouble             a good day again
-python3 academy.py GET /log                  what your program really asked for
-python3 academy.py POST /reset               the shop as it was on Tuesday morning
+python3 academy.py POST /trouble fail=2      # the next two requests get a 503
+python3 academy.py POST /trouble drop=1      # the next change is made, but the line goes dead before the answer
+python3 academy.py POST /trouble limit=3     # the next three requests came too fast, says the shop
+python3 academy.py POST /trouble wait=5      # five seconds before every answer
+python3 academy.py POST /trouble             # a good day again
+python3 academy.py GET /log                  # what your programs really asked for
+python3 academy.py POST /reset               # the shop as it was on Tuesday morning. Your notes and texts are gone
 ```
+
+A bad day hits everything that asks this shop: your program, and your next command in the terminal as well.
 
 ## Five exercises
 
-Each one is a small program that already works on a good day. Open it in your editor: the comments say what is missing. Then let it be checked.
+Each one is a small program that already works on a good day. Open it in your editor: the comments say what is missing. Then let it be checked, in the folder `lab/python` and while the lab is running. The checks use a second shop, so yours stays as you left it.
 
 | Exercise | File | Check it | Lesson |
 |---|---|---|---|
@@ -61,7 +63,7 @@ Each one is a small program that already works on a good day. Open it in your ed
 | An agent that asks first | `agent.py` | `python3 check.py agent` | Agents and tools |
 | A writer and a checker | `team.py` | `python3 check.py team` | More than one agent |
 
-No check needs an AI or costs money. For the last two, a script plays the model, sometimes a bad one. What you pass counts towards your skills in the academy, and the program goes into your portfolio, marked as practice.
+No check needs an AI or costs money. For the last two, a script plays the model, sometimes a bad one. What you pass counts towards the skills on the academy's Portfolio page, and your program is kept there, marked as practice.
 
 Exercises 3 to 5 need two libraries. Do this once, in `lab/python`:
 
@@ -138,5 +140,6 @@ Providers charge by use, so set a spending limit in your account first. The key 
 | `ModuleNotFoundError: agents` or `mcp` | The libraries are missing, or `.venv` is not active in this terminal. See exercises 3 to 5. |
 | You have no agreement with this client | Make the program a file on that client's Build page first. The lab does not say what a client needs. |
 | The webhook never arrives | `python3 academy.py GET /deliveries` shows every ring and what your program answered. |
+| `KeyError` right after a request | The shop said no, and the program did not look. Print `answer.status` and `answer.data`. |
 
 What you have done is in `lab/data` and `lab/programs`, and your progress in the pages is in your browser. "Save a copy" on the help page takes it along.

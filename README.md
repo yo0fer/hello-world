@@ -18,7 +18,7 @@ npm install
 npm start
 ```
 
-Open <http://localhost:4173>, and press **Start here**. The first start fetches Python for your browser (17 MB).
+Open <http://localhost:4173>, and press **Start here**. The first start fetches Python for your browser (6 MB).
 
 It works without any AI and without any account. If you connect one, the people answer in their own words: [lab/README.md](lab/README.md) shows how to do it with OpenAI, Anthropic, or a model on your own computer.
 

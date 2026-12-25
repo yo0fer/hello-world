@@ -12,9 +12,10 @@ import { readSettings } from './settings.mjs';
 import { connectModel, ModelError } from './model.mjs';
 import { createService } from './service.mjs';
 import { EXERCISES, openMemory, SAFE } from './clients.mjs';
+import { PARCEL } from '../app/js/py/parcel.js';
 
 const root = fileURLToPath(new URL('..', import.meta.url)), app = join(root, 'app');
-const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.mjs': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.txt': 'text/plain', '.svg': 'image/svg+xml', '.png': 'image/png', '.ico': 'image/x-icon', '.wasm': 'application/wasm', '.woff2': 'font/woff2' };
+const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.mjs': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.txt': 'text/plain', '.svg': 'image/svg+xml', '.png': 'image/png', '.ico': 'image/x-icon', '.tgz': 'application/gzip', '.woff2': 'font/woff2' };
 const SAFETY = { 'x-content-type-options': 'nosniff', 'referrer-policy': 'no-referrer', 'content-security-policy': "frame-ancestors 'none'" };
 
 const json = (res, status, value) => { res.writeHead(status, { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store', ...SAFETY }); res.end(JSON.stringify(value)); };
@@ -78,8 +79,8 @@ export async function startLab({ settings = readSettings(), memory = openMemory(
 
 if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
   const settings = readSettings(), { ai } = settings;
-  if (!existsSync(join(app, 'vendor/pyodide/version.txt'))) {
-    console.log('First start: fetching Python for the browser, about 17 MB…');
+  if (!existsSync(join(app, 'vendor', PARCEL))) {
+    console.log('First start: fetching Python for the browser, about 6 MB…');
     if (spawnSync(process.execPath, [join(root, 'tools/fetch-python.mjs')], { stdio: 'inherit' }).status) console.log('That did not work. Everything except running programs in the page will still work. Try again later with: npm run setup');
   }
   try {

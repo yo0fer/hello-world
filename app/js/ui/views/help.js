@@ -6,6 +6,7 @@ import { choice, say, options, tick } from '../parts.js';
 import { LAB } from '../../../content/lab.js';
 import { PYTHON, passed } from '../../desk.js';
 import { item } from '../../../content/lessons/index.js';
+import { pythonPart } from '../python.js';
 import { niceDate } from '../../engine/dates.js';
 
 const out = (href, text) => h('a', { href, target: '_blank', rel: 'noopener' }, text), to = (hash, text) => h('a', { href: '#' + hash }, text);
@@ -22,9 +23,9 @@ export default async function help(app, parts) {
     h('header', { class: 'stack' }, h('h1', null, 'Help'), h('p', { class: 'lead' }, 'How this works, what you can change, and how to take your progress with you.')),
     h('div', { class: 'two wide-left' },
       h('div', { class: 'stack loose' }, how(on), questions(on)),
-      h('div', { class: 'stack loose' }, h('section', { class: 'panel stack', id: 'help-ai' }), settings(app, prefs, set, on), await progress(app, on))),
+      h('div', { class: 'stack loose' }, h('section', { class: 'panel stack', id: 'help-ai' }), settings(app, prefs, set, on), h('section', { class: 'panel stack', id: 'help-python', hidden: true }), await progress(app, on))),
     h('div', { class: 'two wide-left' }, h('section', { class: 'panel stack', id: 'help-lab' }), h('div', { class: 'stack loose' }, privacy(on, hosted), limits(on)))));
-  const box = page.querySelector('#help-ai'), draw = () => { swap(box, h('h2', null, 'AI'), aiPart(app, prefs, set, hosted, draw)); swap(page.querySelector('#help-lab'), h('h2', null, 'The lab on your own computer'), lab(app)); };
+  const box = page.querySelector('#help-ai'), py = page.querySelector('#help-python'), draw = () => { pythonPart(app).then((part) => { py.hidden = !part; swap(py, h('h2', null, 'Python'), part); }); swap(box, h('h2', null, 'AI'), aiPart(app, prefs, set, hosted, draw)); swap(page.querySelector('#help-lab'), h('h2', null, 'The lab on your own computer'), lab(app)); };
   draw(); app.met = () => (box.isConnected ? draw() : (app.met = null)); const off = app.voice.on(() => { const v = page.querySelector('#set-voice'); if (v) v.hidden = !app.voice.canSpeak; }); app.leave = () => { off(); app.met = null; };
   if (parts[0]) requestAnimationFrame(() => document.getElementById('help-' + parts[0])?.scrollIntoView({ block: 'start' }));
   return page;
@@ -41,7 +42,7 @@ const questions = (on) => on('questions', 'Common questions', [
   ['Can I do a client again?', ['Yes, under “Your progress” on this page. The same customers come back. For a shop you know nothing about, ', to('client-new', 'make a new client'), '.']],
   ['Does it work on a phone?', ['Lessons, interviews and records do. For programming you want a keyboard and a wide screen.']],
   ['Does this belong to OpenAI?', ['No. It is an independent training project. OpenWorks is OpenAI’s program, and only ', h('a', { href: 'https://openai.com/openworks/', target: '_blank', rel: 'noopener' }, 'its own page'), ' says what counts. The shops and people on the street are invented.']],
-  ['The first test takes long to start.', ['The page loads Python once, about as much as a short video. After that it starts quickly.']],
+  ['The first test takes long to start.', ['Python has to start first. That takes a few seconds, and a little longer the very first time. After that it is quick.']],
 ].map(([q, a]) => h('details', { class: 'case' }, h('summary', null, h('span', null, q)), h('p', null, a))));
 
 function aiPart(app, prefs, set, hosted, draw) {

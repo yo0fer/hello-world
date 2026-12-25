@@ -7,6 +7,8 @@ There is a first version below. It works, as long as nothing goes wrong.
     python3 academy.py POST /repairs/R1263/finish            in a second terminal: the mechanic is done with R1263
     python3 academy.py GET /messages                         what was sent
     python3 academy.py GET /deliveries                       every ring, and what this program answered
+    python3 academy.py GET /webhooks                         who gets a ring. The shop remembers this program after it has stopped
+    python3 academy.py DELETE /webhooks/wh_...               no more rings for the one with this id
 
     python3 check.py webhook                                 checks it, on bad days too
 """

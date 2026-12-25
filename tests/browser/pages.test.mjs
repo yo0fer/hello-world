@@ -1,8 +1,9 @@
 // Every page at the size of a phone, a tablet and a desk, by day and by night. And the parts that only a person's work brings to life.
 import test, { after, before, describe } from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { ITEMS } from '../../app/content/lessons/index.js';
+import { PARCEL, SOURCE } from '../../app/js/py/parcel.js';
 import { startPython } from '../../lab/python-host.mjs';
 import { deliver, investigate, negotiate, offer, report, sealedSolution } from '../play.mjs';
 import { solution } from '../../app/js/engine/proposal.js';
@@ -11,7 +12,8 @@ import { open, skip, start, stop } from './window.mjs';
 
 before(start); after(stop);
 const LESSONS = ITEMS.filter((i) => i.kind === 'lesson');
-const begun = () => { const c = clients[1], g = investigate(clone(c)); negotiate(g, offer(g)); g.eng.stage = 'build'; return { id: c.id, docs: { ['eng-' + c.id]: g.eng } }; };
+/** An engagement in which the owner has said yes to a program, and nothing is built yet. */
+const begun = () => { const c = clients[0], g = investigate(clone(c)), agreed = negotiate(g, offer(g)); assert.ok(solution(agreed.solution).build); g.eng.stage = 'build'; return { id: c.id, docs: { ['eng-' + c.id]: g.eng } }; };
 
 describe('every page fits, and says nothing odd', { skip, concurrency: 3 }, () => {
   for (const [size, scheme] of [[[360, 780], 'light'], [[390, 844], 'dark'], [[700, 1000], 'dark'], [[1280, 900], 'light']]) test(`${size[0]} wide, ${scheme}`, { timeout: 110000 }, async () => {
@@ -116,6 +118,18 @@ test('a script for a Google account: tried in the practice office, repaired and 
   } finally { await w.close(); }
 });
 
+test('a page that comes without Python: added once, kept, and taken away again', { skip, timeout: 60000 }, async (t) => {
+  const file = new URL('../../app/vendor/' + PARCEL, import.meta.url).pathname; if (!existsSync(file)) return t.skip('npm run setup has not been run');
+  let first; for (const l of LESSONS) { const lab = (await import(`../../app/content/lessons/${l.id}.js`)).default.body.find((b) => b.type === 'lab' && !b.script); if (lab) { first = { lesson: l.id, ...lab }; break; } }
+  const { id, docs } = begun(), w = await open(docs, { size: [390, 844], python: false }), { page } = w, box = page.locator('.addpython');
+  try {
+    await w.go('lesson-' + first.lesson); await box.waitFor(); assert.equal(await box.locator('a').getAttribute('href'), SOURCE); await w.calm();
+    await box.locator('input').setInputFiles({ name: 'other.txt', mimeType: 'text/plain', buffer: Buffer.from('Hello') }); await box.locator('.say.bad').waitFor(); assert.match(await box.innerText(), /another file/);
+    await w.go(`client-${id}-build`); await box.waitFor(); await page.click('#run'); await page.waitForTimeout(300); assert.equal(await box.count(), 1); await box.locator('input').setInputFiles(file); await page.waitForFunction(() => document.querySelector('#results .big, #results .say.bad'), null, { timeout: 40000 }); assert.equal(await box.count(), 0);
+    await w.go('lesson-' + first.lesson); await page.reload(); await page.waitForSelector('main h1'); await page.locator(`#x-${first.id} textarea`).fill(first.solution); await page.click(`#${first.id}-run`); await page.locator(`#x-${first.id} .tag.good`).waitFor({ timeout: 30000 });
+    await w.go('help'); await page.click('#drop-python'); await page.click('dialog[open] .row button:not(.second)'); await page.locator('#help-python .addpython').waitFor(); await w.go('lesson-' + first.lesson); await box.waitFor(); assert.deepEqual(w.wrong, []);
+  } finally { await w.close(); }
+});
 test('a copy of the progress can be saved, loaded and deleted', { skip, timeout: 60000 }, async () => {
   const { id, docs } = begun(), w = await open(docs), { page } = w, yes = () => page.click('dialog[open] .row button:not(.second)'), ids = () => page.evaluate(() => Object.keys(localStorage).filter((k) => k.startsWith('academy:')).sort());
   try {

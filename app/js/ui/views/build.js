@@ -12,6 +12,7 @@ import { pickSamples } from '../../engine/portfolio.js';
 import { PYTHON } from '../../desk.js';
 import { hash32 } from '../../engine/rng.js';
 import { say, tick, cross } from '../parts.js';
+import { addPython } from '../python.js';
 
 const AI_DOC = [['ai.classify(text, labels, instructions="")', 'Picks one label. Labels are best given with their meaning: {"booking": "wants a visit"}.'], ['ai.extract(text, fields, context="")', 'Pulls out values. Missing ones come back as None. Say in the context what today is.'], ['ai.write(instructions, facts=None, language="en")', 'Writes a message from the facts you give it.'], ['ai.answer(question, sources, instructions="")', 'Answers from your sources. Gives back answer, source and found.']];
 const text = (v) => (typeof v === 'string' ? v : JSON.stringify(v, null, 1));
@@ -35,7 +36,7 @@ export default function build(ctx) {
   const out = h('div', { class: 'stack', id: 'results', role: 'region', 'aria-label': 'Test results' }), bar = h('div', { class: 'row', id: 'run-state', role: 'status' });
   const ed = editor({ id: 'code', value: b.source, onchange: (v) => { b.source = v; later(); }, onrun: () => run() });
   let timer; const later = () => { clearTimeout(timer); timer = setTimeout(save, 700); };
-  app.lab.warm();
+  app.lab.warm().then((here) => { if (!here && !bar.childElementCount) bar.append(addPython(app)); });
 
   const show = (r) => {
     mem.run = r; if (!r) return;
@@ -56,7 +57,7 @@ export default function build(ctx) {
       if (mode === 'accept' && r.grade?.passed) { b.accepted = { score: r.grade.score, day: eng.day, checks: b.tests.checks }; b.live = source; if (eng.stage === 'build') eng.stage = 'pilot'; note(eng, { kind: 'accepted', score: r.grade.score }); }
       save(); swap(bar); show(r); app.say(r.grade ? `Score ${r.grade.score} of 100` : 'Your code did not load.');
       if (mode === 'accept' && r.grade?.passed) { await app.refresh(); document.getElementById('results')?.scrollIntoView({ block: 'start' }); }
-    } catch (e) { swap(bar, say('bad', h('p', null, e.message))); }
+    } catch (e) { swap(bar, e.code === 'no-python' ? addPython(app, { then: () => run(mode) }) : say('bad', h('p', null, e.message))); }
     buttons(false);
   }
 

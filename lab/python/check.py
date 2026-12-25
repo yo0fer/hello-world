@@ -4,7 +4,8 @@
     python3 check.py api         checks one: api, webhook, mcp, agent or team
     python3 check.py api --first     stops at the first "no"
 
-The lab has to be running (npm start). Each check puts the shop back to Tuesday morning first.
+Run it in the folder lab/python, while the lab is running (npm start). The checks have a shop of their own, where they
+make a lot of trouble. Yours stays as you left it.
 """
 import asyncio
 import contextlib
@@ -23,6 +24,7 @@ import time
 import traceback
 from pathlib import Path
 
+import academy
 from academy import LAB, NoAnswer, request, setting, settings
 
 HERE = Path(__file__).resolve().parent
@@ -55,6 +57,7 @@ def check(exercise, name):
 # ---- the shop, as the checks see it
 
 def shop(method, path, data=None, fine=True):
+    """Asks as the person who checks. Trouble that was ordered does not touch these questions."""
     answer = request(method, LAB + path, data, key=setting("LAB_KEY"), headers={"User-Agent": "check/1.0"}, timeout=30)
     if fine and not answer.ok:
         raise RuntimeError(f"The lab refused {method} {path}: {answer.data}")
@@ -92,6 +95,14 @@ def until(what, seconds):
     return what()
 
 
+def explained(text):
+    """Most errors in these programs have the same reason: the shop said no, and nobody looked."""
+    last = asked()[-1:]
+    if re.search(r"\b(KeyError|TypeError|AttributeError)\b", text) and last and (last[0]["status"] or 0) >= 400:
+        return f"{text}\nThe shop had just answered {last[0]['status']}, and your program went on as if all was well. Look at answer.status before you use answer.data."
+    return text
+
+
 def short(text, most=300):
     text = str(text).strip()
     return text if len(text) <= most else text[:most] + "…"
@@ -106,10 +117,24 @@ def other_settings(**changes):
         yield {**os.environ, "LAB_ENV_FILE": str(file)}
 
 
+@contextlib.contextmanager
+def second_shop():
+    """The lab has a second shop for the checks. The keys to it are the same, with .check at the end."""
+    mine = academy.ENV_FILE
+    with other_settings(**{name: setting(name) + ".check" for name in ("LAB_KEY", "LAB_READ_KEY")}) as env:
+        academy.ENV_FILE = Path(env["LAB_ENV_FILE"])
+        os.environ["LAB_ENV_FILE"] = env["LAB_ENV_FILE"]  # for the learner's programs, which run on their own
+        try:
+            yield
+        finally:
+            academy.ENV_FILE = mine
+            os.environ["LAB_ENV_FILE"] = str(mine)
+
+
 def no_keys_in(file):
     text = file.read_text(encoding="utf-8")
     found = re.search(r"(lab_[0-9a-f]{8,}|lab_read_[0-9a-f]{8,}|whsec_[0-9a-f]{8,}|sk-[A-Za-z0-9_-]{8,})", text)
-    own = [v for k, v in settings().items() if re.search("KEY|SECRET", k) and len(v) > 7 and v in text]
+    own = [v for k, v in settings().items() if re.search("KEY|SECRET", k) and len(v) > 7 and v.removesuffix(".check") in text]
     expect(not found and not own, f"There is a key in {file.name}. Whoever gets to see the file has it too. Use setting(\"LAB_KEY\").")
 
 
@@ -125,7 +150,7 @@ def run_untold(folder, env=None, seconds=60):
         raise NotYet(f"It was still running after {seconds} seconds.") from None
     if p.returncode:
         where = re.findall(r'File ".*untold\.py", line (\d+)', p.stderr)
-        raise NotYet(f"It stopped with an error{f' in line {where[-1]}' if where else ''}: {short(p.stderr.strip().splitlines()[-1] if p.stderr.strip() else 'no message')}")
+        raise NotYet(f"It stopped with an error{f' in line {where[-1]}' if where else ''}: {explained(short(p.stderr.strip().splitlines()[-1] if p.stderr.strip() else 'no message'))}")
     return {**json.loads(p.stdout.strip().splitlines()[-1]), "seconds": time.time() - began}
 
 
@@ -187,7 +212,7 @@ def _(folder):
 @check("api", "With a wrong key it stops at once")
 def _(folder):
     fresh()
-    with other_settings(LAB_KEY="lab_wrong", LAB_READ_KEY="lab_read_wrong") as env:
+    with other_settings(LAB_KEY="lab_wrong.check", LAB_READ_KEY="lab_read_wrong.check") as env:
         out = run_untold(folder, env)
     expect("gave_up" in out, "The key was wrong, and it did not raise GaveUp.")
     expect(len(asked()) == 1, f"It asked {len(asked())} times with the same wrong key. That never helps, and some services lock you out for it.")
@@ -235,6 +260,10 @@ class Program:
     def __exit__(self, *_):
         self.stop()
         self.changes.__exit__(None, None, None)
+
+    def words(self):
+        """The last things it said, and why."""
+        return explained(short("".join(self.said[-3:]))) or "nothing"
 
     def ring(self, event, signature=None):
         """Rings like the shop does. Returns the status and how long it took."""
@@ -297,7 +326,7 @@ def _(folder):
         until(lambda: texts_about(ticket["ticket"]), 6)
         time.sleep(0.6)
         sent = texts_about(ticket["ticket"])
-        expect(len(sent) == 1, f"The customer got {len(sent)} texts. Your program said: {short(''.join(program.said[-3:]))}")
+        expect(len(sent) == 1, f"The customer got {len(sent)} texts. Your program said: {program.words()}")
         expect(sent[0]["customer_id"] == customer["id"] and "pedal" in sent[0]["text"].lower(), "The text has to say who it is from. A message from an unknown number about a bike looks like a trick.")
 
 
@@ -368,7 +397,7 @@ def _(folder):
         ticket, _, event = finished()
         shop("POST", "/trouble", {"fail": 2})
         program.ring(event)
-        expect(until(lambda: texts_about(ticket), 10), f"The shop answered 503 twice, and the customer never heard anything. Your program said: {short(''.join(program.said[-3:]))}")
+        expect(until(lambda: texts_about(ticket), 10), f"The shop answered 503 twice, and the customer never heard anything. Your program said: {program.words()}")
 
 
 @check("webhook", "When the line goes dead after sending, the customer still gets only one text")
@@ -423,8 +452,7 @@ async def assistant(folder):
     from mcp import Client, StdioServerParameters
     from mcp.client.stdio import stdio_client
 
-    from academy import ENV_FILE
-    server = StdioServerParameters(command=sys.executable, args=[str(folder / "mcp_server.py")], cwd=str(folder), env={"LAB_ENV_FILE": str(ENV_FILE)})
+    server = StdioServerParameters(command=sys.executable, args=[str(folder / "mcp_server.py")], cwd=str(folder), env={"LAB_ENV_FILE": str(academy.ENV_FILE)})
     with tempfile.TemporaryFile("w+", encoding="utf-8", errors="replace") as said:
         try:
             async with Client(stdio_client(server, errlog=said)) as client:
@@ -863,8 +891,9 @@ def main():
             except ImportError as e:
                 there = (HERE / ".venv").exists()
                 raise SystemExit(f"This exercise needs the library “{e.name}”. In this folder:\n\n" + ("" if there else "    python3 -m venv .venv\n") + "    source .venv/bin/activate          (on Windows: .venv\\Scripts\\activate)\n" + ("" if there else "    pip install -r requirements.txt\n") + "\nIn every new terminal, the line with “activate” is enough.")
-        good, total = run(words_given[0], folder)
-        fresh()
+        with second_shop():
+            good, total = run(words_given[0], folder)
+            fresh()
         if folder == HERE:
             shop("POST", "/exercises", {"exercise": words_given[0], "passed": good == total, "checks": total, "source": (HERE / EXERCISES[words_given[0]][0]).read_text(encoding="utf-8")})
         print(f"\n{good} of {total}. " + ("Done. The academy has made a note of it." if good == total and folder == HERE else "That is all of them." if good == total else "Look at the first “no”, change one thing, and run this again."))

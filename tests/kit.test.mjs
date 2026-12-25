@@ -88,6 +88,17 @@ describe('the five exercises', { concurrency: 5 }, () => {
     });
   }
 });
+test('a check leaves the learner’s own shop alone, and explains the most common mistake', async () => {
+  const l = await openLab('own-shop'), folder = join(dir, 'own-shop-files'); cpSync(kit, folder, { recursive: true, filter: (f) => !/\.venv|__pycache__/.test(f) });
+  const ask = (...words) => run(plain, ['academy.py', ...words], { cwd: folder, env: l.env });
+  try {
+    // The lines from the guide, as some terminals hand them over: with everything after the #.
+    assert.match((await ask('POST', '/repairs/R1046/notes', 'text=Rang, no answer.', '#', 'a', 'note')).out, /^201/); assert.match((await ask('POST', '/trouble', 'fail=1', '#', 'the', 'next', 'request')).out, /"fail": 1/);
+    const { code, out } = await run(plain, ['check.py', 'api'], { cwd: folder, env: l.env }); assert.equal(code, 1, out);
+    assert.match(out, /KeyError: 'data'\n +The shop had just answered 429, .*answer\.status/); assert.match(out, /The shop had just answered 503/); assert.match(out, /The shop had just answered 401/); assert.doesNotMatch(out, /\.check|lab_/);
+    assert.match((await ask('GET', '/hours')).out, /^503 +Retry-After: 1\n/, 'the trouble that the learner has ordered is gone'); assert.match((await ask('GET', '/repairs/R1046')).out, /Rang, no answer\./);
+  } finally { await l.close(); }
+});
 test('the same AI is chosen on both sides', { skip }, async () => {
   const code = 'import json, sys, os\nfrom live import connected_model\ntry:\n    m = connected_model()\n    print(json.dumps([type(m).__name__, str(m.model)]))\nexcept SystemExit as e:\n    print(json.dumps([str(e)[:20]]))';
   await Promise.all([{ OPENAI_API_KEY: 'k' }, { OPENAI_API_KEY: 'k', MODEL: 'gpt-6-luna' }, { MODEL_URL: 'http://localhost:11434/v1', MODEL: 'gemma4', OPENAI_API_KEY: 'k' }, { AI: 'openai', OPENAI_API_KEY: 'k', ANTHROPIC_API_KEY: 'k' }, { ANTHROPIC_API_KEY: 'k' }, {}].map(async (env, i) => {

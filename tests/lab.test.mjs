@@ -165,6 +165,16 @@ test('service: the doorbell is signed, comes again when nobody answers, and keep
   const d = await until(async () => (await call('GET', '/deliveries')).body.data.find((x) => x.event === e.id && x.done)); assert.deepEqual(d.attempts.map((x) => x.status), [500, 200]);
   assert.equal((await call('DELETE', `/webhooks/${hook.id}`)).status, 200); const n = got.length; const t2 = (await call('POST', '/repairs', { customer_id: 'C104', bike: 'x', work: 'y' })).body.ticket; await call('POST', `/repairs/${t2}/finish`); await new Promise((ok) => setTimeout(ok, 120)); assert.equal(got.length, n);
 });
+test('service: the checks have a shop of their own, and leave the learner’s as it is', async () => {
+  await call('POST', '/reset'); const checks = (m, p, b, key = KEYS.key) => call(m, p, b, { key: key + '.check' }), door = await listen((req, res) => { req.resume(); res.writeHead(200).end(); });
+  await call('POST', '/repairs/R1046/notes', { text: 'Mine' }); await call('POST', '/webhooks', { url: door.url }); await call('POST', '/messages', { customer_id: 'C104', text: 'Mine' }); await call('POST', '/trouble', { fail: 1 });
+  assert.equal((await checks('POST', '/reset')).status, 200); await checks('POST', '/repairs/R1046/notes', { text: 'Not mine' }); await checks('POST', '/trouble', { limit: 1 });
+  const refused = await checks('GET', '/hours'); assert.equal(refused.status, 429); assert.match(refused.body.error.message, /Retry-After/); assert.doesNotMatch(refused.body.error.message, /\d/);
+  assert.equal((await checks('GET', '/webhooks')).body.data.length, 0); assert.equal((await checks('GET', '/messages')).body.total, 0);
+  assert.equal((await call('GET', '/hours')).status, 503, 'the trouble that the learner has ordered is gone'); assert.deepEqual((await call('GET', '/repairs/R1046')).body.notes.map((n) => n.text).filter((x) => /ine$/.test(x)), ['Mine']);
+  assert.equal((await call('GET', '/webhooks')).body.data.length, 1); assert.equal((await call('GET', '/messages')).body.total, 1); assert.ok((await call('GET', '/log')).body.data.length >= 5);
+  assert.equal((await checks('GET', '/hours', undefined, 'lab_wrong')).status, 401); assert.equal((await checks('POST', '/reset', undefined, KEYS.readKey)).status, 403);
+});
 test('service: the documentation covers every address', async () => {
   const doc = (await (await fetch(lab.url + '/v1/openapi.json')).json()), index = await (await fetch(lab.url + '/v1')).json(); let n = 0;
   for (const [path, methods] of Object.entries(doc.paths)) for (const [m, x] of Object.entries(methods)) { n++; assert.ok(x.summary.length > 10, path); for (const p of path.matchAll(/\{(\w+)\}/g)) assert.ok(x.parameters.some((y) => y.name === p[1] && y.in === 'path')); assert.ok(index.endpoints.some((e) => e.startsWith(`${m.toUpperCase()} ${path} `)), `${m} ${path}`); }

@@ -7,6 +7,7 @@ import { personOf } from '../../engine/engagement.js';
 import { figure } from '../../engine/explore.js';
 import { plural } from '../../engine/format.js';
 import { say, tick, cross } from '../parts.js';
+import { addPython } from '../python.js';
 
 const PLANS = [{ id: 'before', name: 'Compare with the weeks before', about: 'Easy. But the season, the weather and luck change too, and you cannot tell them apart.' }, { id: 'group', name: 'Leave one in four as they were', about: 'A quarter of cases, picked by chance, are handled the old way. You lose a little benefit and gain a fair comparison.' }, { id: 'watch', name: 'Just watch how it goes', about: 'The owner will ask how you know. You will not have an answer.' }];
 const HOLDS = new Set(['intake', 'reminders']);
@@ -31,7 +32,7 @@ export default function pilot(ctx) {
       if (r.load) throw new Error('Your program did not load. ' + r.load.message);
       const w = finishWeek(client, eng, project, at, r); if (e && !sol.build) w.change = null; if (choice?.patch) w.kept = changed;
       save(); await app.refresh(); app.say(`Week ${at + 1} is over.`); document.getElementById('latest')?.scrollIntoView({ block: 'start', behavior: 'smooth' });
-    } catch (x) { swap(bar, say('bad', h('p', null, x.message))); btn.disabled = false; }
+    } catch (x) { swap(bar, x.code === 'no-python' ? addPython(app, { then: run }) : say('bad', h('p', null, x.message))); btn.disabled = false; }
   };
   const now = at < WEEKS ? h('section', { class: 'panel stack', id: 'now' }, h('h2', null, `Week ${at + 1} of ${WEEKS}`),
     e ? h('div', { class: 'stack' }, h('div', { class: 'turn' }, e.by ? face(e.by) : h('span'), h('div', null, h('h3', null, e.title), h('p', null, e.text))), picked ? h('div', { class: 'stack tight' }, h('p', { class: 'soft' }, 'You chose: ' + e.choices.find((x) => x.id === picked).text), choice.patch ? say('warn', h('p', null, h('strong', null, 'Now do it. '), changed ? 'A new version of your program is live. Run the week and see whether it holds.' : 'Your program does not change by itself. Open it, make the change, run the tests, and put the new version live. If you are sure it already copes, run the week and find out.')) : h('p', null, choice.result)) : h('div', { class: 'stack tight' }, h('strong', null, 'What do you do?'), h('div', { class: 'cards' }, e.choices.map((c) => h('button', { type: 'button', class: 'card', id: 'choice-' + c.id, onclick: () => { choose(client, eng, project, at, c.id); if (c.patch) pl.promised = { week: at, source: live() }; save(); app.refresh(); } }, c.text))))) : null,
