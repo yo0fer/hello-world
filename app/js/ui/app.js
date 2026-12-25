@@ -58,7 +58,7 @@ export const app = {
     if (turn !== this.turn) return; // the learner has already gone somewhere else
     swap(main, node);
     if (!keep) { scrollTo(0, 0); const first = main.querySelector('h1'); if (first && this.shown) { first.tabIndex = -1; first.focus({ preventScroll: true }); } }
-    this.shown = true;
+    this.shown = turn; // which drawing is on the screen. The tests wait for it
   },
 };
 

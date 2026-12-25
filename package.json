@@ -12,7 +12,7 @@
     "setup": "node tools/fetch-python.mjs",
     "test": "node --test tests/*.test.mjs",
     "validate": "node tools/validate.mjs",
-    "browser": "node --test tests/browser/street.test.mjs"
+    "browser": "node --test tests/browser/*.test.mjs"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^1.25.0",
