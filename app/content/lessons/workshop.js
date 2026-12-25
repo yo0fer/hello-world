@@ -5,9 +5,9 @@ const FACES = {
 };
 
 export default {
-  why: 'OpenWorks partners run a workshop every month, preferably in person. It is a separate skill from building things, and few applicants have practised it. One good hour with five people puts you ahead.',
+  why: 'OpenWorks partners run a workshop every month, preferably in person. It is a separate skill from building things, and few applicants have practiced it. One good hour with five people puts you ahead.',
   competencies: ['teaching'],
-  outcomes: ['Plan sixty minutes in which people do most of the work', 'Choose one task that fits everybody in the room', 'Handle the sceptic, the expert and the person who is lost', 'Find out afterwards whether it was any use'],
+  outcomes: ['Plan sixty minutes in which people do most of the work', 'Choose one task that fits everybody in the room', 'Handle the skeptic, the expert and the person who is lost', 'Find out afterwards whether it was any use'],
   body: [
     `## One promise
 

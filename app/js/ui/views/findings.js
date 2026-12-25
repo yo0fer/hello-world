@@ -1,20 +1,11 @@
 // What is wrong, how you know, and what it costs. The mentor marks evidence and arithmetic, never the answer.
 import { h, md } from '../dom.js';
-import { MECHANISMS, mechanism, reviewDiagnosis } from '../../engine/findings.js';
+import { MECHANISMS, mechanism, reviewDiagnosis, ESTIMATES, estimate } from '../../engine/findings.js';
 import { personOf, spend, note } from '../../engine/engagement.js';
 import { money } from '../../engine/format.js';
 import { field, options, say, tick, cross, ticks, toggled } from '../parts.js';
 
 const MOST = 6; // evidence is chosen, not collected
-
-/** Ways to build an estimate. Each is a chain of numbers multiplied together. */
-export const ESTIMATES = [
-  { id: 'sales', name: 'Sales that never happen', parts: [['How many times a month does it happen?', ''], ['Of those, what share is truly lost? (percent)', '', 0.01], ['What is one worth in sales? (dollars)', ''], ['How much of a sale is left after direct costs? (percent)', '', 0.01]] },
-  { id: 'time', name: 'Time that is wasted', parts: [['How many times a month does it happen?', ''], ['How many minutes does each one take?', '', 1 / 60], ['What does an hour of that person cost? (dollars)', '']] },
-  { id: 'waste', name: 'Things thrown away or done twice', parts: [['How many a month?', ''], ['What does each one cost? (dollars)', '']] },
-  { id: 'money', name: 'Work that is never paid for', parts: [['How much of it is there in a month? (dollars)', ''], ['What share never arrives? (percent)', '', 0.01]] },
-];
-export const estimate = (f) => { const e = ESTIMATES.find((x) => x.id === f.kind) ?? ESTIMATES[0], v = f.steps ?? []; return e.parts.every((_, i) => Number.isFinite(parseFloat(v[i]))) ? Math.round(e.parts.reduce((x, p, i) => x * parseFloat(v[i]) * (p[2] ?? 1), 1)) : 0; };
 
 /** The next hint, about the most valuable thing not found yet. */
 function hintFor(client, eng) {

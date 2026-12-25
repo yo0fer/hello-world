@@ -29,8 +29,13 @@ export const app = {
   confirm(title, text, yes = 'Yes, do it') { return this.dialog(title, (close) => [h('p', null, text), h('div', { class: 'row' }, h('button', { type: 'button', onclick: () => close(true) }, yes), h('button', { class: 'second', type: 'button', onclick: () => close(false) }, 'Cancel'))]); },
   /** The model, when there is one, the learner wants it, and it has not been refused. */
   get model() { return this.ai && !this.ai.off && this.profile().prefs.ai !== false ? this.ai : null; },
+  /** Save a file. The hosted page only hands out common kinds of file, so a program is saved there as text. */
   async download(filename, data, type = 'text/plain') {
-    if (window.claude?.use) { const d = await window.claude.use('downloads'); if (!d) { this.toast('This view cannot save files. Open the page itself and try again.'); return; } try { await d.save({ filename, data }); this.toast('Saved ' + filename); } catch (e) { if (e?.code !== 'cancelled') this.toast('The file could not be saved here.'); } return; }
+    if (window.claude?.use) {
+      const d = await window.claude.use('downloads'), name = /\.(txt|md|json|csv|html|svg|pdf|docx|pptx|zip|ics)$/i.test(filename) ? filename : filename + '.txt'; if (!d) { this.toast('This view cannot save files. Open the page itself and try again.'); return; }
+      try { await d.save({ filename: name, data }); this.toast('Saved ' + name); } catch (e) { if (e?.code !== 'declined') this.toast({ rate_limited: 'A question about saving is already open, or there were too many. Wait a moment.', host_unavailable: 'This app cannot save files. Open the page in a browser.' }[e?.code] ?? 'The file could not be saved here.'); }
+      return;
+    }
     const a = h('a', { href: URL.createObjectURL(new Blob([data], { type })), download: filename }); a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 4000);
   },
   now() { return new Date().toISOString().slice(0, 10); },

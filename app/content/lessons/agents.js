@@ -170,7 +170,7 @@ result = Runner.run_sync(agent, "Is R1046 ready?", max_turns=6)
 print(result.final_output)
 \`\`\`
 
-You will recognise every part: small tools with a clear description, a person for the serious one, and a limit. The description under each tool matters more than you would think. It is all that the model knows about it.`,
+You will recognize every part: small tools with a clear description, a person for the serious one, and a limit. The description under each tool matters more than you would think. It is all that the model knows about it.`,
     { type: 'quiz', id: 'tool-text', ask: 'Your agent keeps using `find_ticket` with a customer’s name, and gets nothing. What do you change first?', options: [
       { t: 'The description: “Look up one repair ticket by its number, such as R1046. If you only have a name, use find_customer first.”', ok: true, why: 'Tell it what the tool needs, and where to go otherwise. Then test it again.' },
       { t: 'The model', why: 'It did what anybody would do with a tool that is called “find ticket” and has no instructions.' },

@@ -2,7 +2,7 @@ const G = (group, n, back) => Array.from({ length: n }, (_, i) => ({ group, came
 const ROWS = [...G('text', 150, 27), ...G('no text', 50, 5)];
 
 export default {
-  why: 'Anybody can say that it worked. The people who get invited back are the ones whose numbers survive a sceptical question, such as: “Would that not have happened anyway?”',
+  why: 'Anybody can say that it worked. The people who get invited back are the ones whose numbers survive a skeptical question, such as: “Would that not have happened anyway?”',
   competencies: ['measurement'],
   outcomes: ['Take the season out of a before-and-after comparison', 'Keep a small group aside, and work out the real difference', 'Refuse credit that is not yours', 'Write results that an owner believes'],
   body: [

@@ -48,7 +48,7 @@ Leave out the names of the models, unless they matter. Nobody has ever been help
 
 **In person.** Say where you live, and name two or three places there: the market, a street, the chamber of commerce. It shows that you are really there.
 
-**The first community day.** Name a real business or organisation that you have already spoken to, and one small thing you would do together. This is where all your visits pay off.
+**The first community day.** Name a real business or organization that you have already spoken to, and one small thing you would do together. This is where all your visits pay off.
 
 **The link.** One page, with your real project at the top, then the workshop, then a few practice projects that are **clearly marked as practice**. The [portfolio](#portfolio) here can be downloaded as a single page.`,
     `## A testimonial that says something

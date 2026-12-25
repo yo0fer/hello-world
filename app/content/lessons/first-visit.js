@@ -54,7 +54,7 @@ A client, a personal project or a community project all count. Read it once more
 
 Here is the plan. The weeks overlap on purpose.`,
     { type: 'order', id: 'plan', ask: 'Put the plan in the order that gets you to a strong application soonest.', items: [
-      'Learn to interview and to read records, and practise on a simulated client',
+      'Learn to interview and to read records, and practice on a simulated client',
       'Learn to build small, tested programs, and start looking for a small real project',
       'Do the real project for free, and measure before and after',
       'Run one small workshop for real people',

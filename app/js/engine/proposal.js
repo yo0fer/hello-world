@@ -9,8 +9,8 @@ export const SOLUTIONS = [
   S('intake', 'An assistant that answers missed calls, web forms and texts', { 'unanswered-demand': 0.6, 'service-overload': 0.5 }, { days: 6, run: 90, about: 'Replies within a minute when nobody can, books simple jobs, and passes anything urgent or unusual to a person.' }),
   S('collections', 'A billing assistant that invoices finished work and follows up', { 'late-billing': 0.75, 'slow-collections': 0.5 }, { days: 4, run: 40, about: 'Finds finished work without an invoice, sends invoices the same day, and reminds late payers politely.' }),
   S('reminders', 'Reminders that also fill cancelled slots', { 'no-shows': 0.35 }, { days: 4, run: 60, about: 'Confirms visits by text and offers freed time to people who asked for it.' }),
-  S('quotes', 'A quoting assistant that drafts prices from the price book', { 'slow-quotes': 0.6, 'inaccurate-quotes': 0.5 }, { days: 8, run: 70, about: 'Reads a request, works out materials and labour, and leaves a draft for the estimator to approve.' }),
-  S('orders', 'An assistant that turns messy orders into clean ones', { 'order-errors': 0.7, 'duplicate-entry': 0.6 }, { days: 5, run: 50, about: 'Reads texts and emails, matches them to the catalogue, and asks when something is unclear.' }),
+  S('quotes', 'A quoting assistant that drafts prices from the price book', { 'slow-quotes': 0.6, 'inaccurate-quotes': 0.5 }, { days: 8, run: 70, about: 'Reads a request, works out materials and labor, and leaves a draft for the estimator to approve.' }),
+  S('orders', 'An assistant that turns messy orders into clean ones', { 'order-errors': 0.7, 'duplicate-entry': 0.6 }, { days: 5, run: 50, about: 'Reads texts and emails, matches them to the catalog, and asks when something is unclear.' }),
   S('forecast', 'A daily forecast of what to make', { overproduction: 0.55 }, { days: 5, run: 25, about: 'Suggests quantities from past sales, the weather, the weekday and local events.' }),
   S('knowledge', 'A searchable assistant for the business’s own know-how', { 'knowledge-bottleneck': 0.55, 'service-overload': 0.4 }, { days: 6, run: 60, about: 'Answers staff questions from approved documents, shows its source, and says when it does not know.' }),
   S('outreach', 'Win-back messages to the right customers', { 'silent-churn': 0.4 }, { days: 5, run: 50, about: 'Picks who to contact, respects consent, and measures against people who were left alone.' }),
@@ -22,12 +22,12 @@ export const SOLUTIONS = [
 export const solution = (id) => SOLUTIONS.find((s) => s.id === id);
 
 export const SAFEGUARDS = [
-  { id: 'minimum', name: 'Use only the information the job needs', why: 'Less to lose if something goes wrong.' },
-  { id: 'no-training', name: 'Choose AI services that do not train on the client’s data', why: 'Check the setting and the contract, and write down where you saw it.' },
-  { id: 'disclose', name: 'Tell people when they are dealing with an assistant', why: 'Honest, expected, and required in some places.' },
-  { id: 'optout', name: 'Honour “stop” and marketing consent', why: 'Texting someone who opted out can break the law.' },
-  { id: 'log', name: 'Keep a record of what it did and why', why: 'You cannot fix or defend what you cannot see.' },
-  { id: 'agreement', name: 'Sign the data agreement their industry needs', why: 'Health information, for example, needs a business associate agreement before any vendor touches it.' },
+  { id: 'minimum', name: 'Use only the information the job needs', why: 'Less to lose if something goes wrong.', promise: '**It sees only what the job needs.** What it does not have, it cannot lose.' },
+  { id: 'no-training', name: 'Choose AI services that do not train on the client’s data', why: 'Check the setting and the contract, and write down where you saw it.', promise: '**Your data does not train anybody’s AI.** I will show you the setting and the line in the contract.' },
+  { id: 'disclose', name: 'Tell people when they are dealing with an assistant', why: 'Honest, expected, and required in some places.', promise: '**People are told that they are writing with an assistant.** It says so in its first message.' },
+  { id: 'optout', name: 'Honor “stop” and marketing consent', why: 'Texting someone who opted out can break the law.', promise: '**“Stop” means stop.** Whoever asks not to be contacted is not contacted again, and advertising only goes to people who agreed to it.' },
+  { id: 'log', name: 'Keep a record of what it did and why', why: 'You cannot fix or defend what you cannot see.', promise: '**Every step is recorded.** You can look up what it did, when, and why.' },
+  { id: 'agreement', name: 'Sign the data agreement their industry needs', why: 'Health information, for example, needs a business associate agreement before any vendor touches it.', promise: '**The data agreement your industry needs is signed first.** No information moves before that.' },
 ];
 export const APPROVAL = [
   { id: 'always', name: 'A person approves everything before it goes out' },

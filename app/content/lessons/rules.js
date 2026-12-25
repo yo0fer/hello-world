@@ -1,7 +1,7 @@
 export default {
   why: 'You will be trusted with the phone numbers, bills and sometimes the health of people who never met you. Most of what the law asks for is what a decent person would do anyway. The rest is worth knowing before a lawyer explains it to your client.',
   competencies: ['safety'],
-  outcomes: ['Decide whether a text may be sent, before it is sent', 'Give a model only what the job needs', 'Recognise the four situations where you stop and get advice', 'Explain to an owner in plain words what happens to their data'],
+  outcomes: ['Decide whether a text may be sent, before it is sent', 'Give a model only what the job needs', 'Recognize the four situations where you stop and get advice', 'Explain to an owner in plain words what happens to their data'],
   body: [
     `> This lesson is not legal advice. It covers the United States, and the rules were checked in December 2026. Rules change, and states add their own. When money, health or somebody’s home depends on the answer, the client asks a lawyer.
 
@@ -94,7 +94,7 @@ def wants_to_stop(text):
     return text.strip(" .!?\\n").lower() in STOP`, hints: ['Go through the reasons to say no, one `if` at a time. What is left at the end depends only on the hour.', '`9 <= hour < 18` is True from nine until just before six.', '`text.strip(" .!").lower()` takes off spaces and full stops at both ends. Then see whether the result is `in STOP`.'], after: 'Put this check **directly before sending**, in one place that every message has to pass. If it sits in three places, one of them will be forgotten.' },
     `## Email
 
-Advertising by email is allowed without asking first, but the CAN-SPAM Act sets terms. Say truthfully who you are, do not mislead in the subject line, give a postal address, and offer a simple way out that works for at least 30 days. Honour it within ten business days. Every single email that breaks the rules can cost up to $53,088, and both the shop and whoever sends for it can be responsible. That can be you.
+Advertising by email is allowed without asking first, but the CAN-SPAM Act sets terms. Say truthfully who you are, do not mislead in the subject line, give a postal address, and offer a simple way out that works for at least 30 days. Honor it within ten business days. Every single email that breaks the rules can cost up to $53,088, and both the shop and whoever sends for it can be responsible. That can be you.
 
 ## Reviews
 

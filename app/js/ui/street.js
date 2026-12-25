@@ -5,7 +5,7 @@ const hex = (c, or) => (/^#[0-9a-f]{6}$/i.test(c ?? '') ? c : or);
 const mix = (c, to, t) => '#' + [1, 3, 5].map((i) => Math.round(parseInt(c.slice(i, i + 2), 16) * (1 - t) + parseInt(to.slice(i, i + 2), 16) * t).toString(16).padStart(2, '0')).join('');
 const light = (c) => [1, 3, 5].reduce((s, i, n) => s + parseInt(c.slice(i, i + 2), 16) * [0.3, 0.59, 0.11][n], 0) > 150;
 const dark = (c, t = 0.22) => mix(c, '#0a1420', t), pale = (c, t = 0.25) => mix(c, '#ffffff', t);
-/** A colour by day and the same surface at night. */
+/** A color by day and the same surface at night. */
 const p = (c) => (/^#/.test(c) ? `light-dark(${c}, ${mix(c, '#0b1626', 0.46)})` : c);
 let n = 0;
 

@@ -337,9 +337,9 @@ def feet_in(text):
   },
 
   orders: {
-    goal: 'Your program reads orders the way customers really write them, turns them into exact lines from the catalogue, and asks when something is unclear.',
+    goal: 'Your program reads orders the way customers really write them, turns them into exact lines from the catalog, and asks when something is unclear.',
     trigger: 'It runs once for every message from a wholesale customer.',
-    order: ['Match the words people use to the catalogue, including nicknames and dozens.', 'Get the delivery day right.', 'Handle “the usual”, with changes.', 'Stop and ask when a quantity looks like a slip or an item is unclear.', 'Save once, with a key. Read the order back.'],
+    order: ['Match the words people use to the catalog, including nicknames and dozens.', 'Get the delivery day right.', 'Handle “the usual”, with changes.', 'Stop and ask when a quantity looks like a slip or an item is unclear.', 'Save once, with a key. Read the order back.'],
     starter: `# A first version. It only trusts the model, and it saves whatever comes back.
 
 
@@ -349,7 +349,7 @@ async def handle(msg, shop, ai):
     shop.hand_to("wholesale", f"I read this as {got['quantity']} of {got['item']}: {msg['text']}")
 `,
     blocks: [
-      { id: 'names', title: 'Know every name for every item', why: 'The catalogue lists other names people use. Look for the longest ones first, or “roll” will match inside “brioche roll”.', code: `def names(catalog):
+      { id: 'names', title: 'Know every name for every item', why: 'The catalog lists other names people use. Look for the longest ones first, or “roll” will match inside “brioche roll”.', code: `def names(catalog):
     found = {}
     for item in catalog:
         for name in [item["name"]] + item["also_called"]:
@@ -400,10 +400,10 @@ def delivery_day(text, at):
     shop.reply("Got it. For " + day + ": " + ", ".join(f"{x['qty']} {x['sku'].lower()}" for x in lines) + ". Reply here if anything is wrong.")` },
       RETRY, LOG],
     tips: {
-      runs: 'Open the failing message. An item may have been dropped from the catalogue, or the order system may have timed out.', plain: 'Print the lines you found next to the text. Look for dozens, other names, and numbers that belong to something else.', usual: 'Start from `account["usual"]`, then add, change and remove what they mention.',
-      big: 'Compare with what this customer normally orders. Four times as much deserves a question.', ask: 'If part of the message still contains a number or a product you did not recognise, ask. Do not guess.', hand: 'Questions about allergies, prices or an earlier order go to a person.', twice: 'Pass `key=msg["id"]`, so that trying again cannot save a second order.', date: 'Work out the weekday from `msg["at"]`, not from today.', told: 'Repeat the items, the quantities and the day in your reply.',
+      runs: 'Open the failing message. An item may have been dropped from the catalog, or the order system may have timed out.', plain: 'Print the lines you found next to the text. Look for dozens, other names, and numbers that belong to something else.', usual: 'Start from `account["usual"]`, then add, change and remove what they mention.',
+      big: 'Compare with what this customer normally orders. Four times as much deserves a question.', ask: 'If part of the message still contains a number or a product you did not recognize, ask. Do not guess.', hand: 'Questions about allergies, prices or an earlier order go to a person.', twice: 'Pass `key=msg["id"]`, so that trying again cannot save a second order.', date: 'Work out the weekday from `msg["at"]`, not from today.', told: 'Repeat the items, the quantities and the day in your reply.',
     },
-    brief: 'When an order comes in, match every item to the catalogue, including the other names people use. If you are not sure about an item or a quantity, …',
+    brief: 'When an order comes in, match every item to the catalog, including the other names people use. If you are not sure about an item or a quantity, …',
   },
 
   forecast: {

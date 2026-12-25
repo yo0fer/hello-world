@@ -1,4 +1,4 @@
-/* Main Street. The interface borrows American road signs, because their colours already mean something:
+/* Main Street. The interface borrows American road signs, because their colors already mean something:
    green shows the way, yellow asks for attention, orange marks a work zone (simulated), blue is information and real work,
    red stops you. Everything else stays plain, so the signs and the street can be seen. */
 :root {

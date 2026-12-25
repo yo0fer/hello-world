@@ -3,7 +3,7 @@ import { PEDAL } from './pedal.js';
 export default {
   why: 'The most valuable hour of any project is the one where somebody tells you how the work really happens. People will, if you ask well. This lesson shows how, then lets you try it on Nell.',
   competencies: ['discovery'],
-  outcomes: ['Turn a yes-or-no question into one that gets a story', 'Recognise when you are selling instead of listening', 'Learn how work happens from somebody who has no time', 'Bring your own interview guide to a first visit'],
+  outcomes: ['Turn a yes-or-no question into one that gets a story', 'Recognize when you are selling instead of listening', 'Learn how work happens from somebody who has no time', 'Bring your own interview guide to a first visit'],
   body: [
     `## Why people do not tell you
 

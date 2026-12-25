@@ -3,11 +3,12 @@ import { knows, nextDay, note, personOf } from './engagement.js';
 import { solution, returns } from './proposal.js';
 import { u, clamp } from './rng.js';
 import { sum, money, about, pct } from './format.js';
+import { everyday } from './everyday.js';
 
 export const WEEKS = 4;
 export const PER_MONTH = 30.4 / 28;
 
-export const incidentsFor = (client, p) => (client.incidents?.[p.solution] ?? client.incidents?.any ?? []).slice(0, WEEKS);
+export const incidentsFor = (client, p) => (client.incidents?.[p.solution] ?? client.incidents?.any ?? everyday(client, p)).slice(0, WEEKS);
 export const newPilot = () => ({ plan: '', weeks: [], choices: {}, state: null, factor: 1 });
 
 /** What a week throws at the software, set by that week's event. */
@@ -28,7 +29,7 @@ export function choose(client, eng, project, week, choiceId) {
 export function finishWeek(client, eng, project, week, run) {
   const factor = project.pilot.factor, e = incidentsFor(client, project.agreed)[week] ?? {};
   const w = { week, benefit: run.effect.benefit * (run.effect.benefit > 0 ? factor : 1), raw: run.effect.benefit, once: (run.effect.once ?? 0) * factor, count: run.effect.count ?? null, lines: run.effect.lines, harms: run.effect.harms ?? [], score: run.grade.score, blocked: run.grade.blocked, checks: run.grade.checks.map(({ id, name, hits, total, passed, critical }) => ({ id, name, hits, total, passed, critical })), jobs: run.cases.length, change: e.change ?? null, seen: run.seen ?? null };
-  project.pilot.weeks[week] = w; project.pilot.state = run.state;
+  project.pilot.weeks[week] = w; project.pilot.state = week + 1 < WEEKS ? run.state : null; // the last week leaves nothing behind that anybody needs
   for (let i = 0; i < 7; i++) nextDay(eng);
   if (project.pilot.weeks.filter(Boolean).length === WEEKS) eng.stage = 'report';
   return w;
@@ -38,7 +39,9 @@ export function finishWeek(client, eng, project, week, run) {
 export function plainWeek(client, world, eng, project, week) {
   const p = project.agreed, f = eng.findings.find((x) => x.id === p.finding), cost = world.costs[f.mechanism] ?? 0, s = solution(p.solution), share = s.solves[f.mechanism] ?? 0;
   const ramp = p.solution === 'hire' ? [0, 0.3, 0.7, 1][week] : [0.7, 1, 0.9, 0.75][week], noise = 0.8 + 0.4 * u(client.seed, 'plain', p.solution, week), benefit = cost / PER_MONTH / 4 * share * ramp * noise;
-  return { effect: { benefit, lines: [{ label: 'Change against the same weeks without it', value: benefit }], harms: [], count: null }, grade: { score: Math.round(100 * ramp), blocked: [], checks: [] }, cases: [], state: null };
+  // No software, so no counters. What is left is the learner's own way of counting the problem, used once more. It is never exact.
+  const before = (+f.monthly || 0) / PER_MONTH / 4, again = Math.max(0, before - benefit) * (0.88 + 0.24 * u(client.seed, 'again', p.solution, week));
+  return { effect: { benefit, lines: [{ label: 'Change against the same weeks without it', value: benefit }], harms: [], count: null }, grade: { score: Math.round(100 * ramp), blocked: [], checks: [] }, cases: [], state: null, seen: before ? { rows: [{ id: 'again', label: 'What it cost that week, counted your way', value: again, before, type: 'money' }] } : null };
 }
 
 export function truth(project) {
@@ -53,10 +56,10 @@ export function truth(project) {
 export function observed(project) {
   const seen = project.pilot.weeks.filter(Boolean).map((w) => w.seen).filter(Boolean), rows = {}, groups = {};
   for (const s of seen) {
-    for (const r of s.rows ?? []) (rows[r.id] ??= { ...r, weeks: [] }).weeks.push(r.value);
+    for (const r of s.rows ?? []) { const t = (rows[r.id] ??= { ...r, weeks: [], was: [] }); t.weeks.push(r.value); if (r.before != null) t.was.push(r.before); }
     for (const g of s.groups ?? []) { const t = (groups[g.name] ??= { name: g.name, n: 0, booked: 0, value: 0 }); t.n += g.n; t.booked += g.booked; t.value += g.value; }
   }
-  return { rows: Object.values(rows), groups: Object.values(groups), unit: seen[0]?.unit ?? '' };
+  return { rows: Object.values(rows).map(({ was, ...r }) => ({ ...r, before: was.length ? sum(was) / was.length : null })), groups: Object.values(groups), unit: seen[0]?.unit ?? '' };
 }
 
 export const METHODS = [

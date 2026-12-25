@@ -70,7 +70,7 @@ export function md(text, { breaks = false } = {}) {
 }
 
 const PY = /(#.*$)|("""[\s\S]*?"""|'''[\s\S]*?'''|[rf]?"(?:[^"\\\n]|\\.)*"?|[rf]?'(?:[^'\\\n]|\\.)*'?)|\b(def|async|await|return|if|elif|else|for|while|in|not|and|or|is|import|from|as|try|except|finally|raise|with|lambda|pass|break|continue|None|True|False|class|yield|global|del|assert)\b|\b(\d[\d_.]*)\b|\b([A-Za-z_]\w*)(?=\()/gm;
-/** Python with colours, as nodes. */
+/** Python with colors, as nodes. */
 export function python(source) {
   const out = []; let at = 0;
   for (const m of source.matchAll(PY)) {

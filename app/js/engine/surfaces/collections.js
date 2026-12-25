@@ -82,14 +82,16 @@ export function create(client, world, { mode = 'dev', week = 0, state = null, se
   s.grade = () => grade(s, st, c, days, today);
   s.effect = () => effect(client, st, p, s, mode === 'pilot' ? addDays(first, 7) : today);
   s.seen = () => {
+    const from = addDays(client.today, -28), issued = world.invoices.filter((i) => i.issued >= from && i.issued < client.today), waits = world.jobs.filter((j) => j.issued && j.issued >= addDays(client.today, -56) && j.issued < client.today).map((j) => diffDays(j.done_on, j.issued));
     const sent = st.jobs.filter((j) => j.billed && s.cases.some((x) => x.id === j.billed)), old = sent.filter((j) => j.done_on < client.today), rem = s.cases.flatMap((x) => x.did).filter((d) => d.kind === 'remind');
     return { rows: [
-      { id: 'sent', label: 'Invoices sent', value: sent.length, type: 'number' }, { id: 'value', label: 'Value of those invoices', value: sum(sent, (j) => j.amount), type: 'money' },
-      { id: 'old', label: 'Of which, for work finished before the pilot began', value: sum(old, (j) => j.amount), type: 'money' }, { id: 'days', label: 'Typical days from job to invoice (new work)', value: median(sent.filter((j) => j.done_on >= client.today).map((j) => diffDays(j.done_on, j.billed))), type: 'number' },
+      { id: 'sent', label: 'Invoices sent', value: sent.length, before: issued.length / 4, type: 'number' }, { id: 'value', label: 'Value of those invoices', value: sum(sent, (j) => j.amount), before: sum(issued, (i) => i.amount) / 4, type: 'money' },
+      { id: 'old', label: 'Of which, for work finished before the pilot began', value: sum(old, (j) => j.amount), type: 'money' }, { id: 'days', label: 'Typical days from job to invoice (new work)', value: median(sent.filter((j) => j.done_on >= client.today).map((j) => diffDays(j.done_on, j.billed))), before: median(waits), type: 'number' },
       { id: 'reminders', label: 'Reminders sent', value: rem.length, type: 'number' }, { id: 'handed', label: 'Passed to a person', value: s.cases.flatMap((x) => x.did).filter((d) => d.kind === 'hand').length, type: 'number' },
     ] };
   };
-  s.state = () => JSON.parse(JSON.stringify(st));
+  // What next week needs: work and bills that are still open. Finished business stays in the client’s systems, not in ours.
+  s.state = () => JSON.parse(JSON.stringify({ ...st, jobs: st.jobs.filter((j) => !j.billed && !j.closed), bills: st.bills.filter((b) => !(b.paid && b.paid < addDays(first, 7) && (b.counted || !b.saved))) }));
   return s;
 }
 

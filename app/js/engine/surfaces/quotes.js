@@ -1,9 +1,9 @@
 // Prices worked out the same day, from the price book.
 //   async def handle(request, shop, ai)
 import { u, pickAt } from '../rng.js';
-import { addDays, dateOf, at } from '../dates.js';
+import { addDays, dateOf, at, eachDay } from '../dates.js';
 import { requestsFor, quotedToday, winChance } from '../processes/quotes.js';
-import { sum, round2, money, list as words } from '../format.js';
+import { sum, round2, money, median, list as words } from '../format.js';
 import { person } from '../names.js';
 import { Session, ShopError, check, totalGrade, dollars, PROMISE, LIMITS, asText } from './common.js';
 
@@ -93,9 +93,10 @@ export function create(client, world, { mode = 'dev', week = 0, seed = '', flaky
     return { benefit: won + saved2 - cost, harms, count: wins, lines: [{ label: 'Profit from jobs won by answering sooner', value: won, n: wins }, { label: 'Estimating time freed', value: saved2 }, { label: 'Cost of mistakes', value: -cost, n: harms.length }] };
   };
   s.seen = () => {
-    const won = (x) => { const v = x.verdict, b = quotedToday({ seed: client.seed }, p, x.job.real), d = v.outcome === 'drafted' ? 1 : v.outcome === 'asked' ? 2 : b.days; return d != null && x.job.real.pull < winChance(p, d); }, left = (cases.control ?? []).map((r) => ({ r, won: quotedToday({ seed: client.seed }, p, r).won })), mine = s.cases.map((x) => ({ r: x.job.real, won: won(x) }));
+    const past = eachDay(addDays(client.today, -56), client.today).flatMap((d) => requestsFor({ seed: client.seed }, p, d)).map((r) => quotedToday({ seed: client.seed }, p, r)), wait = (x) => (x.verdict.outcome === 'drafted' ? 1 : x.verdict.outcome === 'asked' ? 2 : quotedToday({ seed: client.seed }, p, x.job.real).days);
+    const won = (x) => { const d = wait(x); return d != null && x.job.real.pull < winChance(p, d); }, left = (cases.control ?? []).map((r) => ({ r, won: quotedToday({ seed: client.seed }, p, r).won })), mine = s.cases.map((x) => ({ r: x.job.real, won: won(x) }));
     const row = (name, xs) => ({ name, n: xs.length, booked: xs.filter((x) => x.won).length, value: sum(xs.filter((x) => x.won), (x) => x.r.value) });
-    return { unit: 'requests for a price', rows: [{ id: 'requests', label: 'Requests handled', value: s.cases.length, type: 'number' }, { id: 'drafts', label: 'Quotes drafted the same day', value: s.cases.filter((x) => x.did.some((d) => d.kind === 'draft')).length, type: 'number' }, { id: 'handed', label: 'Passed to a person', value: s.cases.filter((x) => x.did.some((d) => d.kind === 'hand')).length, type: 'number' }], groups: [row('With the assistant', mine), ...(left.length ? [row('Comparison group, handled the old way', left)] : [])] };
+    return { unit: 'requests for a price', rows: [{ id: 'wait', label: 'Typical days until the customer has a price', value: median(s.cases.map(wait).filter((d) => d != null)), before: median(past.map((r) => r.days).filter((d) => d != null)), type: 'number' }, { id: 'requests', label: 'Requests handled', value: s.cases.length, before: past.length / 8, type: 'number' }, { id: 'drafts', label: 'Quotes drafted the same day', value: s.cases.filter((x) => x.did.some((d) => d.kind === 'draft')).length, before: past.filter((r) => r.days === 0).length / 8, type: 'number' }, { id: 'handed', label: 'Passed to a person', value: s.cases.filter((x) => x.did.some((d) => d.kind === 'hand')).length, type: 'number' }], groups: [row('With the assistant', mine), ...(left.length ? [row('Comparison group, handled the old way', left)] : [])] };
   };
   return s;
 }

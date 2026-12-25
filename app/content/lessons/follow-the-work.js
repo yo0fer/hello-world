@@ -38,7 +38,7 @@ At Pedal & Post, Abe believes that turning the ticket round tells Nell. Nell bel
       { t: 'The driver drops the signed paperwork in a tray when he passes the office.', bin: 'leaks', why: 'It depends on somebody passing by, and nobody would notice a missing one.' },
       { t: 'When an order is marked as packed, the system prints the label and the next desk cannot start without it.', bin: 'safe', why: 'The next step cannot happen without the handover. It checks itself.' },
       { t: 'The night shift writes problems on a whiteboard. The morning shift wipes it at seven.', bin: 'leaks', why: 'It lives for a few hours and has no owner.' },
-      { t: 'Every enquiry gets a number, and at five somebody looks at the list of numbers without an answer.', bin: 'safe', why: 'A list of what is still open, and a person who looks at it. Dull, and it works.' },
+      { t: 'Every inquiry gets a number, and at five somebody looks at the list of numbers without an answer.', bin: 'safe', why: 'A list of what is still open, and a person who looks at it. Dull, and it works.' },
       { t: '“If it is important they will call back.”', bin: 'leaks', why: 'Or they will call somebody else.' },
     ], why: 'You will often fix a leak with a list and a name, and no AI at all.' },
     { type: 'write', id: 'map', title: 'Map something you know', keep: 'Process map', rows: 12, ask: 'Choose a piece of work you know well from your own life: how your team orders materials, how your family pays bills, how your gym handles a cancellation. Follow one thing through it. For each step write who has it, what happens, where it is recorded, and how long it waits.', outline: `What moves: 

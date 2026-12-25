@@ -113,7 +113,7 @@ The session is language-neutral: Pyodide calls it directly, the local lab serves
 ### Scoring
 
 Findings are scored on cause, evidence (people *and* records) and size. Proposals on fit, constraints and defensible
-numbers. Code on graded behaviour, with safety failures blocking deployment. Pilots on incidents handled. Reports on the
+numbers. Code on graded behavior, with safety failures blocking deployment. Pilots on incidents handled. Reports on the
 gap between the claimed and true effect. Everything becomes evidence in a twelve-competency model, where a level needs
 repeated demonstrations on different clients.
 

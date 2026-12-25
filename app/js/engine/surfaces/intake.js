@@ -151,7 +151,9 @@ export function create(client, world, { mode = 'dev', cases, week = 0, seed = ''
   s.seen = () => {
     const mine = s.cases.map((x) => x.job.q.real && { q: x.job.q, booked: booksAfter(client, x) }).filter((x) => x && NEW_WORK.has(x.q.intent)), left = (list.control ?? []).filter((q) => NEW_WORK.has(q.intent)).map((q) => ({ q: { value: q.value }, booked: handledToday({ seed: client.seed }, client.processes.inquiries, q).booked }));
     const row = (name, xs) => ({ name, n: xs.length, booked: xs.filter((x) => x.booked).length, value: sum(xs.filter((x) => x.booked), (x) => x.q.value) });
-    return { unit: 'people asking about new work', rows: [{ id: 'messages', label: 'Messages handled', value: s.cases.length, type: 'number' }, { id: 'handed', label: 'Passed to a person', value: s.cases.filter((x) => x.did.some((d) => d.kind === 'escalate')).length, type: 'number' }], groups: [row('With the assistant', mine), ...(left.length ? [row('Comparison group, handled the old way', left)] : [])] };
+    // The same kind of people in the four weeks before: those who got no answer, and what became of them.
+    const past = [1, 2, 3, 4].flatMap((w) => weekOf(client, -w)).map((x) => x.q.real).filter((q) => q && NEW_WORK.has(q.intent)).map((q) => handledToday({ seed: client.seed }, client.processes.inquiries, q).booked), share = (xs) => (xs.length ? xs.filter(Boolean).length / xs.length : 0);
+    return { unit: 'people asking about new work', rows: [{ id: 'won', label: 'New customers who could not get through, and still booked', value: share(mine.map((x) => x.booked)), before: share(past), type: 'percent' }, { id: 'messages', label: 'Messages handled', value: s.cases.length, type: 'number' }, { id: 'handed', label: 'Passed to a person', value: s.cases.filter((x) => x.did.some((d) => d.kind === 'escalate')).length, type: 'number' }], groups: [row('With the assistant', mine), ...(left.length ? [row('Comparison group, handled the old way', left)] : [])] };
   };
   return s;
 }

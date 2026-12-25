@@ -45,7 +45,12 @@ export function create(client, world, { mode = 'dev', week = 0, seed = '', flaky
     const rows = s.cases.flatMap((x) => x.rows), wasted = sum(rows, (r) => (r.leftBefore - r.left) * r.cost), missed = sum(rows, (r) => r.margin - r.before) - wasted, saved = s.cases.filter((x) => plans[x.id]).length * 0.33 * (c.officeRate ?? 20), harms = s.cases.filter((x) => !plans[x.id]).map((x) => ({ kind: 'missing', cost: 20, text: `No plan for ${niceDate(x.id)}. They used the old sheet.` }));
     return { benefit: sum(rows, (r) => r.margin - r.before) + saved - sum(harms, (h) => h.cost), harms, count: null, lines: [{ label: 'Ingredients no longer thrown away', value: wasted }, { label: 'Sales no longer missed', value: missed }, { label: 'Time not spent on the sheet', value: saved }, ...(harms.length ? [{ label: 'Cost of mistakes', value: -sum(harms, (h) => h.cost), n: harms.length }] : [])] };
   };
-  s.seen = () => { const rows = s.cases.flatMap((x) => x.rows); return { rows: [{ id: 'left', label: 'Pieces left at closing', value: sum(rows, (r) => r.left), type: 'number' }, { id: 'thrown', label: 'Cost of what was left', value: round2(sum(rows, (r) => r.left * r.cost)), type: 'money' }, { id: 'out', label: 'Times something sold out before 11 am', value: rows.filter((r) => r.soldOut && r.soldOut < '11:00').length, type: 'number' }, { id: 'sales', label: 'Counter sales', value: round2(sum(rows, (r) => (r.made - r.left) * r.price)), type: 'money' }] }; };
+  s.seen = () => {
+    // The four weeks before, made the way the clipboard said.
+    const now = s.cases.flatMap((x) => x.rows), past = eachDay(addDays(client.today, -28), client.today).filter((d) => !p.closed.includes(dow(d))).flatMap((d) => p.items.map((i) => ({ ...result({ seed: client.seed }, p, i, d, sheetToday(i, d)), price: i.price, cost: i.cost })));
+    const row = (id, label, type, f) => ({ id, label, type, value: round2(f(now)), before: round2(f(past) / 4) });
+    return { rows: [row('left', 'Pieces left at closing', 'number', (xs) => sum(xs, (r) => r.left)), row('thrown', 'Cost of what was left', 'money', (xs) => sum(xs, (r) => r.left * r.cost)), row('out', 'Times something sold out before 11 am', 'number', (xs) => xs.filter((r) => r.soldOut && r.soldOut < '11:00').length), row('sales', 'Counter sales', 'money', (xs) => sum(xs, (r) => (r.made - r.left) * r.price))] };
+  };
   s.state = () => null;
   return s;
 }

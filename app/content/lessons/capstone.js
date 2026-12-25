@@ -38,7 +38,7 @@ One real business or organization, from the first visit to the handover. It can 
 - **they have confirmed it in writing**, and agreed that you may tell others about it
 
 Only this one counts as proof. The other two are practice, very good practice.`,
-    { type: 'sort', id: 'proof', ask: 'Somebody asks what you can do. What does each of these prove?', bins: [{ id: 'practice', name: 'That I have practised' }, { id: 'real', name: 'That it works in the real world' }], items: [
+    { type: 'sort', id: 'proof', ask: 'Somebody asks what you can do. What does each of these prove?', bins: [{ id: 'practice', name: 'That I have practiced' }, { id: 'real', name: 'That it works in the real world' }], items: [
       { t: '100 points for a program for a simulated client', bin: 'practice', why: 'You can build it under controlled conditions. That is worth something, and it is not a client.' },
       { t: 'A coach’s message: “We have not lost a single sign-up since October”', bin: 'real', why: 'Somebody else says it, about something that happened.' },
       { t: 'All competencies on level 4 in this course', bin: 'practice', why: 'Only you and this program say so.', no: 'Who has checked it?' },
@@ -53,7 +53,7 @@ Only this one counts as proof. The other two are practice, very good practice.`,
     { type: 'order', id: 'whole', ask: 'Put the whole job in order.', items: ['Talk to the people who do the work', 'Check what they said against the records', 'Say what is wrong and what it costs a month', 'Agree on one small fix and a price', 'Build it, and test it with cases that go wrong', 'Run it next to the old way, then on its own', 'Compare with what would have happened anyway', 'Hand it over, with an owner and a runbook'], why: 'Building is step five of eight. If somebody asks what you do for a living, this is the answer.' },
     `## What is still missing?
 
-Open [your progress](#portfolio) and look at the two weakest competencies. Do not practise what you are already good at. Then plan the next thirty days: with dates, and with names of real people.`,
+Open [your progress](#portfolio) and look at the two weakest competencies. Do not practice what you are already good at. Then plan the next thirty days: with dates, and with names of real people.`,
     { type: 'write', id: 'thirty', title: 'The next thirty days', keep: 'Thirty-day plan', rows: 10, ask: 'Write your plan. Every line has a date and a verb in it.', outline: `This week I will talk to: 
 
 The real project, and when it is finished: 

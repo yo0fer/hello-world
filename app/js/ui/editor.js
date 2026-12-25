@@ -1,4 +1,4 @@
-// A small Python editor: a plain text box with colours drawn behind it. Tab indents, Escape then Tab leaves.
+// A small Python editor: a plain text box with colors drawn behind it. Tab indents, Escape then Tab leaves.
 import { h, swap, python } from './dom.js';
 
 export function editor({ id, value = '', label = 'Python code', onchange = () => {}, onrun = () => {} }) {

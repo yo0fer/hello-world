@@ -27,7 +27,7 @@ export function nextStep(app, clients) {
     if (e.findings.length) return { title: `Finish your findings for ${c.name}`, text: `${e.findings.length === 1 ? 'One finding' : `${e.findings.length} findings`} so far. Check the evidence before you talk to the owner.`, href: `#client-${c.id}-findings`, button: 'Continue' };
     return { title: `Find out what is going on at ${c.name}`, text: met ? `You have talked to ${met} of ${c.people} people. Compare what they say with what the records show.` : 'You have read the brief. Now go and meet the people.', href: `#client-${c.id}-${met ? 'people' : ''}`.replace(/-$/, ''), button: 'Continue' };
   }
-  if (!next) return { title: 'You have finished the route', text: 'Make a new client to practise on, or spend the time on real ones.', href: '#ready', button: 'Go to real work' };
+  if (!next) return { title: 'You have finished the route', text: 'Make a new client to practice on, or spend the time on real ones.', href: '#ready', button: 'Go to real work' };
   const first = !Object.keys(app.profile().lessons).length && !active;
   if (next.kind === 'client') return { title: `Walk into ${clients.find((c) => c.id === next.id)?.name ?? next.title}`, text: next.about, href: linkTo(next), button: 'Read the brief' };
   return first ? { title: 'Learn to fix small businesses, one shop at a time', text: 'Six shops on this street have a problem. Nobody will hand it to you. Start with a twelve-minute lesson, then walk into the first one.', href: linkTo(next), button: 'Start here' }

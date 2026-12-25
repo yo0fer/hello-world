@@ -16,7 +16,7 @@ const keep = (path) => path.endsWith('.py') && !SKIP.test(path) && (!path.starts
 
 async function download(url) {
   try { const r = await fetch(url); if (r.ok) return Buffer.from(await r.arrayBuffer()); throw new Error(`HTTP ${r.status}`); }
-  catch { return execFileSync('curl', ['-fsSL', url], { maxBuffer: 1 << 28 }); } // honours proxy settings that fetch ignores
+  catch { return execFileSync('curl', ['-fsSL', url], { maxBuffer: 1 << 28 }); } // honors proxy settings that fetch ignores
 }
 function* untar(buffer) {
   for (let at = 0; at + 512 <= buffer.length;) {

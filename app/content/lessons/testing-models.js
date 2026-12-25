@@ -17,7 +17,7 @@ Collect it well:
 - **Remove names and numbers** you do not need before the messages leave the client’s building.`,
     { type: 'quiz', id: 'split', ask: 'You improve your instructions by looking at the mistakes in your 80 test messages, again and again, until all 80 are right. What do you know now?', options: [
       { t: 'That it works on these 80. I need fresh messages to know more', ok: true, why: 'You have taught it these answers. Keep some messages aside, never look at them, and use them only at the end.' },
-      { t: 'That it is ready to go live', why: 'You have been practising with the exam paper.' },
+      { t: 'That it is ready to go live', why: 'You have been practicing with the exam paper.' },
       { t: 'That it is right in 100 percent of cases', why: 'Only in these 80, which it has now seen many times.' },
     ] },
     `## Right how often, and wrong where?
