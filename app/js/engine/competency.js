@@ -36,8 +36,8 @@ export function level(entries) {
 }
 export function profile(entries) {
   return COMPETENCIES.map((c) => {
-    const mine = entries.filter((e) => e.c === c.id), n = level(mine), best = [...mine].sort((a, b) => b.score - a.score).slice(0, 4);
-    return { ...c, level: n, levelName: LEVELS[n].name, next: LEVELS[n + 1]?.need ?? '', count: mine.length, average: mine.length ? mine.reduce((s, e) => s + e.score, 0) / mine.length : 0, best, real: mine.some((e) => e.real) };
+    const mine = entries.filter((e) => e.c === c.id), n = level(mine), evidence = [...mine].sort((a, b) => !!b.real - !!a.real || b.score - a.score);
+    return { ...c, level: n, levelName: LEVELS[n].name, next: LEVELS[n + 1]?.need ?? '', count: mine.length, average: mine.length ? mine.reduce((s, e) => s + e.score, 0) / mine.length : 0, evidence, real: mine.some((e) => e.real) };
   });
 }
 

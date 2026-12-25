@@ -30,7 +30,7 @@ const quoted = (s) => '“' + String(s).trim().replace(/^[“"]|[”"]$/g, '') +
 export function gather({ client, world, eng, project }) {
   const a = project.agreed ?? null, p = a ?? project.rounds?.at(-1)?.offer ?? project.proposal, f = eng.findings.find((x) => x.id === p.finding) ?? null, sol = solution(p.solution) ?? null;
   const weeks = (project.pilot?.weeks ?? []).filter(Boolean), t = weeks.length ? truth(project) : null, report = project.report?.judged ? project.report : null, owner = personOf(client, client.negotiation.owner);
-  const stage = a ? (weeks.length < WEEKS ? 'running' : report ? 'done' : 'measuring') : project.closed ? 'refused' : 'proposed', cause = f && mechanism(f.mechanism);
+  const stage = a ? (!weeks.length ? 'building' : weeks.length < WEEKS ? 'running' : report ? 'done' : 'measuring') : project.closed ? 'refused' : 'proposed', cause = f && mechanism(f.mechanism);
   const good = t && t.monthly > a.monthly, title = stage === 'refused' ? `The offer ${client.name} turned down` : stage === 'done' && good ? `How ${client.name} ${DID[f?.mechanism] ?? 'fixed something that cost it money'}` : stage === 'done' ? `What did not pay off at ${client.name}` : client.name;
   return { client, world, eng, project, a, p, f, sol, weeks, t, report, owner, stage, cause, title, build: sol?.build ? project.build : null };
 }
@@ -111,7 +111,7 @@ export function pickSamples(cases, most = 3) {
   return out;
 }
 
-const banner = ({ client }) => NOTE('sim', `**Practice.** ${client.name} is an invented business. Its people, customers and money are invented too. The program is real: it was tested, and ran for four simulated weeks against copies of the systems such a business uses.`);
+const banner = ({ client, build, weeks }) => NOTE('sim', `**Practice.** ${client.name} is an invented business. Its people, customers and money are invented too.${build?.accepted ? ` The program is real: it was tested${weeks.length ? `, and ran for ${plural(weeks.length, 'simulated week')} against copies of the systems such a business uses` : ' against copies of the systems such a business uses'}.` : ''}`);
 
 /** The whole story of one engagement, for somebody who was not there. */
 export function caseStudy(ctx, { drawing = null } = {}) {
@@ -132,7 +132,7 @@ export function caseStudy(ctx, { drawing = null } = {}) {
     if (stage === 'refused') out.push(P(`${first} said no after ${plural(rounds.length, 'round')}. That is part of the job, and it goes in the record like everything else.`));
   }
   if (a) {
-    if (build && drawing) out.push(H('How it works'), D(drawing), P(`It passed ${build.accepted ? `its acceptance test with ${build.accepted.score} of 100, on cases it had never seen` : 'its tests'}.`));
+    if (build && drawing) out.push(H('How it works'), D(drawing), P(build.accepted ? `It passed its acceptance test with ${build.accepted.score} of 100, on cases it had never seen.` : 'It is still being built. It has not passed its acceptance test yet.'));
     if (a.safeguards.length) out.push(H('How customers are protected', 3), L([...(a.approval ? [APPROVAL.find((x) => x.id === a.approval).name] : []), ...a.safeguards.map((s) => SAFEGUARDS.find((x) => x.id === s).name)]));
   }
   if (weeks.length) {
@@ -229,9 +229,18 @@ export function realChange(r) {
   return { d, rel, better, line: `${inUnit(r.unit, b)} before, ${inUnit(r.unit, a)} after`, words: d === 0 ? 'no change' : r.unit === 'percent' ? `${Math.abs(d).toFixed(Math.abs(d) < 3 ? 1 : 0)} points ${d > 0 ? 'higher' : 'lower'}` : rel == null ? `${inUnit(r.unit, Math.abs(d))} ${d > 0 ? 'more' : 'less'}` : `${pct(Math.abs(rel))} ${d > 0 ? 'more' : 'less'}` };
 }
 const span = (a, b) => (has(a) && has(b) ? Math.max(0, diffDays(a, b)) + 1 : null);
+const TOLD = ['title', 'alias', 'who', 'asked', 'problem', 'did', 'starts', 'looks', 'writes', 'thinks', 'checks', 'steps', 'care', 'metric', 'beforeHow', 'afterHow', 'worthHow', 'changed', 'learned'], PLAIN = new Set('the and our shop store club group center company alterations bakery cafe coffee salon garage church school library pantry food house home family local city county north south east west saint'.split(' '));
+/** Names that must not be shown and still stand in the text, for a client who has not agreed to be named. */
+export function namesLeft(r) {
+  if (r.named === 'yes') return [];
+  const words = (s) => String(s ?? '').replace(/[’']s\b/g, '').split(/[^\p{L}\d-]+/u).filter((w) => w.length > 2 && /^\p{Lu}/u.test(w) && !PLAIN.has(w.toLowerCase())), place = new Set(words(r.place));
+  const text = [...TOLD.map((k) => r[k]), r.confirmed?.may === 'yes' ? r.confirmed.text : ''].filter(has).join('\n'), said = new Set(text.split(/[^\p{L}\d-]+/u));
+  return [...new Set([...words(r.name), ...words(r.confirmed?.by)])].filter((w) => said.has(w) && !place.has(w));
+}
 /** What a careful reader would ask about a real result. Each one is something the learner can still fix. */
 export function realQuestions(r) {
-  const q = [], c = realChange(r), before = span(r.beforeFrom, r.beforeTo), after = span(r.afterFrom, r.afterTo);
+  const q = [], left = namesLeft(r), c = realChange(r), before = span(r.beforeFrom, r.beforeTo), after = span(r.afterFrom, r.afterTo);
+  if (left.length) q.push(`They have not agreed to be named, but ${left.map((w) => `“${w}”`).join(' and ')} is still in your text. Change it before you show this to anybody.`);
   if (!has(r.before)) q.push('There is no number from before you started. Without it nobody can see a change, not even you.');
   else if (!has(r.beforeHow)) q.push('Say how you got the first number, so that somebody else could repeat it.');
   if (has(r.after) && after != null && after < 14) q.push(`You measured the result over ${plural(after, 'day')}. That is too short for a claim. Measure again after four weeks.`);
@@ -242,8 +251,9 @@ export function realQuestions(r) {
   if (c && c.d === 0) q.push('The number did not move. Say so. Then say what did change for the person, or what you tried next.');
   if (has(r.after) && !has(r.changed)) q.push('What does the person do now that they could not do before? Ask them, and write down their words.');
   if (realResult(r) && !isConfirmed(r)) q.push('Ask the client for two sentences in writing that confirm the change. An email or a text message is enough.');
-  if (r.named === 'yes' && !has(r.confirmed?.may)) q.push('You name the client. Do you have their permission, in writing, to use their name?');
+  if (has(r.confirmed?.text) && !has(r.confirmed?.may)) q.push('May you quote what they wrote? Until you say so here, their words stay out of the case study.');
   if (has(r.did) && !has(r.care)) q.push('What did you do to protect their customers’ information? One sentence is enough.');
+  if (has(r.after) && !has(r.live)) q.push('Since when has it been in use? Give the date.');
   if (has(r.after) && !has(r.used)) q.push('Is it still in use? A date makes the answer stronger: “still used every day on March 3”.');
   return q;
 }
@@ -251,19 +261,20 @@ export const clientName = (r) => (r.named === 'yes' ? r.name : r.alias || `A ${r
 const lines = (s) => String(s ?? '').split(/\n|;/).map((x) => x.trim()).filter(Boolean);
 export function realDrawing(r) {
   if (!has(r.starts) && !has(r.looks) && !has(r.writes) && !has(r.thinks)) return null;
-  return { start: r.starts || 'A person starts it', steps: lines(r.steps).slice(0, 5), ai: lines(r.thinks).slice(0, 4), systems: [...lines(r.looks).map((name) => ({ name, reads: ['looks things up'], writes: [] })), ...lines(r.writes).map((name) => ({ name, reads: [], writes: ['writes there'] }))].slice(0, 7), people: lines(r.checks).slice(0, 3) };
+  return { start: r.starts || 'A person starts it', steps: lines(r.steps).slice(0, 5), ai: lines(r.thinks).slice(0, 4), systems: [...lines(r.looks).map((name) => ({ name, reads: ['what it needs'], writes: [] })), ...lines(r.writes).map((name) => ({ name, reads: [], writes: ['saves what it did'] }))].slice(0, 7), people: lines(r.checks).slice(0, 3) };
 }
 export function realCase(r) {
   const s = realStatus(r), c = realChange(r), who = clientName(r), out = [];
-  out.push(s.id === 'confirmed' ? NOTE('confirmed', `**Real work, confirmed by the client.** ${r.confirmed.by} confirmed this ${{ email: 'by email', text: 'by text message', letter: 'in a letter', form: 'in a form' }[r.confirmed.how] ?? 'in writing'} on ${niceDate(r.confirmed.on)}.`) : NOTE('claimed', s.id === 'claimed' ? '**Real work, my own report.** I measured this myself. The client has not confirmed it in writing yet.' : '**Real work, still going on.** There is no result yet.'));
-  out.push(F([['For', who], ['Where', r.place], ['My time', has(r.hours) ? plural(+r.hours, 'hour') : ''], ['Paid', r.paid === 'yes' ? 'Yes' : r.paid === 'no' ? 'No, I did it for free' : ''], ['Still in use', has(r.used) ? `On ${niceDate(r.used)}` : '']]));
+  out.push(s.id === 'confirmed' ? NOTE('confirmed', `**Real work, confirmed by the client.** ${r.named === 'yes' ? r.confirmed.by : 'They'} confirmed this ${{ email: 'by email', text: 'by text message', letter: 'in a letter', form: 'in a form' }[r.confirmed.how] ?? 'in writing'} on ${niceDate(r.confirmed.on)}.`) : NOTE('claimed', s.id === 'claimed' ? '**Real work, my own report.** I measured this myself. The client has not confirmed it in writing yet.' : '**Real work, still going on.** There is no result yet.'));
+  out.push(F([['For', who], ['Where', r.place], ['My time', has(r.hours) ? plural(+r.hours, 'hour') : ''], ['Paid', r.paid === 'yes' ? 'Yes' : r.paid === 'no' ? 'No, I did it for free' : ''], ['In use since', has(r.live) ? niceDate(r.live) : ''], ['Still in use', has(r.used) ? `On ${niceDate(r.used)}` : '']]));
+  if (has(r.who)) out.push(P(r.who));
   if (has(r.asked)) out.push(H('What they asked for'), P(r.asked));
   if (has(r.problem)) out.push(H('What was really going on'), P(r.problem));
   if (has(r.did)) out.push(H('What I did'), P(r.did)); const d = realDrawing(r); if (d) out.push(D(d));
   if (has(r.care)) out.push(H('How their customers are protected', 3), P(r.care));
   if (c) out.push(H('Before and after'), B([{ label: 'Before', value: +r.before, quiet: true }, { label: 'After', value: +r.after }], r.unit === 'money' ? 'money' : 'number', r.metric || 'What I measured'), T(['', 'Before', 'After'], [[r.metric || 'What I measured', inUnit(r.unit, r.before), inUnit(r.unit, r.after)], has(r.beforeFrom) || has(r.afterFrom) ? ['When', [r.beforeFrom, r.beforeTo].filter(has).map(niceDate).join(' to '), [r.afterFrom, r.afterTo].filter(has).map(niceDate).join(' to ')] : null, has(r.beforeHow) || has(r.afterHow) ? ['How it was measured', r.beforeHow || '', r.afterHow || 'The same way'] : null].filter(Boolean)), P(`That is ${c.words}. ${METHODS.find((m) => m.id === r.compare && m.id !== 'none')?.name.replace(/$/, '.') ?? ''}`.trim()));
   if (has(r.worth)) out.push(P(`That is worth about ${money(+r.worth)} a month to them. ${r.worthHow ?? ''}`.trim()));
-  if (has(r.changed)) out.push(H('What changed for them'), P(r.changed)); if (has(r.confirmed?.text) && r.confirmed?.may !== 'no') out.push(Q(r.confirmed.text, r.named === 'yes' ? r.confirmed.by : 'The client'));
+  if (has(r.changed)) out.push(H('What changed for them'), P(r.changed)); if (has(r.confirmed?.text) && r.confirmed?.may === 'yes') out.push(Q(r.confirmed.text, r.named === 'yes' ? r.confirmed.by : 'The client'));
   if (has(r.learned)) out.push(H('What I would do differently'), P(r.learned)); const l = (r.links ?? []).filter((x) => has(x.url)); if (l.length) out.push(H('See for yourself', 3), L(l.map((x) => `[${(x.name || x.url).replace(/[[\]]/g, '')}](${x.url})`)));
   return { title: r.title || (has(r.metric) && c ? `${who}: ${low(r.metric)}, ${c.words}` : who), kind: s.id === 'confirmed' ? 'confirmed' : 'claimed', stage: s.id, blocks: out };
 }

@@ -1,10 +1,11 @@
 // Where the learner is, and what is worth doing next.
 import { ROUTE, item, linkTo } from '../content/lessons/index.js';
 import { profile as skills } from './engine/competency.js';
+import { realResult } from './engine/portfolio.js';
 
 export const engagement = (app, id) => app.store.get('eng-' + id);
 export const realProjects = (app) => app.store.ids('real-').map((id) => app.store.get(id)).filter(Boolean).sort((a, b) => (a.made < b.made ? -1 : 1));
-export const finished = (r) => !!(r.after && r.before && r.changed);
+export const finished = realResult;
 
 export function done(app, key) {
   const [kind, id] = key.includes(':') ? key.split(':') : ['lesson', key], p = app.profile();

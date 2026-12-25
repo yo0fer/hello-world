@@ -58,7 +58,7 @@ export class Store {
   export() { return JSON.stringify({ academy: 1, at: new Date().toISOString(), docs: Object.fromEntries(this.docs) }, null, 1); }
   import(text) {
     const data = JSON.parse(text); if (data?.academy !== 1 || typeof data.docs !== 'object') throw new Error('This is not a progress file from this academy.');
-    for (const [id, doc] of Object.entries(data.docs)) if (/^(profile|eng-\w+|real-\w+|client-\w+)$/.test(id) && doc && typeof doc === 'object') this.put(id, doc);
+    for (const [id, doc] of Object.entries(data.docs)) if (/^(profile|eng-\w+|real-\w+|client-\w+|lesson-[\w-]+)$/.test(id) && doc && typeof doc === 'object') this.put(id, doc);
     this.tell('loaded'); return Object.keys(data.docs).length;
   }
   label() { return { saved: 'Saved', saving: 'Saving…', retry: 'Trying to save…', local: 'Saved in this browser', unsaved: 'Not saved: this browser blocks storage' }[this.state]; }

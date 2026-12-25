@@ -7,8 +7,8 @@ const ROAD = { sim: 'Practice', claimed: 'Real work', confirmed: 'Real work, con
 /** What kind of work this was. It is the first thing in every document, and nothing on the page can take it off. */
 export const banner = (kind, text) => h('div', { class: 'origin ' + kind, role: 'note' }, h('p', null, inline(text)));
 
-const part = (b, still) => ({
-  h: () => h('h' + Math.min(4, Math.max(2, b.n)), null, inline(b.text)), p: () => h('p', null, inline(b.text)), md: () => md(b.text), note: () => banner(b.kind, b.text),
+const part = (b, still, deeper) => ({
+  h: () => h('h' + Math.min(6, Math.max(2, b.n) + deeper), null, inline(b.text)), p: () => h('p', null, inline(b.text)), md: () => md(b.text), note: () => banner(b.kind, b.text),
   list: () => h(b.ordered ? 'ol' : 'ul', null, b.items.map((x) => h('li', null, inline(x)))),
   facts: () => (b.rows.length ? h('dl', { class: 'facts' }, b.rows.map(([k, v]) => h('div', null, h('dt', null, k), h('dd', null, inline(v))))) : null),
   table: () => { const num = (i) => (b.num?.includes(i) ? 'num' : null), bare = b.head.every((x) => !x); return h('div', { class: 'wide' }, h('table', null, bare ? null : h('thead', null, h('tr', null, b.head.map((x, i) => h('th', { class: num(i) }, x)))), h('tbody', null, b.rows.map((r) => h('tr', null, r.map((x, i) => h('td', { class: num(i) }, inline(x)))))))); },
@@ -16,11 +16,11 @@ const part = (b, still) => ({
   quote: () => h('blockquote', null, md(b.text), b.by ? h('footer', null, b.by) : null),
   diagram: () => diagram(b.spec),
   code: () => h('details', { class: 'program' }, h('summary', null, b.title || 'The program'), still ? h('div', { class: 'codeblock' }, h('pre', { tabindex: '0' }, h('code', null, python(b.source)))) : codeBlock(b.source)),
-  sample: () => h('div', { class: 'sample' }, h('h3', null, b.title), h('ol', null, b.steps.map((s) => h('li', null, h('strong', null, s.label), h('span', null, s.text))))),
+  sample: () => h('div', { class: 'sample' }, h('h' + (3 + deeper), null, b.title), h('ol', null, b.steps.map((s) => h('li', null, h('strong', null, s.label), h('span', null, s.text))))),
 })[b.t]?.() ?? null;
-export const body = (doc, { still = false } = {}) => doc.blocks.map((b) => part(b, still)).filter(Boolean);
+export const body = (doc, { still = false, deeper = 0 } = {}) => doc.blocks.map((b) => part(b, still, deeper)).filter(Boolean);
 /** A whole document with its title. level: how deep the title sits on the page around it. */
-export const sheet = (doc, { still = false, level = 1, id = null, extra = null } = {}) => h('article', { class: 'doc ' + doc.kind, id }, h('h' + level, null, doc.title), body(doc, { still }), extra);
+export const sheet = (doc, { still = false, level = 1, id = null, extra = null } = {}) => h('article', { class: 'doc ' + doc.kind, id }, h('h' + level, { class: 'title' }, doc.title), body(doc, { still, deeper: level - 1 }), extra);
 
 const FONTS = 'https://fonts.googleapis.com/css2?family=Overpass:wght@400;600;700;800;900&family=Overpass+Mono:wght@400;500;600&display=swap';
 let styles = null;
