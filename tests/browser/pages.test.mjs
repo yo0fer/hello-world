@@ -3,7 +3,9 @@ import test, { after, before, describe } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { ITEMS } from '../../app/content/lessons/index.js';
-import { investigate, negotiate, offer } from '../play.mjs';
+import { startPython } from '../../lab/python-host.mjs';
+import { deliver, investigate, negotiate, offer, report, sealedSolution } from '../play.mjs';
+import { solution } from '../../app/js/engine/proposal.js';
 import { clients, clone } from '../helpers.mjs';
 import { open, skip, start, stop } from './window.mjs';
 
@@ -48,6 +50,35 @@ test('a real project, a workshop and the application', { skip, timeout: 60000 },
     const project = (await page.evaluate(() => Object.keys(localStorage).find((k) => k.startsWith('academy:real-')))).slice(8), file = async () => { await w.go('portfolio'); const [f] = await Promise.all([page.waitForEvent('download'), page.click('#save-portfolio')]); return readFileSync(await f.path(), 'utf8'); };
     let html = await file(); assert.match(html, /Thank-you emails typed by hand/); assert.ok(!/Fargo Food Bank|It gave me my Friday back/.test(html), 'a name or a quote without permission');
     await w.go(project); await page.selectOption('#r-named', 'yes'); await page.selectOption('#c-may', 'yes'); await page.waitForTimeout(900); html = await file(); assert.match(html, /Fargo Food Bank/); assert.match(html, /It gave me my Friday back/); assert.deepEqual(w.wrong, []);
+  } finally { await w.close(); }
+});
+
+/** One engagement from the first visit to the report, played without a page. */
+async function finished() {
+  const c = clients.find((x) => x.tier === 1) ?? clients[0], g = investigate(clone(c)), p = offer(g); negotiate(g, p); const surface = solution(p.agreed.solution).surface, python = await startPython();
+  try { await deliver(g, p, { python, source: surface ? sealedSolution(c.id, surface) : null }); } finally { python.stop(); }
+  report(g, p); return { id: c.id, docs: { ['eng-' + c.id]: g.eng } };
+}
+test('documents can be changed, shown as slides and looked at before sending', { skip, timeout: 60000 }, async () => {
+  const { id, docs } = await finished(), w = await open(docs, { size: [390, 844] }), { page } = w, own = 'My own sentence, with <b>signs</b> & an odd "quote".';
+  try {
+    await w.go(`case-${id}`); await page.click('#edit-words'); await w.calm(); const text = await page.inputValue('#words'); assert.match(text, /\[\[drawing\]\]/); assert.ok(text.length > 600);
+    await page.fill('#words', `${text}\n\n## What I would tell a friend\n\n${own}\n`); await page.click('#keep-words'); await w.drawn(); await w.calm();
+    const seen = async () => { const t = await page.innerText('main'); return { heading: t.includes('What I would tell a friend'), own: t.includes(own), practice: /simulated|practice|invented/i.test(t), drawing: await page.locator('main svg').count() }; };
+    let now = await seen(); assert.ok(now.heading && now.own && now.practice, JSON.stringify(now)); const pictures = now.drawing; assert.ok(pictures > 0);
+    await page.reload(); await page.waitForSelector('main h1'); await w.drawn(); now = await seen(); assert.ok(now.heading && now.own, 'the words stay');
+    // cancel keeps what was there
+    await page.click('#edit-words'); await w.drawn(); await page.fill('#words', 'Nothing left'); await page.click('text=Cancel'); await w.drawn(); assert.ok((await seen()).own);
+    // whoever takes everything out still cannot take out that it was practice
+    await page.click('#edit-words'); await w.drawn(); await page.fill('#words', 'I helped a real company and saved it a million dollars.'); await page.click('#keep-words'); await w.drawn(); await w.calm(); assert.ok((await seen()).practice, 'the note stays');
+    await page.click('#edit-words'); await w.drawn(); await page.click('text=Use the automatic text again'); await page.click('dialog button:text-is("Go back")'); await page.waitForSelector('dialog', { state: 'detached' }); await w.drawn(); now = await seen(); assert.ok(!now.own && now.drawing === pictures, 'the automatic text is back');
+    // slides over the whole window
+    await w.go(`case-${id}-slides`); const n = await page.locator('main .slide').count(); assert.ok(n >= 6); await page.click('#show'); const count = () => page.locator('dialog.show [role=status]').innerText(); assert.equal(await count(), `1 of ${n}`);
+    await page.click('#next-slide'); await page.keyboard.press('ArrowRight'); assert.equal(await count(), `3 of ${n}`); await page.keyboard.press('ArrowLeft'); assert.equal(await count(), `2 of ${n}`); for (let i = 0; i < n + 3; i++) await page.keyboard.press('PageDown'); assert.equal(await count(), `${n} of ${n}`);
+    const box = await page.locator('dialog.show .slide').boundingBox(); assert.ok(box.x >= 0 && box.x + box.width <= 391, 'a slide fits a phone'); if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/show.png` }); await page.keyboard.press('Escape'); await page.waitForSelector('dialog.show', { state: 'detached' });
+    // what others will see
+    await w.go('portfolio'); await page.fill('#me-name', 'Sam <i>Example</i>'); await page.fill('#me-link', 'javascript:alert(1)'); await page.click('#preview'); const frame = page.frameLocator('dialog iframe'); await frame.locator('h1').first().waitFor(); assert.equal(await frame.locator('h1').first().innerText(), 'Sam <i>Example</i>'); assert.equal(await frame.locator('a[href^="javascript"]').count(), 0);
+    assert.match(await frame.locator('body').innerText(), /not real|invented/); if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/preview.png` }); await page.click('dialog >> text=Close'); assert.deepEqual(w.wrong, []);
   } finally { await w.close(); }
 });
 
