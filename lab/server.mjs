@@ -21,7 +21,7 @@ const json = (res, status, value) => { res.writeHead(status, { 'content-type': '
 async function body(req, most) { let size = 0; const parts = []; for await (const c of req) { size += c.length; if (size > most) throw new ModelError(413, 'That is too much text for one request.'); parts.push(c); } try { return JSON.parse(Buffer.concat(parts).toString('utf8')); } catch { throw new ModelError(400, 'The request is not JSON.'); } }
 
 export async function startLab({ settings = readSettings(), memory = openMemory(), service: options = {} } = {}) {
-  const model = connectModel(settings.ai), service = createService({ keys: settings, clients: memory, ...options }); let running = 0;
+  const model = connectModel(settings.ai), service = createService({ keys: settings, clients: memory, model, ...options }); let running = 0;
 
   /** Only the academy's own page may ask. Another website in the same browser may not, and neither may another computer. */
   function trusted(req) {

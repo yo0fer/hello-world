@@ -1,10 +1,12 @@
 // The web service under /v1. It behaves like the ones you will meet at clients: keys with different rights, pages, limits,
 // clear refusals, signed webhooks that come again when nobody answers, and trouble that you can switch on yourself.
 //
-// createService({ keys, clients, rate, log }) -> { handle(req, res, url), rings, close() }
+// createService({ keys, clients, model, rate }) -> { handle(req, res, url), close() }
 import { createHmac, randomBytes, timingSafeEqual } from 'node:crypto';
 import { askModel, createSession, SURFACES } from '../app/js/engine/runner.js';
 import { practiceModel } from '../app/js/engine/practice.js';
+import { liveModel } from '../app/js/ai/prompts.js';
+import { jsonIn } from '../app/js/ai/connect.js';
 import { addNote, addTask, customer, finish, HOURS, listRepairs, openShop, PRICES, Refusal, repair, sendMessage, STATUSES, writeTicket } from './shop.mjs';
 
 const no = (status, code, message, headers) => { throw new Refusal(status, code, message, headers); };
@@ -31,8 +33,8 @@ const SHOP = [
   { m: 'GET', path: '/hours', about: 'When the shop is open, and what day it is there.', run: () => HOURS },
 ];
 
-export function createService({ keys, clients = null, rate = { burst: 100, perSecond: 50 }, pauses = [0, 1000, 4000, 15000], patience = 3000 } = {}) {
-  let shop = openShop(), trouble = { wait: 0, fail: 0, drop: 0 }, events = 0;
+export function createService({ keys, clients = null, model = null, rate = { burst: 100, perSecond: 50 }, pauses = [0, 1000, 4000, 15000], patience = 3000 } = {}) {
+  const calm = () => ({ wait: 0, limit: 0, fail: 0, drop: 0 }); let shop = openShop(), trouble = calm(), events = 0;
   const hooks = new Map(), rings = [], requests = [], runs = new Map(), buckets = new Map(); let closed = false;
 
   // ---- the doorbell
@@ -57,12 +59,15 @@ export function createService({ keys, clients = null, rate = { burst: 100, perSe
   // ---- a client's systems, one run of a learner's program at a time
   const READS = new Set('services policy customer open_slots rules finished_jobs overdue appointments client messages openings waitlist kinds recipe price_book catalog account products history calendar weather capacity current_sheet documents search document customers results'.split(' '));
   const COUNTS = new Set(['limit', 'days']), CODES = { bad_request: 400, unknown: 404, not_found: 404, taken: 409, too_many: 409, rate_limited: 429, timeout: 504 };
-  async function startRun({ client: id, system, trouble: rough }) {
+  /** The AI from lab/.env, with the same five helpers as the practice model. Programs never get to see its key. */
+  const live = model && (() => { const ask = async (prompt, { tier } = {}) => { let text = ''; for await (const piece of model.ask([{ role: 'user', content: prompt }], { tier })) text += piece; return text; }; return liveModel({ ask, json: async (prompt, o) => jsonIn(await ask(prompt, o)) }); })();
+  async function startRun({ client: id, system, trouble: rough, live: real }) {
     if (!clients) no(404, 'not_found', 'This lab has no clients.');
     if (typeof id !== 'string' || typeof system !== 'string') no(400, 'bad_request', 'Say which client and which system, for example {"client": "okafor", "system": "…"}.');
     // The same answer whether or not there is such a system. Otherwise anybody could find out what a client needs by trying all the names.
     const open = SURFACES[system] && (await clients.open(id, system)); if (!open) no(403, 'not_open', `You have no agreement with “${id}” about “${system}” on this computer. Open that client’s Build page in the academy here first. The lab does not say what a client needs: finding that out is your job.`);
-    const session = createSession(open.client, open.world, system, { mode: 'dev', flaky: rough ? 0.12 : 0 }), run = { id: `run_${randomBytes(5).toString('hex')}`, client: id, system, session, at: 0, model: practiceModel(session), gone: 0 };
+    if (real && !live) no(409, 'no_model', 'No AI is connected to the lab. lab/.env.example shows how.');
+    const session = createSession(open.client, open.world, system, { mode: 'dev', flaky: rough ? 0.12 : 0 }), run = { id: `run_${randomBytes(5).toString('hex')}`, client: id, system, session, at: 0, model: real ? live : practiceModel(session), gone: 0 };
     runs.set(run.id, run); if (runs.size > 20) runs.delete(runs.keys().next().value);
     return { id: run.id, client: open.client.name, system, entry: session.entry, jobs: session.jobs.length, methods: session.reference().map((r) => ({ ...r, changes: !READS.has(r.name) })) };
   }
@@ -92,21 +97,23 @@ export function createService({ keys, clients = null, rate = { burst: 100, perSe
     { m: 'DELETE', path: '/webhooks/{id}', about: 'No more rings.', run: ({ at }) => (hooks.delete(at.id) ? { gone: at.id } : no(404, 'not_found', 'There is no such webhook.')) },
     { m: 'GET', path: '/deliveries', about: 'Every ring, with each attempt and what your program answered. Look here first when nothing happens.', run: () => ({ data: [...rings].reverse() }) },
     { m: 'GET', path: '/log', about: 'The last requests to this service. Useful to see what your program really did.', run: () => ({ data: [...requests].reverse() }) },
-    { m: 'POST', path: '/trouble', about: 'Make the shop’s service behave badly on purpose, to see what your program does then. Send {} to switch it off.', body: { wait: { type: 'number', description: 'Seconds before each answer, up to 10' }, fail: int('How many of the next requests get a 503, with nothing done'), drop: int('After how many of the next changes the line goes dead, although the change was made') }, run: ({ body }) => { const n = (v, most) => Math.min(most, Math.max(0, Number(v) || 0)); trouble = { wait: n(body.wait, 10), fail: Math.floor(n(body.fail, 1000)), drop: Math.floor(n(body.drop, 1000)) }; return trouble; } },
-    { m: 'POST', path: '/reset', about: 'Put the shop back to Tuesday morning: no new tickets, no messages, no webhooks, no trouble.', run: () => { shop = openShop(); trouble = { wait: 0, fail: 0, drop: 0 }; hooks.clear(); rings.length = 0; requests.length = 0; events = 0; buckets.clear(); return { ok: true }; } },
-    { m: 'POST', path: '/runs', about: 'Start a test of your program with a client’s systems. You need an agreement with that client in the academy on this computer.', body: { client: str('The client’s id'), system: str('The system’s name'), trouble: { type: 'boolean', description: 'Rough conditions: some calls fail' } }, need: ['client', 'system'], status: 201, run: ({ body }) => startRun(body) },
+    { m: 'POST', path: '/trouble', about: 'Make the shop’s service behave badly on purpose, to see what your program does then. Send {} to switch it off.', body: { wait: { type: 'number', description: 'Seconds before each answer, up to 10' }, limit: int('How many of the next requests get a 429, as if you had asked too fast'), fail: int('How many of the next requests get a 503, with nothing done'), drop: int('After how many of the next changes the line goes dead, although the change was made') }, run: ({ body }) => { const n = (v, most) => Math.min(most, Math.max(0, Number(v) || 0)); trouble = { wait: n(body.wait, 10), limit: Math.floor(n(body.limit, 1000)), fail: Math.floor(n(body.fail, 1000)), drop: Math.floor(n(body.drop, 1000)) }; return trouble; } },
+    { m: 'POST', path: '/reset', about: 'Put the shop back to Tuesday morning: no new tickets, no messages, no webhooks, no trouble.', run: () => { shop = openShop(); trouble = calm(); hooks.clear(); rings.length = 0; requests.length = 0; events = 0; buckets.clear(); return { ok: true }; } },
+    { m: 'POST', path: '/runs', about: 'Start a test of your program with a client’s systems. You need an agreement with that client in the academy on this computer.', body: { client: str('The client’s id'), system: str('The system’s name'), trouble: { type: 'boolean', description: 'Rough conditions: some calls fail' }, live: { type: 'boolean', description: 'Use the AI from lab/.env instead of the practice model' } }, need: ['client', 'system'], status: 201, run: ({ body }) => startRun(body) },
     { m: 'GET', path: '/runs/{run}', about: 'How far it is, and once it is finished, the result.', run: ({ run }) => report(run) },
     { m: 'POST', path: '/runs/{run}/next', about: 'The next job, or null when there are no more. Closes the job before.', run: ({ run }) => nextJob(run) },
     { m: 'POST', path: '/runs/{run}/done', about: 'The job is done. Tell what your program returned, or what went wrong.', body: { value: { description: 'What it returned' }, error: { type: 'object', description: 'type, message and line' }, printed: str('What it printed') }, run: ({ run, body }) => { close(run, body); return { left: run.session.jobs.length - run.at }; } },
-    { m: 'POST', path: '/runs/{run}/ai/{what}', about: 'The practice model: classify, extract, write or answer. Free, always the same, and wrong now and then.', run: async ({ run, at, body }) => { const r = await askModel(run.model, run.session, { name: at.what, named: body }); return r.error ? no(400, 'bad_request', r.error.message) : { value: r.value }; } },
+    { m: 'POST', path: '/runs/{run}/ai/{what}', about: 'A model with five uses: classify, extract, write, answer and ask. Normally the practice model, which is free, always the same, and wrong now and then.', run: async ({ run, at, body }) => { const r = await askModel(run.model, run.session, { name: at.what, named: body }); return r.error ? no(400, 'bad_request', r.error.message) : { value: r.value }; } },
   ];
   const ROUTES = [...SHOP.map((r) => ({ ...r, shop: true })), ...LAB].map((r) => ({ ...r, parts: r.path.split('/').slice(1) }));
 
   // ---- the counter
   const who = (req) => { const key = /^Bearer (.+)$/.exec(req.headers.authorization ?? '')?.[1]; return key == null ? null : same(key, keys.key) ? 'full' : same(key, keys.readKey) ? 'read-only' : null; };
-  function slowDown(key) {
-    const now = Date.now(), b = buckets.get(key) ?? { left: rate.burst, at: now }; b.left = Math.min(rate.burst, b.left + ((now - b.at) / 1000) * rate.perSecond); b.at = now; buckets.set(key, b);
-    if (b.left < 1) no(429, 'rate_limited', `Too many requests. The limit is ${rate.perSecond} a second. Wait, then go on.`, { 'retry-after': '1' }); b.left--;
+  const TOO_FAST = (n) => no(429, 'rate_limited', `Too many requests. The limit is ${n} a second. Wait, then go on.`, { 'retry-after': '1' });
+  /** A test run asks hundreds of small questions, so it has a gate of its own, ten times as wide. */
+  function slowDown(key, wide = 1) {
+    const now = Date.now(), most = rate.burst * wide, each = rate.perSecond * wide, gate = `${key}/${wide}`, b = buckets.get(gate) ?? { left: most, at: now };
+    b.left = Math.min(most, b.left + ((now - b.at) / 1000) * each); b.at = now; buckets.set(gate, b); if (b.left < 1) TOO_FAST(each); b.left--;
   }
   async function read(req) {
     let size = 0; const parts = []; for await (const c of req) { size += c.length; if (size > 262144) no(413, 'too_large', 'That is more than 256 KB.'); parts.push(c); }
@@ -121,7 +128,7 @@ export function createService({ keys, clients = null, rate = { burst: 100, perSe
     if (req.method === 'GET' && !parts.length) return send(res, 200, { name: 'Pedal & Post', documentation: '/v1/openapi.json', endpoints: ROUTES.map((r) => `${r.m} /v1${r.path}  ${r.about}`) });
     if (req.method === 'GET' && parts.join() === 'openapi.json') return send(res, 200, openapi(ROUTES, url.origin));
     const key = (entry.key = who(req)); if (!key) no(401, 'unauthorized', req.headers.authorization ? 'This key is not one of ours.' : 'Say who you are: Authorization: Bearer <LAB_KEY from lab/.env>.', { 'www-authenticate': 'Bearer' });
-    slowDown(key);
+    slowDown(key, parts[0] === 'runs' ? 10 : 1);
     let fits = ROUTES.filter((r) => r.parts.length === parts.length && r.parts.every((p, i) => p[0] === '{' || p === parts[i])), run = parts[0] === 'runs' && parts[1] ? runs.get(parts[1]) : null;
     if (parts[0] === 'runs' && parts[1] && !run) no(404, 'not_found', 'There is no such run. The lab forgets them when it stops.');
     // Everything else under a run is one of the client's systems.
@@ -139,14 +146,15 @@ export function createService({ keys, clients = null, rate = { burst: 100, perSe
     const at = Object.fromEntries(route.parts.map((p, i) => [p.replace(/[{}]/g, ''), parts[i]]).filter((x, i) => route.parts[i][0] === '{')), body = route.m === 'POST' ? await read(req) : {};
     for (const k of Object.keys(q)) if (!route.query?.[k]) no(400, 'bad_request', `There is no “${k}” here.${route.query ? ` You can use: ${Object.keys(route.query).join(', ')}.` : ''}`);
     for (const k of route.need ?? []) if (body[k] == null || body[k] === '') no(400, 'bad_request', `“${k}” is missing.`);
-    if (route.shop) {
+    if (route.shop && !entry.agent.startsWith('check/')) { // check.py looks on, and is not disturbed by the trouble it makes for you
       if (trouble.wait) await wait(trouble.wait * 1000);
+      if (trouble.limit > 0) { trouble.limit--; TOO_FAST(rate.perSecond); }
       if (trouble.fail > 0) { trouble.fail--; no(503, 'unavailable', 'The shop’s computer is busy. Nothing was done. Try again in a moment.', { 'retry-after': '1' }); }
     }
     const again = route.once && req.headers['idempotency-key'] ? `${route.path} ${req.headers['idempotency-key']}` : null;
     if (again && shop.once.has(again)) return send(res, 200, shop.once.get(again), { 'idempotent-replay': 'true' });
     const value = await route.run({ shop, at, q, body, run, ring }); if (again) shop.once.set(again, value);
-    if (route.shop && route.m === 'POST' && trouble.drop > 0) { trouble.drop--; entry.note = 'done, but the line went dead'; return res.destroy(); }
+    if (route.shop && route.m === 'POST' && trouble.drop > 0 && !entry.agent.startsWith('check/')) { trouble.drop--; entry.note = 'done, but the line went dead'; return res.destroy(); }
     return send(res, route.status ?? 200, value);
   }
 

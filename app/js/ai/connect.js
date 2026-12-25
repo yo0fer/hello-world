@@ -8,7 +8,8 @@ const MESSAGE = {
 };
 export class AIError extends Error { constructor(code, message) { super(MESSAGE[code] ?? message ?? 'The AI could not be reached. Try again in a moment.'); this.code = code; } }
 const GONE = new Set(['not_granted', 'sampling_disabled', 'not_declared', 'capability_disabled', 'capability_removed']);
-const jsonIn = (text) => { for (const t of [text, /```(?:json)?\s*([\s\S]*?)```/.exec(text)?.[1], text.slice(text.search(/[[{]/), Math.max(text.lastIndexOf('}'), text.lastIndexOf(']')) + 1)]) { try { if (t) return JSON.parse(t); } catch { /* try the next reading */ } } throw new AIError('invalid_json'); };
+/** Finds the JSON in what a model wrote. */
+export const jsonIn = (text) => { for (const t of [text, /```(?:json)?\s*([\s\S]*?)```/.exec(text)?.[1], text.slice(text.search(/[[{]/), Math.max(text.lastIndexOf('}'), text.lastIndexOf(']')) + 1)]) { try { if (t) return JSON.parse(t); } catch { /* try the next reading */ } } throw new AIError('invalid_json'); };
 
 /** Returns null, or { kind, name, ask(messages, { tier, onText, signal }) -> text, json(messages, { tier, signal }) -> value }. */
 export async function connect() {

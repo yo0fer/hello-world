@@ -1,0 +1,3 @@
+# Only for exercises 3 to 5. The others need nothing but Python itself.
+openai-agents>=0.30,<1
+mcp>=2.4,<3
