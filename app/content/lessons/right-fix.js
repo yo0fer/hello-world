@@ -1,6 +1,6 @@
 export default {
   why: 'The best consultants talk people out of things. If a setting solves it, a setting is the right answer, and the client will remember who told them.',
-  competencies: ['design'],
+  competencies: ['design', 'diagnosis'],
   outcomes: ['Try the cheap fixes before the clever ones', 'Match a fix to the cause, not to the request', 'Weigh value, effort and risk in five minutes', 'Notice when the honest answer is “not AI” or “not now”'],
   body: [
     `## Start at the bottom of the ladder
@@ -15,7 +15,9 @@ Whatever the problem is, try the fixes in this order. Stop at the first one that
 6. **Build something small.**
 7. **Build something small with a model in it.**
 
-Every step up costs more, breaks more often, and needs somebody to look after it. You will still end up at 5, 6 and 7 often enough.`,
+Every step up costs more, breaks more often, and needs somebody to look after it. You will still end up at 5, 6 and 7 often enough.
+
+If they already have ChatGPT, a [shared project with their own handbook](#lesson-assistant) is step 3. People who like building tend to overlook it.`,
     { type: 'sort', id: 'ladder', ask: 'How far up the ladder does each of these have to go?', bins: [{ id: 'habit', name: 'A habit or a list' }, { id: 'setting', name: 'A setting they already have' }, { id: 'rule', name: 'A small program' }, { id: 'ai', name: 'A program with a model' }], items: [
       { t: 'Appointments are booked online, but no reminders go out. The booking software has a page called “Reminders”.', bin: 'setting', why: 'Ten minutes, no code. Write the text together and switch it on.', no: 'Look at the last sentence again.' },
       { t: 'Two people each think the other one locks the back door.', bin: 'habit', why: 'A name on a list.' },

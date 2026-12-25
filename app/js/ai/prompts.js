@@ -38,6 +38,24 @@ export const mentor = (ai, { context, log: [opening, ...rest], onText, signal })
 /** Feedback on something the learner wrote, against a list of things a good answer does. */
 export const feedback = (ai, { task, rubric, answer, onText, signal }) => ai.ask(`${MENTOR}\n\nThe learner was asked: ${task}\n\nA good answer does these things:\n${rubric.map((r) => '- ' + r).join('\n')}\n\nTheir answer:\n<answer>${answer.slice(0, 6000)}</answer>\n\nSay what works, then the one or two changes that would help most, with an example of better wording. Under 140 words. No headings, no scores.`, { onText, signal });
 
+/** Answers as an assistant that has been given the learner's instructions and one file. Nothing is added that would hide a gap in them. */
+export const answerAs = (ai, { instructions, files, question, signal }) => ai.ask(`Somebody has set up an assistant for a small team. Write the reply that this assistant gives to the message at the end.
+
+The instructions they gave it:
+<instructions>
+${instructions.slice(0, 6000)}
+</instructions>
+
+The one file that they gave it:
+<file>
+${files}
+</file>
+
+The message:
+<message>${question}</message>
+
+Write the assistant's reply and nothing else.`, { tier: 'quick', signal });
+
 /** A developer the learner can direct, the way they would direct a coding agent for a real client. */
 export async function develop(ai, { goal, entry, reference, rules, source, brief, failures, onText, signal }) {
   const methods = reference.map((m) => `${m.signature}\n    ${m.doc}`).join('\n');

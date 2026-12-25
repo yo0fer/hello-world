@@ -1,7 +1,7 @@
 // The exercises a lesson is made of. Each one draws itself, checks itself and remembers what the learner did.
 //
 // draw(x, state, env) -> node.  env: { app, save(state), done(state, score), refresh() }
-import { h, swap, md, inline, codeBlock } from './dom.js';
+import { h, swap, md, inline, codeBlock, copy } from './dom.js';
 import { editor } from './editor.js';
 import { hash32 } from '../engine/rng.js';
 import { num, money } from '../engine/format.js';
@@ -12,11 +12,12 @@ import { questions, sheet } from './views/records.js';
 import { portrait } from './street.js';
 import { bars } from './charts.js';
 import { tick, cross, say } from './parts.js';
-import { feedback } from '../ai/prompts.js';
+import { feedback, answerAs } from '../ai/prompts.js';
+import { judge, practiceAnswer, report, BY } from '../engine/trial.js';
 
 /** What a finished exercise is worth: the first try counts most, but coming back always pays. */
 export const worth = (tries, shown = false) => (shown ? 0.5 : tries <= 1 ? 1 : tries === 2 ? 0.85 : 0.7);
-export const COUNTED = new Set(['quiz', 'number', 'order', 'sort', 'lab', 'talk', 'scene', 'write']);
+export const COUNTED = new Set(['quiz', 'number', 'order', 'sort', 'lab', 'talk', 'scene', 'write', 'trial']);
 const box = (x, name, ...kids) => h('section', { class: 'panel stack exercise', id: 'x-' + x.id, 'aria-label': name }, kids);
 const verdict = (ok, ...kids) => h('div', { class: 'row high verdict', role: 'status', style: { 'flex-wrap': 'nowrap' } }, ok ? tick(true) : cross(), h('div', { class: 'stack tight' }, kids));
 const words = (t) => (t.trim().match(/\S+/g) ?? []).length;
@@ -136,7 +137,48 @@ function table(x, s, env) {
   return h('div', { class: 'stack', id: 'x-' + x.id }, questions(ctx, t, mem, { notes: false, id: x.id }), h('details', null, h('summary', null, `Look at the rows themselves`), sheet(ctx, t, mem)));
 }
 
+/** A document to take along: to read, to copy or to keep as a file. */
+function paper(x, s, env) {
+  const b = h('button', { type: 'button', class: 'second small', onclick: async () => { b.textContent = (await copy(x.text)) ? 'Copied' : 'Select the text to copy it'; setTimeout(() => { b.textContent = 'Copy the text'; }, 1600); } }, 'Copy the text');
+  return h('section', { class: 'stack tight', id: 'x-' + x.id, 'aria-label': x.title }, h('div', { class: 'row apart' }, h('strong', null, x.title), h('div', { class: 'row' }, b, h('button', { type: 'button', class: 'second small', onclick: () => env.app.download(x.file, x.text) }, 'Save as a file'))), h('div', { class: 'paper' }, x.text.split('\n\n').map((t) => h('p', { style: { 'white-space': 'pre-line' } }, t))));
+}
+
+/** The same questions for an assistant, again and again, until every answer can be trusted. */
+function trial(x, s, env) {
+  const { app } = env, live = !!app.model && !app.model.off, answers = (s.answers ??= {}), first = (s.first ??= {}), mine = (s.mine ??= {}), n = x.questions.length;
+  const instructions = () => env.work(x.uses).text ?? '', files = env.block(x.paper).text, by = () => (s.by === 'page' && !live ? 'paste' : s.by ?? 'paste'), status = h('div', { role: 'status', class: 'stack tight' });
+  const ruling = (q) => { const v = judge(q, answers[q.id]); return v && { ...v, ok: v.ok !== !!mine[q.id], own: !!mine[q.id] }; }, right = () => x.questions.filter((q) => ruling(q)?.ok).length, answered = () => x.questions.filter((q) => answers[q.id]).length;
+  const put = (q, text) => { answers[q.id] = text.slice(0, 2500); delete mine[q.id]; const v = judge(q, text); if (v && first[q.id] == null) first[q.id] = v.ok; };
+  const settle = () => { if (s.done || right() < n) { env.save(s); return; } s.by = by(); s.text = report(x.questions, s, instructions()); s.keptAt = app.now(); env.done(s, 1); };
+  const paint = () => swap(status, answered() ? h('p', null, h('strong', null, `${right()} of ${n} are right.`), Object.keys(first).length === n && (s.done || s.rounds > 1 || by() === 'paste') ? ` On the first try it was ${x.questions.filter((q) => first[q.id]).length}.` : '') : null, answered() === n && right() < n ? h('p', null, 'Change your instructions above, and ask all of them again.') : null, s.done ? md(x.after) : null);
+  let busy = false;
+  async function askAll(e) {
+    if (busy) return; if (!instructions().trim()) { swap(status, say('warn', h('p', null, 'Write your instructions first.'))); return; }
+    busy = true; e.currentTarget.disabled = true; s.rounds = (s.rounds ?? 0) + 1;
+    try {
+      for (const [i, q] of x.questions.entries()) {
+        if (by() === 'practice') { put(q, practiceAnswer(q, instructions())); continue; }
+        swap(status, h('p', { class: 'row' }, h('span', { class: 'busy' }), `Question ${i + 1} of ${n}…`)); put(q, await answerAs(app.model, { instructions: instructions(), files, question: q.ask }));
+      }
+      settle();
+    } catch (err) { env.save(s); app.toast(err.message); }
+    busy = false; env.refresh();
+  }
+  const choose = (id, label, about) => h('label', { class: 'tick' }, h('input', { type: 'radio', name: x.id + '-by', id: `${x.id}-by-${id}`, checked: by() === id, onchange: () => { s.by = id; s.answers = {}; s.first = {}; s.mine = {}; s.rounds = 0; env.save(s); env.refresh(); } }), h('span', null, label, h('br'), h('small', null, about)));
+  const row = (q, i) => {
+    const v = ruling(q), out = h('div', { class: 'stack tight', role: 'status' }), show = () => { const r = ruling(q); swap(out, r ? verdict(r.ok, h('p', null, r.own ? (r.ok ? 'You have read it, and it is right.' : 'You have read it, and it is wrong.') : r.say), !r.ok && !r.own && (s.rounds ?? 0) + (by() === 'paste' ? 2 : 0) >= 2 ? h('small', null, q.fix) : null, s.done ? null : h('div', null, h('button', { type: 'button', class: 'plain small', id: `${x.id}-${q.id}-own`, onclick: () => { mine[q.id] ? delete mine[q.id] : (mine[q.id] = true); settle(); env.refresh(); } }, r.own ? 'Go back to the automatic check' : 'I read it, and I disagree'))) : null); };
+    show();
+    const copyIt = h('button', { type: 'button', class: 'plain small', onclick: async () => { copyIt.textContent = (await copy(q.ask)) ? 'Copied' : 'Select the text to copy it'; setTimeout(() => { copyIt.textContent = 'Copy the question'; }, 1600); } }, 'Copy the question');
+    return h('li', { class: 'stack tight trialrow' }, h('div', { class: 'row apart high' }, h('strong', { class: 'grow' }, q.ask), by() === 'paste' && !s.done ? copyIt : null),
+      by() === 'paste' && !s.done ? h('textarea', { id: `${x.id}-${q.id}`, rows: 3, 'aria-label': `The answer to: ${q.ask}`, placeholder: 'Paste the answer here', value: answers[q.id] ?? '', onchange: (e) => { put(q, e.target.value); settle(); show(); paint(); if (s.done) env.refresh(); } }) : v ? h('div', { class: 'well answer' }, answers[q.id]) : null, out);
+  };
+  paint();
+  return box(x, x.title, h('h3', null, x.title), md(x.ask), s.done ? h('p', null, `The answers came from ${BY[s.by] ?? BY.paste}.`) : h('fieldset', { class: 'stack tight' }, h('legend', null, 'Who answers?'), choose('paste', 'ChatGPT or another assistant', 'You ask there, and paste the answers here.'), live ? choose('page', 'The AI on this page', `${app.model.name} gets your instructions, the handbook and each question.`) : null, choose('practice', 'The practice assistant', 'No account and no AI needed.')),
+    by() === 'paste' || s.done ? null : h('div', { class: 'row' }, h('button', { type: 'button', id: x.id + '-ask', onclick: askAll }, answered() ? 'Ask all eight again' : 'Ask all eight')), status, h('ol', { class: 'trial' }, x.questions.map(row)),
+    s.done ? h('div', { class: 'row' }, h('button', { type: 'button', class: 'plain small', id: x.id + '-more', onclick: () => { s.done = false; s.answers = {}; s.first = {}; s.mine = {}; s.rounds = 0; env.save(s); env.refresh(); } }, 'Test another version')) : h('small', null, 'The check looks for words, so it can be wrong. Read every answer yourself.'));
+}
+
 const flow = (x) => h('ol', { class: 'flow', 'aria-label': x.label ?? 'Steps' }, x.steps.map((st) => h('li', { class: st.wait ? 'wait' : null }, h('strong', null, st.name), st.who ? h('small', null, st.who) : null, st.time ? h('b', { class: 'num' }, st.time) : null)));
 const chart = (x) => h('figure', { class: 'panel stack' }, h('figcaption', null, h('strong', null, inline(x.title))), bars(typeof x.rows === 'function' ? x.rows() : x.rows, { type: x.unit ?? 'number', noun: x.noun ?? 'rows' }), x.note ? h('small', null, inline(x.note)) : null);
 
-export const EXERCISES = { quiz, number, order, sort, lab, talk, scene, write, table, flow, chart };
+export const EXERCISES = { quiz, number, order, sort, lab, talk, scene, write, trial, table, paper, flow, chart };

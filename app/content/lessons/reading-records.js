@@ -4,7 +4,7 @@ const r = () => tables().repairs, q = (spec) => query(r(), spec), day = (n) => q
 
 export default {
   why: 'People tell you where to look. Records tell you how often and how much. You need four or five simple questions, not a degree in statistics.',
-  competencies: ['analysis'],
+  competencies: ['analysis', 'diagnosis'],
   outcomes: ['Ask a table a question without writing code', 'Choose between an average and a middle value', 'Split a number until it explains itself', 'Read a one-page profit and loss statement', 'Say what a record cannot tell you'],
   body: [
     `## Before you look at a single number

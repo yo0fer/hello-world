@@ -20,7 +20,7 @@ export default async function lesson(app, parts) {
     p.lessons[id] = { done: app.now(), ...(skipped ? { skipped: true } : { score }) }; app.saveProfile();
     if (!skipped) record(app, 'lesson:' + id, x.competencies.map((c) => ({ c, score, tier: 1, real: false, what: `Lesson: ${i.title}` })));
   };
-  const env = (b) => ({ app, save: () => save(), refresh: () => app.refresh(), done(s, score) { s.done = true; s.score = score; save(); if (!left().length && (!p.lessons[id]?.done || p.lessons[id].skipped)) { finish(); app.say('Lesson finished.'); } } });
+  const env = (b) => ({ app, save: () => save(), refresh: () => app.refresh(), work: (other) => saved.work[other] ?? {}, block: (other) => x.body.find((o) => o.id === other), done(s, score) { s.done = true; s.score = score; save(); if (!left().length && (!p.lessons[id]?.done || p.lessons[id].skipped)) { finish(); app.say('Lesson finished.'); } } });
 
   const body = x.body.map((b) => (typeof b === 'string' ? md(b) : EXERCISES[b.type](b, state(b), env(b))));
   const over = p.lessons[id]?.done, next = nextItem(app, (n) => n.key !== id), here = ROUTE.indexOf(id), before = ROUTE.slice(0, here).reverse().map(item).find((n) => n.kind === 'lesson');

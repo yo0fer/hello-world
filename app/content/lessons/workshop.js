@@ -31,6 +31,8 @@ So begin with the promise, in one sentence: *“In an hour you will have answere
 | 52 to 58 | Everybody writes down: when will I use this next, and on what? | They are |
 | 58 to 60 | One question on a card. Where to find you | They are |
 
+A task that fits into those 25 minutes: everybody makes [one project](#lesson-assistant) with their own hours and prices, and then their neighbor asks it three awkward questions.
+
 People learn from what **they** do. If you are talking for more than twenty of the sixty minutes, cut something.`,
     { type: 'number', id: 'talking', ask: 'How many of the sixty minutes in this plan belong to you alone?', unit: 'minutes', answer: 12, within: 0.5, hint: 'Look at the last column for “You are”.', why: 'Twelve. It will feel far too short while you prepare, and just right on the evening.' },
     { type: 'order', id: 'live', ask: 'Put your seven-minute demonstration in order.', items: ['Show a real email that somebody in the room might have got', 'Ask for an answer without giving any details, and read out how bland it is', 'Add the facts: opening hours, price, the tone you like', 'Read the new answer aloud, and find the mistake in it together', 'Correct it, and say who would send it: a person', 'Now it is their turn, with their own email'], why: 'The bland first answer and the mistake are the two most important moments. They teach people to give facts and to check. A perfect demonstration teaches neither.' },

@@ -11,7 +11,8 @@ export const STAGES = [
     L('sizing', 'What is it costing them?', 20, 'Turn a problem into dollars of profit a month.'),
     C('okafor', 'Your first client: Okafor Heating & Air', 'Interview the people, open the books, and find out why the phone feels quiet.'),
   ] },
-  { id: 'build', name: 'Build things that work', when: 'Weeks 2 to 6', about: 'Small programs that read, decide and act, and that you can prove are reliable.', items: [
+  { id: 'build', name: 'Build things that work', when: 'Weeks 2 to 6', about: 'First an assistant without any code, then small programs that read, decide and act, and that you can prove are reliable.', items: [
+    L('assistant', 'An assistant without code', 45, 'Set up ChatGPT for a small team, and test it with awkward questions.'),
     L('python', 'Just enough Python', 45, 'Read it, change it, and direct an AI that writes it.'),
     L('trigger-decide-act', 'Trigger, decide, act', 20, 'The shape of every automation, and where AI does not belong.'),
     L('asking-models', 'Ask a model for something you can use', 35, 'Sorting, pulling out facts, and checking what comes back.'),
@@ -42,7 +43,7 @@ export const STAGES = [
     L('workshop', 'Run a workshop people use', 30, 'Sixty minutes, and everybody leaves with something that works.'),
     R('workshop', 'Run one workshop for real people', 'A library, a chamber of commerce, a church hall. Five people are enough.'),
     L('application', 'Tell the truth well', 25, 'The answer about a real result, a link and two testimonials.'),
-    R('apply', 'Apply to OpenWorks', 'Around week 8. Keep working while you wait.'),
+    R('apply', 'Apply to OpenWorks', 'Around week 9. Keep working while you wait.'),
   ] },
   { id: 'pro', name: 'Work on your own', when: 'Weeks 8 to 12', about: 'Bigger systems, harder clients, less help.', items: [
     L('teams-of-agents', 'More than one agent', 35, 'When splitting the work helps, and when it only adds cost.'),
@@ -55,7 +56,7 @@ export const STAGES = [
   ] },
 ];
 /** The order to do things in. Building, selling and real work overlap on purpose. */
-export const ROUTE = ['first-visit', 'interviewing', 'follow-the-work', 'reading-records', 'sizing', 'client:okafor', 'python', 'trigger-decide-act', 'asking-models', 'right-fix', 'pricing', 'agreeing', 'testing-models', 'when-things-break', 'first-real', 'measuring', 'rules', 'client:lakeline', 'baseline', 'real:project', 'grounding', 'launch', 'client:brightcrumb', 'client:juniper', 'workshop', 'real:workshop', 'marketing', 'handover', 'application', 'real:apply', 'agents', 'connections', 'client:ironwood', 'teams-of-agents', 'local-models', 'watching', 'client:harbor', 'practice', 'capstone', 'final:stranger'];
+export const ROUTE = ['first-visit', 'interviewing', 'follow-the-work', 'reading-records', 'sizing', 'client:okafor', 'assistant', 'python', 'trigger-decide-act', 'asking-models', 'right-fix', 'pricing', 'agreeing', 'testing-models', 'when-things-break', 'first-real', 'measuring', 'rules', 'client:lakeline', 'baseline', 'real:project', 'grounding', 'launch', 'client:brightcrumb', 'client:juniper', 'workshop', 'real:workshop', 'marketing', 'handover', 'application', 'real:apply', 'agents', 'connections', 'client:ironwood', 'teams-of-agents', 'local-models', 'watching', 'client:harbor', 'practice', 'capstone', 'final:stranger'];
 export const ITEMS = STAGES.flatMap((s) => s.items.map((i) => ({ ...i, stage: s.id })));
 export const item = (key) => ITEMS.find((i) => i.key === key);
 export const linkTo = (i) => (i.kind === 'lesson' ? `#lesson-${i.id}` : i.kind === 'client' ? `#client-${i.id}` : i.kind === 'final' ? '#client-new' : '#ready');

@@ -15,7 +15,7 @@ Your first real project has one purpose: **one person whose week got better, and
 - **Somebody who already complains** about something. You will not have to persuade them.
 - **Something that happens every week.** Otherwise there is nothing to count after a month.
 - **Something harmless.** If it goes wrong, somebody is annoyed for ten minutes, and that is all.
-- **Something you can finish in ten to twenty hours.**
+- **Something you can finish in ten to twenty hours.** An [assistant without code](#lesson-assistant), with their own papers and tested with their own awkward questions, is often ready after one afternoon.
 
 It does not have to be a business. A youth soccer club, a food bank, a church office, a choir, a family member with a workshop: they all have lists, reminders and forms. The OpenWorks form accepts client, personal and community projects.`,
     { type: 'sort', id: 'choose', ask: 'Good first project, or not?', bins: [{ id: 'good', name: 'A good first one' }, { id: 'later', name: 'Later, or never' }], items: [

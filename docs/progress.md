@@ -6,16 +6,15 @@ A note for whoever continues, including an assistant that has never seen this pr
 
 - The simulator: six written clients, and a generator for clients nobody has seen, in 24 trades.
 - Interviews, records, findings, proposals with negotiation, building in real Python, automatic tests, a pilot with a true before-and-after comparison, the report and the debrief.
-- 30 lessons with 24 coding exercises and well over 100 smaller ones, checked automatically.
+- 31 lessons with 24 coding exercises and well over 100 smaller ones, checked automatically. One of them sets up an assistant in ChatGPT without code, and tests it.
 - The mentor, spoken conversations, skills assessment, portfolio, and the page for real clients, workshops and the application.
 - The help page: settings, AI, backup.
 - The local lab (`lab/`): the academy on your own computer, an AI of your choice, a practice web service, five exercises with automatic checks, and programs from the page as ordinary Python files. `lab/README.md` explains it.
 
 ## Still to do
 
-1. Remaining checks in a browser, at phone, tablet and desktop size, light and dark.
-2. `docs/strategy.md`, a fresh `docs/architecture.md`, `README.md`.
-3. A full run from start to finish, then publishing the hosted page.
+1. `docs/strategy.md`, a fresh `docs/architecture.md`, `README.md`.
+2. A last run from start to finish, then publishing the hosted page.
 
 ## Not checked, because it was not possible here
 
@@ -27,6 +26,7 @@ A note for whoever continues, including an assistant that has never seen this pr
 ```
 npm run setup      # once: Python for the browser, 17 MB
 npm test           # everything, about 40 seconds. For the lab's exercises 3 to 5, first see lab/README.md
+npm run browser    # every page and every client in a real browser, about 65 seconds. Needs Playwright with Chromium
 npm run validate   # the fairness rules for clients
 ```
 

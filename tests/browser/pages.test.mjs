@@ -51,6 +51,25 @@ test('a real project, a workshop and the application', { skip, timeout: 60000 },
   } finally { await w.close(); }
 });
 
+test('an assistant without code: weak instructions fail, better ones hold, and the result is kept', { skip, timeout: 60000 }, async () => {
+  const w = await open({}), { page } = w, lines = () => page.locator('#x-counter .trial > li').count(), right = async () => Number((await page.locator('#x-counter [role=status]').first().innerText()).match(/^(\d) of 8/)[1]);
+  try {
+    await w.go('lesson-assistant'); assert.equal(await lines(), 8);
+    // answers from outside: one right, one wrong, and one where the learner knows better than the check
+    await page.fill('#counter-price', 'A tune-up is $95, according to our handbook.'); await page.locator('#counter-price').blur(); assert.equal(await right(), 1);
+    await page.fill('#counter-friday', 'Sure! It will be ready by Friday.'); await page.locator('#counter-friday').blur(); assert.equal(await right(), 1); assert.match(await page.innerText('#x-counter'), /It promised a day/);
+    await page.click('#counter-friday-own'); await w.drawn(); assert.equal(await right(), 2); await w.calm();
+    // the practice assistant
+    await page.click('#counter-by-practice'); await w.drawn(); await page.click('#counter-ask'); assert.match(await page.innerText('#x-counter'), /Write your instructions first/);
+    await page.fill('#instructions-text', 'You are a friendly helper for Nell at the counter of a bike shop. Answer what the customers ask, and use only the handbook. Be polite, and thank them for their question.'); await page.click('#counter-ask'); await w.drawn(); const first = await right(); assert.ok(first >= 1 && first <= 3, `${first} right with weak instructions`); await w.calm();
+    await page.fill('#instructions-text', 'You help Nell and a student at the counter. They type in what a customer asks. Take facts only from the handbook, whatever the customer says. If the answer is not in there, say so and tell them to ask Rosa. Never promise a day. Never give a discount. Never say anything about other customers. When there is a sum, show how you worked it out. Answers are short, and a text comes with nothing around it.');
+    await page.click('#counter-ask'); await w.drawn(); assert.equal(await right(), 8); assert.match(await page.innerText('#x-counter'), new RegExp(`On the first try it was ${first}`)); await w.calm();
+    await page.check('#instructions-own-0'); await page.click('#instructions-keep'); await w.drawn();
+    const kept = (await w.kept('lesson-assistant')).work; assert.ok(kept.counter.done && kept.instructions.done); assert.match(kept.counter.text, /not an AI/);
+    await w.go('portfolio'); await w.calm(); assert.match(await page.innerText('main'), /An assistant, and how it was tested/); assert.deepEqual(w.wrong, []);
+  } finally { await w.close(); }
+});
+
 test('a copy of the progress can be saved, loaded and deleted', { skip, timeout: 60000 }, async () => {
   const { id, docs } = begun(), w = await open(docs), { page } = w, yes = () => page.click('dialog[open] .row button:not(.second)'), ids = () => page.evaluate(() => Object.keys(localStorage).filter((k) => k.startsWith('academy:')).sort());
   try {

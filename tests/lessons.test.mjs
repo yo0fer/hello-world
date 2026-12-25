@@ -9,7 +9,7 @@ import { ask } from '../app/js/engine/interview.js';
 import { startPython } from '../lab/python-host.mjs';
 
 const only = process.env.LESSON?.split(','), lessons = ITEMS.filter((i) => i.kind === 'lesson' && (!only || only.includes(i.id))), known = new Set(COMPETENCIES.map((c) => c.id));
-const TYPES = new Set(['quiz', 'number', 'order', 'sort', 'lab', 'talk', 'scene', 'write', 'table', 'flow', 'chart']);
+const TYPES = new Set(['quiz', 'number', 'order', 'sort', 'lab', 'talk', 'scene', 'write', 'trial', 'table', 'paper', 'flow', 'chart']);
 let py = null; const python = async () => (py ??= await startPython()); after(() => py?.stop());
 
 test('the route names every lesson, client and real step exactly once', () => {
@@ -22,7 +22,7 @@ for (const i of lessons) test(`lesson: ${i.id}`, async (t) => {
   const x = (await import(`../app/content/lessons/${i.id}.js`)).default;
   assert.ok(x.why?.length > 40 && x.outcomes?.length >= 3, 'says why it matters and what you can do afterwards'); assert.ok(x.competencies.length && x.competencies.every((c) => known.has(c)), 'counts towards real competencies');
   const blocks = x.body.filter((b) => typeof b !== 'string'), text = x.body.filter((b) => typeof b === 'string').join('\n'), ids = blocks.map((b) => b.id).filter(Boolean);
-  assert.equal(new Set(ids).size, ids.length, 'exercise ids are unique'); assert.ok(blocks.filter((b) => !['table', 'flow', 'chart'].includes(b.type)).length >= 3, 'has at least three exercises');
+  assert.equal(new Set(ids).size, ids.length, 'exercise ids are unique'); assert.ok(blocks.filter((b) => !['table', 'paper', 'flow', 'chart'].includes(b.type)).length >= 3, 'has at least three exercises');
   assert.doesNotMatch(text, /—|\bsynerg|\bleverage\b|game.?chang|cutting.?edge|unlock/i, 'plain words');
   for (const [, href] of text.matchAll(/\]\((#[^)]+)\)/g)) { const id = href.replace(/^#lesson-/, ''); if (href.startsWith('#lesson-')) assert.ok(item(id), `the link to ${href} leads somewhere`); }
   for (const b of blocks) {
@@ -36,6 +36,8 @@ for (const i of lessons) test(`lesson: ${i.id}`, async (t) => {
       for (const c of b.checks ?? []) { assert.ok(c.name && (c.min ?? c.max ?? c.has ?? c.not) != null, b.id); for (const r of [c.has, c.not]) if (r) assert.doesNotThrow(() => new RegExp(r, 'i'), `${b.id}: ${c.name}`); }
       const t = b.outline ?? '', n = (t.match(/\S+/g) ?? []).length; if (t) assert.ok((b.checks ?? []).some((c) => (c.min != null && n < c.min) || (c.has && !new RegExp(c.has, 'i').test(t))), `${b.id}: the empty outline does not pass by itself`);
     }
+    if (b.type === 'trial') { assert.equal(blocks.find((y) => y.id === b.uses)?.type, 'write', 'the instructions are written in this lesson'); assert.equal(blocks.find((y) => y.id === b.paper)?.type, 'paper', 'and there is something to answer from'); }
+    if (b.type === 'paper') assert.ok(b.title && b.text.length > 100 && /\.(txt|md|csv)$/.test(b.file), b.id);
     if (b.type === 'talk') { const p = b.client.people.find((y) => y.id === b.person); for (const g of b.goals) { const f = p.facts.find((y) => y.id === g.fact); assert.ok(f, g.fact); } const eng = newEngagement(b.client, { id: 't' }); for (const s of ['What happens when Abe has finished a bike?', 'What makes a Friday so busy?', 'What do people ring you about?']) ask(b.client, eng, b.person, s, {}); assert.ok(b.goals.every((g) => eng.facts[g.fact]), `${b.id}: three good questions are enough`); }
     if (b.type === 'lab') await t.test(`lab: ${b.id}`, async () => {
       const host = await python(), run = (source) => host.exercise({ source, check: b.check, data: b.data }), first = await run(b.starter), best = await run(b.solution);
