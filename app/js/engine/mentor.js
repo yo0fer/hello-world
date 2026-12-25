@@ -2,7 +2,7 @@
 // It does not know what is really wrong at a client, so it cannot give it away.
 import { interviewReview } from './interview.js';
 import { personOf } from './engagement.js';
-import { mechanism, quiet } from './findings.js';
+import { mechanism, quiet, inWords } from './findings.js';
 import { solution, offerLine } from './proposal.js';
 import { WEEKS } from './pilot.js';
 import { list, plural, pct, money } from './format.js';
@@ -91,7 +91,7 @@ export function situation({ client, eng, project = null }) {
   const who = (id) => personOf(client, id)?.name ?? 'the records', met = client.people.filter((p) => eng.people[p.id].asked), rest = client.people.filter((p) => !eng.people[p.id].asked), lines = [], add = (...x) => lines.push(...x);
   add(`Client (fictional, for practice): ${client.name}, ${client.industry}, ${client.place}. Difficulty ${client.tier} of 4. Day ${eng.day + 1}, ${(eng.minutes / 60).toFixed(1)} hours used.`, `What the owner asked for: ${client.brief.ask.replace(/\s+/g, ' ').slice(0, 900)}`, `Stage: ${eng.stage}.`);
   add(`Talked to: ${met.map((p) => `${p.name}, ${p.role} (${plural(eng.people[p.id].asked, 'question')}, trust ${eng.people[p.id].trust.toFixed(0)} of 10)`).join('; ') || 'nobody yet'}. Not yet: ${rest.map((p) => `${p.name}, ${p.role}`).join('; ') || 'nobody'}.`);
-  if (eng.pins.length) add('Notes so far:', ...eng.pins.slice(-30).map((p) => `- ${p.title}${p.answer ? `: ${p.answer}` : ''} (${p.person ? who(p.person) + (p.kind === 'saw' ? ', seen by the learner' : '') : 'records'})`));
+  if (eng.pins.length) add('Notes so far:', ...eng.pins.slice(-30).map((p) => `- ${inWords(p)} (${p.person ? who(p.person) + (p.kind === 'saw' ? ', seen by the learner' : '') : 'records'})`));
   if (eng.findings.length) add('Findings the learner has written:', ...eng.findings.map((f) => `- ${mechanism(f.mechanism)?.name ?? 'no cause yet'}: ${f.words || 'no words yet'} ${f.monthly ? `Estimated at ${money(f.monthly)} a month.` : 'Not sized.'} Evidence attached: ${f.pins.length}.`));
   const p = project?.agreed ?? project?.rounds?.at(-1)?.offer ?? project?.proposal; if (p?.solution) add(`Proposal: ${solution(p.solution)?.name}. ${offerLine(p)}.`);
   for (const r of project?.rounds ?? []) add(`Round ${r.round} (${r.decision}): ${r.lines.map((l) => `${who(l.by)}: “${l.text}”`).join(' ')}`);

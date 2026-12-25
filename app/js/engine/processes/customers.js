@@ -65,7 +65,7 @@ export function history(ctx, p) {
     return { month: monthName(m), channel: c.name, spend, clicks: Math.round(spend / c.perClick * (0.9 + 0.2 * u(s, m, c.name, 'clicks'))), orders: r.orders, credited: round2(r.sales), new_customers: r.fresh };
   })));
   addTable(ctx, {
-    id: 'customers', title: 'Customer list', noun: 'customers', system: p.listSystem ?? 'Loyalty program', about: 'Everyone who has bought, with permission to market to them.',
+    id: 'customers', title: 'Customer list', noun: 'customers', dated: false, system: p.listSystem ?? 'Loyalty program', about: 'Everyone who has bought, with permission to market to them.',
     columns: ['id|Customer|id', 'name|Name|text', 'first_order|First order|date', 'last_order|Last order|date', 'days_quiet|Days since last order|number', 'orders_12m|Orders, 12 months|number', 'spent_12m|Spent, 12 months|money', 'marketing_ok|Agreed to marketing|category', 'opted_out|Opted out|category'],
   }, base.map((c) => ({ id: c.id, name: c.name, first_order: c.first_order, last_order: c.last_order, days_quiet: c.quiet, orders_12m: c.orders_12m, spent_12m: c.spent_12m, marketing_ok: c.marketing_ok ? 'yes' : 'no', opted_out: c.opted_out ? 'yes' : 'no' })));
   // Money spent showing ads to people already on their way in.

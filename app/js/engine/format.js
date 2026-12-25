@@ -30,4 +30,4 @@ export const mean = (xs) => (xs.length ? xs.reduce((a, b) => a + b, 0) / xs.leng
 export const sum = (xs, f = (x) => x) => xs.reduce((a, x) => a + f(x), 0);
 export const round2 = (n) => Math.round(n * 100) / 100;
 /** A plain number with just enough decimals to be useful. */
-export const niceNumber = (n) => (n == null || Number.isNaN(n) ? '–' : num(n, Number.isInteger(n) || Math.abs(n) >= 100 ? 0 : 1));
+export const niceNumber = (n) => (n == null || Number.isNaN(n) ? '–' : num(n, Number.isInteger(n) || Math.abs(n) >= 100 ? 0 : 1).replace(/\.0$/, ''));

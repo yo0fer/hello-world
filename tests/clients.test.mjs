@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { clients } from './helpers.mjs';
 import { validate } from '../app/js/engine/validate.js';
 import { buildWorld } from '../app/js/engine/world.js';
-import { query, span } from '../app/js/engine/explore.js';
+import { query, span, period } from '../app/js/engine/explore.js';
 import { seal, unseal } from '../app/js/engine/sealed.js';
 import { sum } from '../app/js/engine/format.js';
 
@@ -48,5 +48,13 @@ test('the explorer groups, filters and shares correctly', () => {
   assert.deepEqual(query(table, { op: 'count', by: 'at:weekday' }).rows.map((r) => r.label), ['Monday', 'Tuesday', 'Wednesday']);
   assert.equal(query(table, { op: 'count', where: [{ f: 'kind', empty: true }] }).all.value, 1);
   assert.equal(query(table, { op: 'avg', field: 'amount', where: [{ f: 'kind', is: ['zzz'] }] }).all.n, 0);
-  assert.match(query(table, { op: 'share', is: [{ f: 'kind', is: ['a'] }] }).sentence, /Share of visits where Kind is a: 50%/);
+  const said = (spec, t = table) => query(t, spec).sentence;
+  assert.equal(said({ op: 'share', is: [{ f: 'kind', is: ['a'] }] }), 'For 50% of visits, Kind is a (October 5 to October 7, 2026).');
+  assert.equal(said({ op: 'count', where: [{ f: 'at:weekday', is: [1] }, { f: 'kind', not: ['b'] }] }), '1 visit where When is on a Monday and Kind is not b, out of 4 (October 5 to October 7, 2026).');
+  assert.equal(said({ op: 'avg', field: 'amount', where: [{ f: 'at:hour', is: [9] }] }), 'Amount: $20 on average, for 2 visits where When is between 9 am and 10 am (October 5 to October 7, 2026).');
+  assert.equal(said({ op: 'median', field: 'amount', where: [{ f: 'kind', is: ['zzz'] }] }), 'There are no visits where Kind is zzz (October 5 to October 7, 2026).');
+  assert.equal(said({ op: 'sum', field: 'amount', where: [{ f: 'kind', empty: true }] }), 'Amount: $0.00 in total, for 1 visit where Kind is blank (October 5 to October 7, 2026).');
+  assert.deepEqual([period(table).length, period(table).short], ['3 days', 'October 2026']);
+  // A list of customers has dates in it, but it does not run from the first of them to the last.
+  const list = { ...table, dated: false }; assert.equal(period(list), null); assert.equal(query(list, { op: 'count', per: 'month' }).all.value, 4); assert.equal(said({ op: 'count', per: 'month' }, list), '4 visits.');
 });

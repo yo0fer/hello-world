@@ -1,6 +1,6 @@
 // Tables, statements and documents, and a way to question a table without writing code.
 import { h } from '../dom.js';
-import { query, OPS, DATE_PARTS, column, figure, value } from '../../engine/explore.js';
+import { query, OPS, DATE_PARTS, column, figure, value, period } from '../../engine/explore.js';
 import { csv } from '../../engine/tables.js';
 import { num } from '../../engine/format.js';
 import { monthName } from '../../engine/dates.js';
@@ -27,7 +27,7 @@ export default function records(ctx) {
   const want = mem.record ?? tables[0]?.id ?? docs[0]?.id, table = tables.find((t) => t.id === want), doc = !table && docs.find((d) => d.id === want);
   const open = (id) => { mem.record = id; mem.page = 0; mem.spec = null; mem.asked = null; app.refresh(); };
   const link = (id, name, about) => h('li', null, h('a', { href: `#client-${client.id}-records`, id: 'open-' + id, 'aria-current': id === want ? 'true' : null, onclick: (e) => { e.preventDefault(); open(id); }, style: { 'grid-template-columns': 'minmax(0,1fr)' } }, h('span', null, h('strong', null, name), h('br'), h('small', null, about))));
-  const shelf = h('div', { class: 'three' }, h('section', { class: 'stack tight' }, h('h2', null, 'From their systems'), h('ul', { class: 'lines' }, tables.map((t) => link(t.id, t.title, t.statement ? t.system : `${num(t.rows.length)} rows, ${t.system.toLowerCase()}`))), Object.keys(world.tables).length > tables.length ? h('small', null, 'Some records only turn up when somebody mentions them.') : null), h('section', { class: 'stack tight' }, h('h2', null, 'Papers and messages'), h('ul', { class: 'lines' }, docs.map((d) => link(d.id, d.title, d.type === 'reviews' ? 'Written by customers' : d.from ? `From ${d.from}` : d.type)))));
+  const shelf = h('div', { class: 'three' }, h('section', { class: 'stack tight' }, h('h2', null, 'From their systems'), h('ul', { class: 'lines' }, tables.map((t) => link(t.id, t.title, t.statement ? t.system : [`${num(t.rows.length)} rows`, period(t)?.short, t.system.toLowerCase()].filter(Boolean).join(', ')))), Object.keys(world.tables).length > tables.length ? h('small', null, 'Some records only turn up when somebody mentions them.') : null), h('section', { class: 'stack tight' }, h('h2', null, 'Papers and messages'), h('ul', { class: 'lines' }, docs.map((d) => link(d.id, d.title, d.type === 'reviews' ? 'Written by customers' : d.from ? `From ${d.from}` : d.type)))));
 
   if (doc) {
     if (!eng.read.includes(doc.id)) { eng.read.push(doc.id); save(); }
@@ -48,7 +48,7 @@ export function sheet({ app, client }, t, mem) {
 
 /** The question builder. Every choice reads as part of one sentence. */
 export function questions({ app, client, eng, save }, t, mem, { notes = true } = {}) {
-  const spec = (mem.spec ??= { op: 'count', by: '', where: [] }), again = () => { mem.asked = null; app.refresh(); }, set = (k, v) => { spec[k] = v; again(); };
+  const runs = period(t), spec = (mem.spec ??= { op: 'count', by: '', where: [] }), again = () => { mem.asked = null; app.refresh(); }, set = (k, v) => { spec[k] = v; again(); };
   const values = (key) => { const c = column(t, key); if (key.includes(':') || !isNum(c)) { const m = new Map(); for (const r of t.rows) { const v = value(r, key) ?? ''; m.set(v, (m.get(v) ?? 0) + 1); } return [...m].sort((a, b) => b[1] - a[1]).slice(0, 60).map(([v]) => v); } return null; };
   const parts = t.columns.flatMap((c) => (isDate(c) ? Object.entries(DATE_PARTS).filter(([p]) => p !== 'hour' || c.type === 'datetime').map(([p, name]) => ({ id: `${c.key}:${p}`, name: `${c.label}, ${name}` })) : c.type === 'id' ? [] : [{ id: c.key, name: c.label }]));
   const groups = parts.filter((p) => { const c = column(t, p.id); return p.id.includes(':') || isNum(c) || c.type === 'category' || new Set(t.rows.slice(0, 400).map((r) => r[c.key])).size <= 40; }), numbers = t.columns.filter(isNum).map((c) => ({ id: c.key, name: c.label }));
@@ -69,11 +69,11 @@ export function questions({ app, client, eng, save }, t, mem, { notes = true } =
     h('div', { class: 'three asks' },
       field('What do you want to know?', h('select', { id: 'op', onchange: (e) => { spec.op = e.target.value; if (spec.op === 'share') spec.is ??= [start(groups[0].id)]; again(); } }, options(Object.entries(OPS).filter(([k]) => numbers.length || ['count', 'share'].includes(k)).map(([id, n]) => ({ id, name: id === 'count' ? `How many ${t.noun}` : id === 'share' ? `What share of ${t.noun}…` : n })), spec.op))),
       ['sum', 'avg', 'median'].includes(spec.op) ? field('Of which number?', h('select', { id: 'field', onchange: (e) => set('field', e.target.value) }, options(numbers, spec.field ?? numbers[0]?.id))) : null,
-      ['count', 'sum'].includes(spec.op) ? field('Over what time?', h('select', { id: 'per', onchange: (e) => set('per', e.target.value) }, options([{ id: '', name: 'All of it' }, { id: 'day', name: 'Per day' }, { id: 'week', name: 'Per week' }, { id: 'month', name: 'Per month' }], spec.per))) : null,
+      runs && ['count', 'sum'].includes(spec.op) ? field('Over what time?', h('select', { id: 'per', onchange: (e) => set('per', e.target.value) }, options([{ id: '', name: 'All of it' }, { id: 'day', name: 'Per day' }, { id: 'week', name: 'Per week' }, { id: 'month', name: 'Per month' }], spec.per))) : null,
       field('Split by', h('select', { id: 'by', onchange: (e) => set('by', e.target.value) }, options([{ id: '', name: 'Do not split' }, ...groups], spec.by)))),
     spec.op === 'share' ? h('div', { class: 'stack tight' }, h('strong', null, '…where'), spec.is.map((f, i) => filter(f, i, spec.is, 'is'))) : null,
     h('div', { class: 'stack tight' }, spec.where.length ? h('strong', null, 'Only count rows where') : null, spec.where.map((f, i) => filter(f, i, spec.where, 'where')), h('div', null, h('button', { type: 'button', class: 'plain small', id: 'add-filter', onclick: () => { spec.where.push(start(groups[0].id)); again(); } }, spec.where.length ? 'Add another condition' : 'Only look at some of the rows'))),
-    h('div', { class: 'stack tight' }, h('p', null, h('span', { class: 'big' }, Number.isFinite(r.all.value) ? figure(r.type, r.all.value) : 'No data')), h('p', { class: 'soft' }, r.title + (r.all.n !== t.rows.length || spec.op !== 'count' ? `. From ${num(r.all.n)} ${t.noun}.` : '.'))),
+    h('div', { class: 'stack tight' }, h('p', null, h('span', { class: 'big' }, Number.isFinite(r.all.value) ? figure(r.type, r.all.value) : 'No data')), h('p', { class: 'soft' }, r.title + (r.all.n !== t.rows.length || spec.op !== 'count' ? `. From ${num(r.all.n)} ${t.noun}.` : '.'), runs ? h('span', { id: 'runs' }, ` The records run from ${runs.text}: ${runs.length}.`) : null)),
     answerChart(t, r, { onPick: spec.by && r.rows[0]?.filter ? (x) => { spec.where.push(x.filter); spec.by = ''; again(); } : null }), r.rows.length ? h('small', null, 'Pick a bar to look only at those rows.') : null,
     h('div', { class: 'row' }, !notes ? null : h('button', { type: 'button', id: 'pin', disabled: pinned, onclick: () => { pin(eng, { kind: 'data', spec: ready, table: t.id, title: r.sentence }); save(); app.toast('Added to your notes.'); app.refresh(); } }, pinned ? 'In your notes' : 'Add to your notes'), spec.where.length || spec.by || spec.op !== 'count' ? h('button', { type: 'button', class: 'plain', onclick: () => { mem.spec = null; again(); } }, 'Start over') : null));
 }

@@ -73,8 +73,8 @@ There are three kinds of run: practice cases that the learner may look at, hidde
 | Step | Files | What decides |
 |---|---|---|
 | Talk to people | `interview.js`, `topics.js` | Every fact has a gate: trust, something learned before, evidence shown, the way of asking. The rules decide what is said. An AI only decides how. |
-| Read the records | `tables.js`, `explore.js` | Nothing is pointed out. The learner asks the tables. |
-| Say what is wrong | `findings.js` | Cause, evidence from people *and* records, monthly cost |
+| Read the records | `tables.js`, `explore.js` | Nothing is pointed out. The learner asks the tables. An answer is a sentence that can be read aloud, with the time it covers. The learner may put it in other words, and the source stays with it. |
+| Say what is wrong | `findings.js` | Cause, evidence from people *and* records, monthly cost. When the cost is off, the mentor names the half of the sum to look at again, never the right number. |
 | Propose and negotiate | `proposal.js` | The owner's worries, budget and patience. After a handful of rounds it is a no. |
 | Build and test | `runner.js`, `surfaces/`, `practice.js` | Behavior with cases that the learner has not seen. Anything that could harm a customer stops the launch. |
 | Go live | `pilot.js`, `everyday.js`, `reading.js` | Four weeks, with something going wrong in each. Fixes that are no program have their own obstacles. A choice that promises an alarm (`alert`) is tested with one request more, which counts for nothing else. |

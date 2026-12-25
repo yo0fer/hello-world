@@ -4,7 +4,7 @@ import { clients } from './helpers.mjs';
 import { read } from '../app/js/engine/topics.js';
 import { newEngagement, allFacts, pin, learn } from '../app/js/engine/engagement.js';
 import { ask } from '../app/js/engine/interview.js';
-import { reviewDiagnosis } from '../app/js/engine/findings.js';
+import { reviewDiagnosis, offHalf, assess } from '../app/js/engine/findings.js';
 import { buildWorld } from '../app/js/engine/world.js';
 import { QUESTIONS } from '../app/js/engine/validate.js';
 
@@ -63,3 +63,12 @@ for (const client of clients) {
     assert.equal(pin(eng, { kind: 'data', spec: {}, title: 'same' }), pin(eng, { kind: 'data', spec: {}, title: 'same' }));
   });
 }
+
+test('when a figure is off, the mentor names the half of the sum to look at again, and no number', () => {
+  const world = { tables: {}, books: { grossShare: 0.5 }, costs: { 'no-shows': 2000 }, facts: {} }, truth = { id: 't', mechanism: 'no-shows', proof: { people: [], data: [] }, sizing: [{ label: 'a', value: 40 }, { label: 'b', value: 0.5, type: 'percent' }, { label: 'c', value: 200, type: 'money' }, { label: 'd', book: 'grossShare', type: 'percent' }] };
+  const half = (steps, kind = 'sales') => offHalf(world, truth, { kind, steps: steps.map(String) }), line = (steps, monthly) => assess({ truths: [truth], tier: 1 }, world, { pins: [] }, { id: 'f', mechanism: 'no-shows', kind: 'sales', steps, monthly }).lines[1];
+  assert.equal(half([40, 50, 200, 50]), null); assert.equal(half([80, 25, 200, 50]), null, 'the same sum, taken apart differently');
+  assert.equal(half([20, 50, 200, 50]), 'often'); assert.equal(half([40, 50, 130, 50]), 'worth'); assert.equal(half([20, 50, 90, 50]), null, 'both halves are off'); assert.equal(half([40, '', 200, 50]), null);
+  assert.match(line([20, 50, 200, 50], 1000), /on the low side.*first two numbers/); assert.match(line([40, 50, 130, 50], 1300), /low side.*last two numbers/s); assert.match(line([40, 50, 2000, 50], 20000), /several times too big.*last two numbers/s);
+  for (const l of [line([20, 50, 200, 50], 1000), line([40, 50, 130, 50], 1300)]) assert.ok(!/\d/.test(l), l);
+});

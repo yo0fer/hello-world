@@ -7,6 +7,9 @@ import { PARCEL, SOURCE } from '../../app/js/py/parcel.js';
 import { startPython } from '../../lab/python-host.mjs';
 import { deliver, investigate, negotiate, offer, report, sealedSolution } from '../play.mjs';
 import { solution } from '../../app/js/engine/proposal.js';
+import { newEngagement } from '../../app/js/engine/engagement.js';
+import { buildWorld } from '../../app/js/engine/world.js';
+import { period } from '../../app/js/engine/explore.js';
 import { clients, clone } from '../helpers.mjs';
 import { open, skip, start, stop } from './window.mjs';
 
@@ -48,6 +51,20 @@ test('an exercise says what is wrong with an answer, and accepts every answer th
     const which = (await body('interviewing')).find((b) => b.id === 'which'); assert.ok(which.items.some((x) => Array.isArray(x.bin)));
     for (const n of [0, 1]) { await w.go('home'); await page.evaluate(() => window.academy.store.put('lesson-interviewing', { v: 1, work: {} })); await page.reload(); await w.go('lesson-interviewing'); for (const [i, x] of which.items.entries()) { const bins = [x.bin].flat(); await page.selectOption(`#which-${i}`, bins[n] ?? bins[0]); } await page.click('#which-check'); await w.drawn(); assert.equal(await page.locator('#which-check').count(), 0, `answer ${n + 1} is not accepted`); }
     await w.calm(); assert.deepEqual(w.wrong, []);
+  } finally { await w.close(); }
+});
+
+test('a record says how long it runs, goes into a finding in the learner’s own words, and from there to the people', { skip, timeout: 60000 }, async () => {
+  const c = clients[0], eng = newEngagement(clone(c)), logs = Object.values(buildWorld(c).tables).filter((t) => !t.statement && period(t)?.months > 1.5); eng.open.push(...logs.map((t) => t.id).filter((id) => !eng.open.includes(id)));
+  const w = await open({ ['eng-' + c.id]: eng }, { size: [360, 780] }), { page } = w, runs = period(logs[0]), own = 'Three in ten wait a <b>week</b> & more';
+  try {
+    await w.go(`client-${c.id}-records`); await page.click('#open-' + logs[0].id); await w.drawn(); assert.match(await page.locator('#runs').innerText(), new RegExp(`${runs.text}: ${runs.length}`)); await page.selectOption('#per', 'month'); await w.drawn(); await page.click('#pin'); await w.calm();
+    await w.go(`client-${c.id}-findings`); await page.click('#new-finding'); await w.drawn(); await page.selectOption('#mechanism', { index: 1 }); await w.drawn(); assert.equal(await page.locator('#months').count(), 0); await page.locator('[id^=evidence-]').first().check();
+    assert.match(await page.locator('#months').innerText(), /Divide a total by [\d.]+, or choose “Per month”/); await page.locator('details:has([id^=own-]) summary').click(); await page.locator('[id^=own-]').fill(own); await page.locator('[id^=own-]').dispatchEvent('change'); await w.calm();
+    await page.click('#done'); await w.drawn(); assert.ok((await page.locator('.pins').innerText()).includes(own)); await page.click('#review'); await w.drawn(); await page.click('text=Take it to them'); await page.waitForSelector('#question'); await w.drawn();
+    const table = () => page.locator('details:has(#show) summary').innerText(); assert.match(await table(), /\(1\)/); assert.ok(await page.locator('#show input:checked').isVisible()); assert.ok((await page.locator('#show').innerText()).includes(own));
+    await page.click(`#who-${c.people.at(-1).id}`); await w.drawn(); assert.match(await table(), /\(1\)/, 'the record is left behind on the way to somebody else'); await page.fill('#question', 'What do you make of this?'); await page.click('#ask'); await w.drawn(); assert.doesNotMatch(await table(), /\(1\)/);
+    await w.go(`client-${c.id}-findings`); assert.equal(await page.locator('text=Take it to them').count(), 0); await w.calm(); assert.deepEqual(w.wrong, []);
   } finally { await w.close(); }
 });
 

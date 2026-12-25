@@ -2,7 +2,7 @@
 //
 // Everything here is plain data (a list of blocks), so the page, the download and the tests all read the same words.
 // Practice and real work are told apart in the data itself, never only by how a page happens to look.
-import { mechanism, ESTIMATES } from './findings.js';
+import { mechanism, ESTIMATES, inWords, sourceOf } from './findings.js';
 import { solution, returns, SAFEGUARDS, APPROVAL, offerLine } from './proposal.js';
 import { incidentsFor, observed, truth, METHODS, CAVEATS, WEEKS } from './pilot.js';
 import { personOf } from './engagement.js';
@@ -40,13 +40,15 @@ export function working(f) {
   const e = f && ESTIMATES.find((x) => x.id === f.kind); if (!e || !f.monthly || !f.steps?.length) return [];
   return e.parts.map(([label, , factor], i) => { const v = parseFloat(f.steps[i]), type = /dollars/.test(label) ? 'money' : /percent/.test(label) ? 'percent' : 'number'; return [label.replace(/\s*\((dollars|percent)\)/, ''), Number.isFinite(v) ? figure(type, type === 'percent' ? v / 100 : v) : 'not known', factor]; });
 }
+const plain = (t) => t.replace(/\.$/, '');
 const evidence = ({ client, eng, f }) => (f?.pins ?? []).map((id) => eng.pins.find((x) => x.id === id)).filter(Boolean).map((x) => {
   const who = x.person ? personOf(client, x.person) : null;
   if (who) return `**${who.name}** (${low(who.role)}): ${x.title}`;
-  return x.answer ? `**Records:** ${x.title}: ${x.answer}` : `**${x.kind === 'saw' ? 'What I saw' : 'Records'}:** ${x.title}`;
+  if (x.kind === 'saw') return `**What I saw:** ${x.title}`;
+  return `**Records:** ${inWords(x) === x.title ? x.title : `${plain(inWords(x))}. Counted as: ${x.title}`}`;
 });
 /** For the client's eyes: what the records show and what could be seen. Who said what about whom stays in the notes. */
-const shown = ({ eng, f }) => { const all = (f?.pins ?? []).map((id) => eng.pins.find((x) => x.id === id)).filter(Boolean), hard = all.filter((x) => !x.person || x.kind === 'saw'); return hard.map((x) => (x.kind === 'saw' ? `Seen at work: ${x.title}` : x.title)); };
+const shown = ({ world, eng, f }) => { const all = (f?.pins ?? []).map((id) => eng.pins.find((x) => x.id === id)).filter(Boolean), hard = all.filter((x) => !x.person || x.kind === 'saw').sort((a, b) => !!b.spec - !!a.spec); return hard.map((x) => (x.kind === 'saw' ? `Seen at work: ${x.title}` : inWords(x) === x.title ? x.title : `${plain(inWords(x))} (${sourceOf(world, x)}).`)); };
 const terms = (p) => [['To set up', money(p.price) + (p.split ? ', half now and half after the pilot' : '')], ['Each month', money(p.monthly)]];
 
 /** The numbers side by side: what was promised, what was reported, what the simulator counted. */

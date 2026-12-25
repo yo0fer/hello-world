@@ -84,3 +84,12 @@ test('four weeks that cross New Year work like any others', async (t) => {
   }
   assert.ok(tried);
 });
+
+test('a record in the learner’s own words goes to the owner like that, with its source', () => {
+  for (const c of clients) {
+    const g = investigate(clone(c)), project = offer(g), record = g.eng.pins.find((p) => p.spec), f = g.eng.findings[0]; if (!f.pins.includes(record.id)) f.pins.push(record.id);
+    const text = () => [caseStudy, proposalDocument].map((doc) => toMarkdown(doc(gather({ ...g, project })))); for (const t of text()) assert.ok(t.includes(record.title), `${c.id}: the record is missing`);
+    record.words = 'Three finished bikes in ten hang on the wall for a week.'; const [mine, theirs] = text(), table = g.world.tables[record.spec.table].title;
+    assert.ok(mine.includes('Three finished bikes in ten hang on the wall for a week. Counted as: ' + record.title)); assert.ok(theirs.includes(`Three finished bikes in ten hang on the wall for a week (${table}`)); assert.ok(!theirs.includes(record.title));
+  }
+});

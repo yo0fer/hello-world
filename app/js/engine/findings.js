@@ -1,6 +1,6 @@
 // Turning what was learned into claims that can be checked: what is wrong, how we know, what it costs.
 import { personOf } from './engagement.js';
-import { workOut, column } from './explore.js';
+import { workOut, column, period } from './explore.js';
 import { money, about } from './format.js';
 import { clamp } from './rng.js';
 
@@ -86,6 +86,29 @@ const SIZE_LINE = {
   'far-low': 'Your figure is several times too small. Rebuild it step by step: how many, how often, worth how much.',
 };
 
+// Every sum has two halves: how often, and how much each time. When one of them holds up, the mentor says so and points to the other.
+const HALVES = {
+  sales: { often: 'What one sale brings looks right. Check the first two numbers: how often it happens, and how many of those are really lost.', worth: 'How often it happens looks right. Check the last two numbers: what one is worth, and how much of that is left.' },
+  time: { often: 'The pay looks right. Check how often it happens, and how long it takes.', worth: 'The hours look right. Check what an hour costs.' },
+  waste: { often: 'What each one costs looks right. Check how many there are in a month.', worth: 'How many there are looks right. Check what each one costs.' },
+  money: { often: 'The amount looks right. Check what share of it never arrives.', worth: 'The share looks right. Check how much of it there is in a month.' },
+};
+/** Which half of the learner's sum is off: 'often' or 'worth'. Null when both are, or when the two sums are built too differently to compare. */
+export function offHalf(world, truth, finding) {
+  const v = (finding.steps ?? []).map(parseFloat), kind = finding.kind ?? 'sales', e = ESTIMATES.find((x) => x.id === kind); if (!e || v.length < e.parts.length || !v.slice(0, e.parts.length).every((x) => x > 0)) return null;
+  const { parts, total } = workOut(world, truth.sizing), money = parts.filter((p) => p.type === 'money'), margin = parts.filter((p) => p.book === 'grossShare');
+  if (money.length !== 1 || (!truth.pureProfit && !margin.length)) return null;
+  const worth = money[0].value * (margin[0]?.value ?? 1), often = total / worth, mine = kind === 'sales' ? [v[0] * v[1] / 100, v[2] * v[3] / 100] : kind === 'time' ? [v[0] * v[1] / 60, v[2]] : kind === 'waste' ? [v[0], v[1]] : [v[1] / 100, v[0]];
+  const off = (a, b) => Math.max(a / b, b / a) > 1.25, o = off(mine[0], often), w = off(mine[1], worth);
+  return o === w ? null : o ? 'often' : 'worth';
+}
+/** What the mentor says about the size of a figure. It names the number to look at again, and never the right one. */
+function sizeLine(size, world, truth, finding) {
+  const half = ['high', 'low', 'far-high', 'far-low'].includes(size.verdict) ? offHalf(world, truth, finding) : null; if (!half) return SIZE_LINE[size.verdict];
+  const far = size.verdict.startsWith('far'), high = size.verdict.endsWith('high');
+  return `Your figure is ${far ? `several times too ${high ? 'big' : 'small'}` : `on the ${high ? 'high' : 'low'} side`}. ${HALVES[finding.kind ?? 'sales'][half]}`;
+}
+
 /** From the third difficulty on, and with clients nobody has met, a review says how well something is shown, not whether it is true. */
 export const quiet = (client) => client.tier >= 3 || !!client.made;
 function shown(pins, monthly) {
@@ -110,7 +133,7 @@ export function assess(client, world, eng, finding) {
   lines.push(people && records ? 'You have both sides of the evidence: what people say, and what the records show.'
     : people ? 'So far this rests on what people told you. Find the records that would show it, and pin them.'
       : records ? 'The records point this way. Now find out from the people involved why it happens.' : pins.length ? 'The items you attached do not really bear on this. Which ones would convince a doubtful owner?' : 'Nothing is attached yet. What would convince a doubtful owner?');
-  lines.push(SIZE_LINE[size.verdict]);
+  lines.push(sizeLine(size, world, truth, finding));
   const total = 0.4 * (exact ? 1 : 0.75) + 0.3 * evidence + 0.3 * size.score;
   return { id: finding.id, truth: truth.id, cause: exact ? 1 : 0.75, evidence, people, records, size: size.score, verdict: size.verdict, ratio: size.ratio ?? null, total, solid: evidence === 1 && size.score >= 0.5, lines };
 }
@@ -135,6 +158,10 @@ export function workedExample(world, truth) {
   return { ...w, line: `${about(w.total)} a month`, truth: cost, range: cost.high - cost.low > cost.high * 0.1 ? `${about(cost.low)} to ${about(cost.high)}` : about(cost.mid) };
 }
 
-export const evidenceLine = (client, p) => (p.person ? `${personOf(client, p.person)?.name}: ${p.title}` : p.title);
+/** A note as the learner would say it. What people said and what was seen is already in words; a question to the records is not. */
+export const inWords = (p) => (p.spec && p.words?.trim() ? p.words.trim() : p.title);
+/** Where a record comes from, for people who want to look it up. */
+export function sourceOf(world, p) { const t = p.spec && world.tables[p.spec.table], when = t && period(t); return t ? [t.title, when?.text].filter(Boolean).join(', ') : ''; }
+export const evidenceLine = (client, p) => (p.person ? `${personOf(client, p.person)?.name}: ${p.title}` : inWords(p));
 export const usesTable = (world, spec) => !!world.tables[spec.table] && [...fieldsOf(spec)].every((f) => column(world.tables[spec.table], f));
 export const moneyLine = (f) => (f.monthly ? `${money(f.monthly)} a month` : 'not sized yet');

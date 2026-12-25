@@ -3,17 +3,18 @@
 // spec: { table, op:'count'|'share'|'sum'|'avg'|'median', field, is:[filter], by, where:[filter], per:'month'|'week'|'day' }
 // filter: { f, is:[values] } | { f, not:[values] } | { f, min, max } | { f, empty:true|false }
 // A field may name part of a date: "at:hour", "at:weekday", "at:week", "at:month".
-import { DAYS, dow, monthName, addDays, diffDays } from './dates.js';
+import { DAYS, MONTHS, dow, monthName, longDate, addDays, diffDays } from './dates.js';
 import { money, num, pct, median, sum, list, niceNumber } from './format.js';
 
 export const OPS = { count: 'How many', share: 'What share', sum: 'Total of', avg: 'Average', median: 'Typical (middle)' };
-export const DATE_PARTS = { hour: 'hour of day', weekday: 'day of week', week: 'week', month: 'month' };
+export const DATE_PARTS = { hour: 'hour of the day', weekday: 'day of the week', week: 'week', month: 'month' };
 
 export const column = (table, field) => table.columns.find((c) => c.key === field.split(':')[0]);
 export function fieldLabel(table, field) {
   const c = column(table, field), part = field.split(':')[1];
   return c ? c.label + (part ? `, ${DATE_PARTS[part]}` : '') : field;
 }
+const shortDate = (d) => `${MONTHS[+d.slice(5, 7) - 1]} ${+d.slice(8, 10)}`;
 const hourName = (h) => `${h % 12 || 12} ${h < 12 ? 'am' : 'pm'}`;
 
 export function value(row, field) {
@@ -38,10 +39,16 @@ export function test(row, f) {
   if (f.not) return !f.not.some((x) => x === v || (blank(x) && blank(v)));
   return !blank(v) && (f.min == null || v >= f.min) && (f.max == null || v <= f.max);
 }
+const PART_OF = { hour: (xs) => (xs.length === 1 ? `between ${hourName(xs[0])} and ${hourName((xs[0] + 1) % 24)}` : `in the hour of ${list(xs.map(hourName), 'or')}`), weekday: (xs) => `on a ${list(xs.map((x) => DAYS[x]), 'or')}`, week: (xs) => `in the week of ${list(xs.map(shortDate), 'or')}`, month: (xs) => `in ${list(xs.map(monthName), 'or')}` };
+/** One condition, as it can be read aloud: “Outcome is missed”, “When is on a Saturday”. */
 export function describe(table, f) {
-  const name = fieldLabel(table, f.f), words = (xs) => list(xs.map((x) => show(f.f, x)), 'or'), c = column(table, f.f);
+  const [key, part] = f.f.split(':'), c = column(table, f.f), name = c?.label ?? key, words = (xs) => list(xs.map((x) => show(f.f, x)), 'or');
   const figure = (x) => (c?.type === 'money' ? money(x) : f.f.includes(':') || typeof x === 'string' ? show(f.f, x) : num(x, Number.isInteger(x) ? 0 : 1));
   if ('empty' in f) return f.empty ? `${name} is blank` : `${name} is filled in`;
+  if ((f.is ?? f.not)?.every(blank)) return `${name} is ${f.is ? 'blank' : 'filled in'}`;
+  if (part && f.is) return `${name} is ${PART_OF[part](f.is)}`;
+  if (part && f.not) return `${name} is not ${PART_OF[part](f.not)}`;
+  if (part === 'hour') return f.min == null ? `${name} is before ${hourName(f.max + 1)}` : f.max == null ? `${name} is ${hourName(f.min)} or later` : `${name} is between ${hourName(f.min)} and ${hourName((f.max + 1) % 24)}`;
   if (f.is) return `${name} is ${words(f.is)}`;
   if (f.not) return `${name} is not ${words(f.not)}`;
   if (f.min != null && f.max != null) return `${name} is ${figure(f.min)} to ${figure(f.max)}`;
@@ -49,12 +56,22 @@ export function describe(table, f) {
 }
 
 const PERIOD = { day: 1, week: 7, month: 30.4 };
+/** The first and the last day in a log. A list, such as the list of customers, does not run over a time. */
 export function span(table) {
+  if (table.dated === false) return null;
   const c = table.columns.find((x) => x.key === table.dated) ?? table.columns.find((x) => x.type === 'datetime' || x.type === 'date');
   if (!c) return null;
   let lo = '9999', hi = '';
   for (const r of table.rows) { const v = r[c.key]?.slice(0, 10); if (v) { if (v < lo) lo = v; if (v > hi) hi = v; } }
   return hi ? { from: lo, to: hi, days: diffDays(lo, hi) + 1 } : null;
+}
+
+/** How long the records run. For everybody who has to turn a total into a month. */
+export function period(table) {
+  const s = span(table); if (!s) return null;
+  const same = s.from.slice(0, 4) === s.to.slice(0, 4), months = s.days / PERIOD.month, near = Math.abs(months - Math.round(months)) < 0.05;
+  const [a, b] = [s.from, s.to].map((d) => d.slice(0, 7));
+  return { ...s, months, text: s.from === s.to ? longDate(s.from) : `${same ? shortDate(s.from) : longDate(s.from)} to ${longDate(s.to)}`, short: a === b ? monthName(a) : `${same ? monthName(a).slice(0, -5) : monthName(a)} to ${monthName(b)}`, length: months < 1.5 ? `${s.days} days` : `${num(months, near ? 0 : 1)} months` };
 }
 
 function measure(rows, spec, scale) {
@@ -67,7 +84,7 @@ function measure(rows, spec, scale) {
 
 export function query(table, spec) {
   const rows = (spec.where ?? []).length ? table.rows.filter((r) => spec.where.every((f) => test(r, f))) : table.rows;
-  const scale = spec.per && (spec.op === 'count' || spec.op === 'sum') ? (span(table)?.days ?? 30.4) / PERIOD[spec.per] : 1;
+  const scale = timed(table, spec) ? span(table).days / PERIOD[spec.per] : 1;
   const type = spec.op === 'share' ? 'percent' : spec.op === 'count' ? 'number' : column(table, spec.field)?.type ?? 'number';
   const out = { spec, type, all: { value: measure(rows, spec, scale), n: rows.length }, rows: [] };
   if (spec.by) out.rows = split(table, rows, spec.by).map((g) => ({ label: g.label, value: measure(g.rows, spec, scale), n: g.rows.length, filter: g.filter }));
@@ -108,19 +125,32 @@ const niceStep = (raw, type) => {
 
 export const figure = (type, v) => (type === 'percent' ? pct(v, Math.abs(v) < 0.1 && v ? 1 : 0) : type === 'money' ? money(v, Math.abs(v) < 20 ? 2 : 0) : niceNumber(v));
 
-export function title(table, spec) {
-  const noun = table.noun ?? table.title.toLowerCase();
-  const where = (spec.where ?? []).map((f) => describe(table, f));
-  const what = spec.op === 'count' ? `Number of ${noun}` : spec.op === 'share' ? `Share of ${noun} where ${list((spec.is ?? []).map((f) => describe(table, f)))}` : `${OPS[spec.op]} ${fieldLabel(table, spec.field).toLowerCase()}`;
-  return what + (spec.per && ['count', 'sum'].includes(spec.op) ? ` per ${spec.per}` : '') + (where.length ? `, only where ${list(where)}` : '') + (spec.by ? `, by ${fieldLabel(table, spec.by).toLowerCase()}` : '');
+const cap = (t) => t[0].toUpperCase() + t.slice(1), nounOf = (table) => table.noun ?? table.title.toLowerCase(), timed = (table, spec) => !!spec.per && ['count', 'sum'].includes(spec.op) && !!span(table);
+const single = (noun) => (noun === 'people' ? 'person' : noun.replace(/ies$/, 'y').replace(/(ch|sh|x|ss)es$/, '$1').replace(/s$/, ''));
+const some = (n, table, spec) => (n === 1 ? single(nounOf(table)) : nounOf(table)) + only(table, spec);
+const only = (table, spec) => ((spec.where ?? []).length ? ` where ${list(spec.where.map((f) => describe(table, f)))}` : '');
+/** What a split goes by. The name of the column is only needed when there are several dates. */
+function byName(table, field) {
+  const [, part] = field.split(':'), label = column(table, field)?.label ?? field; if (!part) return label.toLowerCase();
+  return DATE_PARTS[part] + (table.columns.filter((c) => c.type === 'date' || c.type === 'datetime').length > 1 ? ` (${label.toLowerCase()})` : '');
 }
+/** The heading over a chart. */
+export function title(table, spec) {
+  const noun = nounOf(table), per = timed(table, spec) ? ` per ${spec.per}` : '', label = spec.field && fieldLabel(table, spec.field).toLowerCase();
+  const what = spec.op === 'count' ? `${cap(noun)}${per}${only(table, spec)}` : spec.op === 'share' ? `${list((spec.is ?? []).map((f) => describe(table, f)))}, as a share of ${noun}${only(table, spec)}`
+    : `${OPS[spec.op]} ${label}${per}${(spec.where ?? []).length ? `, for ${noun}${only(table, spec)}` : ''}`;
+  return what + (spec.by ? `, by ${byName(table, spec.by)}` : '');
+}
+/** The answer as a sentence that can be read to somebody who has never seen the table. It goes into notes, proposals and case studies. */
 function sentence(table, r) {
-  const f = (v) => figure(r.type, v), head = `${r.title}: ${f(r.all.value)}`;
-  if (!r.rows.length) return `${head} (from ${num(r.all.n)} rows).`;
-  const solid = r.rows.filter((x) => x.n >= 5 && !Number.isNaN(x.value));
-  if (solid.length < 2) return `${head} overall.`;
-  const top = solid.reduce((a, b) => (b.value > a.value ? b : a)), low = solid.reduce((a, b) => (b.value < a.value ? b : a));
-  return `${head} overall. Highest: ${top.label} (${f(top.value)}). Lowest: ${low.label} (${f(low.value)}).`;
+  const { spec } = r, f = (v) => figure(r.type, v), label = spec.field && fieldLabel(table, spec.field), per = timed(table, spec) ? ` a ${spec.per}` : '', when = period(table), v = r.all.value;
+  const head = !Number.isFinite(v) || (spec.op !== 'count' && !r.all.n) ? `There are no ${some(0, table, spec)}` : spec.op === 'count' ? `${f(v)} ${per ? nounOf(table) + per + only(table, spec) : some(v, table, spec)}${!per && r.all.n < table.rows.length ? `, out of ${num(table.rows.length)}` : ''}` : spec.op === 'share' ? `For ${f(v)} of ${some(0, table, spec)}, ${list((spec.is ?? []).map((x) => describe(table, x)))}`
+    : `${label}: ${spec.op === 'sum' ? f(v) + (per || ' in total') : spec.op === 'avg' ? `${f(v)} on average` : `typically ${f(v)}`}, for ${num(r.all.n)} ${some(r.all.n, table, spec)}`;
+  const said = head + (when ? ` (${when.text}).` : '.'), solid = r.rows.filter((x) => x.n >= 5 && Number.isFinite(x.value));
+  if (solid.length < 2) return said;
+  const of = (x) => (/^(yes|no)$/i.test(x.label) ? `${column(table, spec.by).label} ${x.label}` : x.label);
+  const top = solid.reduce((x, y) => (y.value > x.value ? y : x)), low = solid.reduce((x, y) => (y.value < x.value ? y : x)), [most, least] = spec.op === 'count' ? ['Most', 'Fewest'] : ['Highest', 'Lowest'];
+  return f(top.value) === f(low.value) ? `${said} It is the same for each ${byName(table, spec.by)}.` : `${said} ${most}: ${of(top)} (${f(top.value)}). ${least}: ${of(low)} (${f(low.value)}).`;
 }
 
 /** Multiply a chain of measured numbers into an estimate. Used to show a worked example after an engagement. */
