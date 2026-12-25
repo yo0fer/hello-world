@@ -11,3 +11,4 @@ __pycache__/
 .venv/
 test-results/
 .DS_Store
+lab/data/

@@ -4,11 +4,17 @@
   "private": true,
   "description": "Hands-on training for AI business solutions consultants: simulated clients, real code, measured results.",
   "type": "module",
-  "engines": { "node": ">=20" },
+  "engines": {
+    "node": ">=20"
+  },
   "scripts": {
     "start": "node lab/server.mjs",
     "setup": "node tools/fetch-python.mjs",
     "test": "node --test tests/*.test.mjs",
     "validate": "node tools/validate.mjs"
+  },
+  "dependencies": {
+    "@anthropic-ai/sdk": "^1.25.0",
+    "openai": "^7.82.1"
   }
 }
