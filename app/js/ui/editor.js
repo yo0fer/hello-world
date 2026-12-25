@@ -35,7 +35,11 @@ export function editor({ id, value = '', label = 'Python code', lang = 'python',
     set value(v) { box.value = v; changed(); },
     /** Point at a line. */
     flag(line) { bad = line; paint(); if (line) el.scrollTop = Math.max(0, (line - 6) * 23); },
-    append(text) { insert('\n\n' + text + '\n', box.value.length, box.value.length); el.scrollTop = el.scrollHeight; },
+    /** A new text, with some of its lines selected and in view. Undo brings the old one back. */
+    put(text, from, to) {
+      const lines = text.split('\n'), start = lines.slice(0, from).join('\n').length + (from ? 1 : 0), end = start + lines.slice(from, to + 1).join('\n').length;
+      insert(text, 0, box.value.length); box.setSelectionRange(start, end); el.scrollTop = Math.max(0, (from - 3) * 23);
+    },
     insert,
   };
 }

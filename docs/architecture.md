@@ -32,7 +32,7 @@ app/                      the academy, published as it is
       surfaces/           the systems that a learner's program plugs into, each with its own judge
       makers/             the parts of the generator (spoilers)
     ai/                   connecting to a model, what models are told, speaking and listening
-    py/                   Python in the browser, in a worker that can be stopped
+    py/                   Python in the browser, in a worker that can be stopped, and pieces.js, which fits ready-made pieces into a program
     ui/  ui/views/        everything you see, one file for each page
     store.js  content.js  progress.js  desk.js
   content/

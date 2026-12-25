@@ -55,6 +55,21 @@ test('a real project, a workshop and the application', { skip, timeout: 60000 },
   } finally { await w.close(); }
 });
 
+test('ready-made pieces land where Python can read them, and the page says which version the client uses', { skip, timeout: 100000 }, async () => {
+  const { id, docs } = begun(), w = await open(docs, { size: [390, 844] }), { page } = w, code = () => page.inputValue('#code'), idle = () => page.waitForFunction(() => document.querySelector('#results h2, #results .say') && !document.querySelector('#run-state .busy'), null, { timeout: 60000 });
+  try {
+    await w.go(`client-${id}-build`); await page.click('summary:text-is("Pieces you can use")'); const pieces = page.locator('details.piece'), n = await pieces.count(); assert.ok(n > 3);
+    for (let i = 0; i < n; i++) { const before = await code(); await pieces.nth(i).locator('summary').click(); await pieces.nth(i).locator('button:text-is("Put it into my program")').click(); await page.waitForTimeout(60); const now = await code(); assert.ok(now.length > before.length); const [from, to] = await page.locator('#code').evaluate((x) => [x.selectionStart, x.selectionEnd]); assert.ok(to > from && !before.includes(now.slice(from, to)), 'the new lines are not selected'); }
+    await page.click('#run'); await page.waitForTimeout(200); await idle(); assert.equal(await page.locator('#results h2').count(), 1, `Python cannot read it: ${await page.locator('#results').innerText()}`); assert.match(await page.locator('#results').innerText(), /\d+ is enough/); await w.calm();
+    await page.locator('#code').press('Control+z'); assert.ok((await code()).length > 0); await page.waitForTimeout(900);
+    // the same project a little later: the program is live, and then somebody improves it
+    const eng = await w.kept('eng-' + id), project = eng.projects.at(-1), source = sealedSolution(id, solution(project.agreed.solution).surface); eng.stage = 'pilot'; project.build = { source, runs: 3, best: 96, tests: { mode: 'accept', score: 96, passed: true, blocked: [], source, checks: [] }, accepted: { score: 96, day: eng.day, checks: [] }, live: source };
+    await w.put('eng-' + id, eng); await w.go(`client-${id}-build`); assert.match(await page.locator('#running').innerText(), /exactly this version/); assert.equal(await page.locator('#deploy').count(), 0);
+    await page.fill('#code', source + '\n# a small change\n'); assert.match(await page.locator('#running').innerText(), /older version/); await page.click('#deploy'); await page.waitForTimeout(80); assert.match(await page.locator('#running').innerText(), /older version/, 'an untested version went live');
+    await page.click('#run'); await page.waitForTimeout(200); await idle(); await page.click('#deploy'); await w.drawn(); assert.match(await page.locator('#running').innerText(), /exactly this version/); assert.match((await w.kept('eng-' + id)).projects.at(-1).build.live, /a small change/); await w.calm(); assert.deepEqual(w.wrong, []);
+  } finally { await w.close(); }
+});
+
 /** One engagement from the first visit to the report, played without a page. */
 async function finished() {
   const c = clients.find((x) => x.tier === 1) ?? clients[0], g = investigate(clone(c)), p = offer(g); negotiate(g, p); const surface = solution(p.agreed.solution).surface, python = await startPython();

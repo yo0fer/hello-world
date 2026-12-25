@@ -13,7 +13,7 @@ A note for whoever continues, including an assistant that has never seen this pr
 
 ## Still to do
 
-1. What a first-time learner stumbled over in the first client: questions that nobody understood, and a few unclear spots on the build, results and debrief pages.
+1. What a first-time learner stumbled over in the first client. Done: the build page. In progress: questions that nobody understood. Then: a few unclear spots on the pilot, results and debrief pages, and in the first two lessons.
 2. A last run from start to finish, then publishing the hosted page.
 
 ## Not checked, because it was not possible here

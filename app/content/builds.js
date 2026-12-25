@@ -18,7 +18,8 @@ def nice(moment):
     t = datetime.fromisoformat(moment)
     minutes = "" if t.minute == 0 else f":{t.minute:02d}"
     return f"{t:%a, %b} {t.day} at {t.hour % 12 or 12}{minutes} {'am' if t.hour < 12 else 'pm'}"` };
-const LOG = { id: 'look', title: 'See what is going on', why: 'When a test surprises you, print what your code saw. It shows up in the trace of that test.', code: `print("What came in:", locals())` };
+const LOG = { id: 'look', title: 'See what is going on', why: 'When a test surprises you, print what your code saw. It shows up in the trace of that test.', code: `    # At the start of your function:
+    print("What came in:", locals())` };
 
 export const BUILDS = {
   intake: {
@@ -542,7 +543,8 @@ async def campaign(week_start, shop, ai):
             spent += offer
         except ShopError:
             continue` },
-      { id: 'results', title: 'Did it work?', why: 'Compare the share who came back in each group. The difference is your effect, not the total.', code: `print(shop.results())` },
+      { id: 'results', title: 'Did it work?', why: 'Compare the share who came back in each group. The difference is your effect, not the total.', code: `    # At the end of your function:
+    print(shop.results())` },
       RETRY, LOG],
     tips: {
       runs: 'Open the failing week. A message can be refused, and that should not stop the rest.', consent: 'Check both `marketing_ok` and `opted_out`. Having somebody’s number is not the same as having their permission.', who: 'Use `days_quiet` together with `usual_gap`. Leave out regulars, and people who left more than about ten months ago.', reach: 'You are writing to too few people. Use more of the weekly allowance.',
