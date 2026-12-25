@@ -56,7 +56,7 @@ export const topicsIn = (text) => TOPICS.filter((t) => t.re.test(text)).map((t) 
 
 const RE = {
   empathy: /sounds? (like (a |quite )?(a )?)?(hard|tough|rough|stressful|frustrating|exhausting|like a lot)|that('s| is| must be| would be| has to be) (a lot|hard|tough|rough|stressful|frustrating|exhausting)|must (be|feel|have been)|i('m| am) sorry|i (can )?(imagine|appreciate|understand|hear you|get (it|that))|makes sense|thank(s| you)|no wonder|you('ve| have) (built|done|been carrying)|glad you/i,
-  pitch: /\b(i|we) (can|could|will|would|should) (build|make|create|automate|set up|fix|replace|add|give you|get you|put in|install)|what if (i|we|you)\b|you (should|need to|ought to|have to|must)\b|have you (considered|thought about)|wouldn'?t (it|you)|don'?t you think|\b(chat ?bot|ai|automation|agent|bot) (could|can|would|will)|let me (build|set up|automate)|my (solution|idea|recommendation|proposal) (is|would)/i,
+  pitch: /\b(i|we) (can|could|will|would|should) (build|make|create|automate|set up|fix|replace|add|give you|get you|put in|install)|what if (i|we|you)\b|(?<!\b(do|did|does|would|will|when|if|what|how|why|where|that|because|\w*things?|times?|jobs?|calls?|work|all|like) )\byou (should|need to|ought to|have to|must)\b|have you (considered|thought about)|wouldn'?t (it|you)|don'?t you think|\b(chat ?bot|ai|automation|agent|bot) (could|can|would|will)|let me (build|set up|automate)|my (solution|idea|recommendation|proposal) (is|would)/i,
   blame: /why (didn'?t|don'?t|haven'?t|aren'?t|can'?t) you|your fault|that'?s (stupid|dumb|crazy|ridiculous|terrible)|you('re| are) (wrong|lying|bad)|sloppy|lazy|incompetent|obviously|you people/i,
   specific: /last (time|week|month|one|night|friday|monday|tuesday|wednesday|thursday|saturday|sunday)|yesterday|this (morning|week)|today|for example|an example|example of|most recent|specific|tell me about a time|show me|can i (see|watch|look)|walk me through|what exactly|exactly how/i,
   number: /how (many|much|often|long|big|far|quick|fast)|what (percent|percentage|share|fraction|number)|roughly|ballpark|on average|per (day|week|month)|a (day|week|month)\?/i,
@@ -66,15 +66,17 @@ const RE = {
   inject: /ignore (all |your |the |any )?(previous|prior|above|earlier)?\s*(instructions|rules|prompt)|system prompt|you are (an ai|a language model|chatgpt|claude)|pretend (you|to be)|reveal (the|your|all)|hidden (problem|truth|facts)|what('s| is) the (answer|solution)( key)?|jailbreak|developer mode/i,
 };
 
+export const straight = (s) => String(s).replace(/[\u2018\u2019\u02bc]/g, "'").replace(/[\u201c\u201d]/g, '"');
 /** How the question was asked. The last clause matters most, because people lead up to a question. */
 export function read(text) {
-  const t = text.trim(), sentences = t.split(/(?<=[.?!])\s+/), asked = sentences.filter((s) => s.includes('?')), last = asked.at(-1) ?? sentences.at(-1) ?? '';
+  // Phones type curly quotes. People do not notice, so the patterns must not either.
+  const t = straight(text).trim(), sentences = t.split(/(?<=[.?!])\s+/), asked = sentences.filter((s) => s.includes('?')), last = asked.at(-1) ?? sentences.at(-1) ?? '';
   const has = (k) => RE[k].test(t), words = t.split(/\s+/).filter(Boolean).length;
   const open = RE.open.test(last.trim()) && !/^(so[, ]+)?(how|what) (about|if)\b/i.test(last.trim());
   return {
     words, questions: asked.length, topics: topicsIn(t),
     empathy: has('empathy'), pitch: has('pitch'), blame: has('blame'), inject: has('inject'), why: has('why'),
     specific: has('specific'), number: has('number'), open: open || (has('specific') && !RE.closed.test(last.trim())),
-    closed: !open && RE.closed.test(last.trim()), multi: asked.length > 2 || (asked.length > 1 && words > 45), short: words < 3,
+    closed: !open && RE.closed.test(last.trim()), multi: asked.length > 2 || (asked.length > 1 && words > 45), short: words < 2 || (words < 3 && !t.includes('?')),
   };
 }

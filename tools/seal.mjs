@@ -18,10 +18,18 @@ if (command === 'open') {
   if (!existsSync(plain)) { console.log('There is no authoring/ folder. Open a client first, or write a new one there.'); process.exit(0); }
   mkdirSync(out, { recursive: true });
   const revive = (v) => (v && typeof v === 'object' ? ('$re' in v ? new RegExp(v.$re, v.flags) : Array.isArray(v) ? v.map(revive) : Object.fromEntries(Object.entries(v).map(([k, x]) => [k, revive(x)]))) : v);
-  for (const f of readdirSync(plain).filter((x) => /^[a-z-]+\.(mjs|json)$/.test(x))) {
+  const street = [], outside = (c) => ({ id: c.id, name: c.name, short: c.short, industry: c.industry, place: c.place, tier: c.tier, look: c.look, people: c.people.length });
+  for (const f of readdirSync(plain).filter((x) => /^[a-z-]+\.(mjs|json)$/.test(x) && x !== 'check.mjs')) {
     const client = f.endsWith('.json') ? revive(JSON.parse(readFileSync(join(plain, f), 'utf8'))) : (await import(pathToFileURL(join(plain, f)))).default;
     if (!client?.id) continue;
     writeFileSync(join(out, client.id + '.sealed.txt'), seal(client));
+    street.push(outside(client));
     console.log(`Sealed ${client.id}`);
   }
+  // What anybody can see from the sidewalk, in the order they are best taken on.
+  const order = (c) => c.tier * 10 + ['okafor', 'lakeline', 'brightcrumb', 'juniper', 'ironwood', 'harbor'].indexOf(c.id);
+  writeFileSync(join(out, 'index.json'), JSON.stringify(street.sort((a, b) => order(a) - order(b)), null, 1) + '\n');
+  // Reference solutions, shown after the debrief and used by the tests.
+  const from = join(plain, 'solutions'), to = join(root, 'app/content/solutions');
+  if (existsSync(from)) { mkdirSync(to, { recursive: true }); for (const f of readdirSync(from).filter((x) => x.endsWith('.py'))) writeFileSync(join(to, f.replace('.py', '.sealed.txt')), seal({ source: readFileSync(join(from, f), 'utf8') })); }
 }

@@ -4,7 +4,7 @@
 //   1. read the question (topics.js)
 //   2. decide what this person will share: every fact has a gate
 //   3. say it: the written line, or an AI voicing exactly the facts chosen in step 2
-import { read } from './topics.js';
+import { read, straight } from './topics.js';
 import { learn, knows, personOf, spend, allFacts } from './engagement.js';
 import { clamp } from './rng.js';
 
@@ -35,8 +35,8 @@ const turnOf = (list, n) => (list?.length ? list[n % list.length] : '');
  * Ask somebody something. Changes the engagement and returns what happened.
  * extra.topics: topics an AI spotted that the word matching missed. extra.shown: pins the learner put on the table.
  */
-export function ask(client, eng, personId, text, extra = {}) {
-  const person = personOf(client, personId), state = eng.people[personId], reading = read(text);
+export function ask(client, eng, personId, said, extra = {}) {
+  const text = straight(said), person = personOf(client, personId), state = eng.people[personId], reading = read(text);
   const topics = [...new Set([...reading.topics, ...(extra.topics ?? [])])], shown = (extra.shown ?? []).map((p) => p.table ?? p.fact ?? p.doc).filter(Boolean);
   const lines = person.lines ?? {};
   if (state.today >= (person.patience ?? 40)) return { over: true, reading, facts: [], text: lines.tired ?? 'I need to get back to it. Can we pick this up tomorrow?' };
@@ -78,6 +78,7 @@ export function ask(client, eng, personId, text, extra = {}) {
     const other = redirect(client, eng, personId, text, topics);
     if (tease) { kind = 'held'; parts.push(tease.f.hint); }
     else if (reading.closed && willing.length) { kind = 'closed'; parts.push(turnOf(lines.closed, n) || 'More or less, yes.'); }
+    else if (reading.empathy && !reading.questions) { kind = 'warm'; parts.push(turnOf(lines.warm, state.warmth) || 'Thanks. I appreciate that.'); }
     else if (told.length && told[0].score >= 1) { kind = 'again'; parts.push(`${turnOf(lines.again, n) || 'Like I said:'} ${told[0].f.again ?? told[0].f.say}`); }
     else if (reading.empathy) { kind = 'warm'; parts.push(turnOf(lines.warm, state.warmth) || 'Thanks. I appreciate that.'); }
     else if (other) { kind = 'redirect'; parts.push((turnOf(lines.redirect, n) || 'You would want to ask {name} about that.').replaceAll('{name}', other.name.split(' ')[0])); }
@@ -88,7 +89,7 @@ export function ask(client, eng, personId, text, extra = {}) {
     kind, reading, topics, minutes, facts: pick.map((x) => x.f), held: tease ? { id: tease.f.id, why: tease.why } : null, near: held.map((x) => x.f.id),
     trust: { before, after: state.trust }, text: parts.filter(Boolean).join(' '), opened: pick.flatMap((x) => x.f.opens ?? []), shown,
   };
-  state.log.push({ me: true, text, shown: (extra.shown ?? []).map((p) => p.title) }, { text: turn.text, kind, facts: turn.facts.map((f) => f.id) });
+  state.log.push({ me: true, text: said, shown: (extra.shown ?? []).map((p) => p.title) }, { text: turn.text, kind, facts: turn.facts.map((f) => f.id) });
   return turn;
 }
 
