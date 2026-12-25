@@ -32,7 +32,10 @@ for (const i of lessons) test(`lesson: ${i.id}`, async (t) => {
     if (b.type === 'sort') { const bins = new Set(b.bins.map((y) => y.id)); assert.ok(b.items.every((y) => bins.has(y.bin) && y.why), b.id); assert.ok([...bins].every((y) => b.items.some((z) => z.bin === y)), `${b.id}: every bin is used`); }
     if (b.type === 'order') assert.ok(b.items.length >= 4 && new Set(b.items).size === b.items.length, b.id);
     if (b.type === 'scene') { assert.ok(b.steps.length >= 3 && b.steps.every((s) => s.options.length >= 2 && s.options.some((o) => o.ok === 1) && s.options.every((o) => o.why && o.ok >= 0 && o.ok <= 1)), b.id); assert.ok(b.steps.every((s) => b.people[s.who ?? b.who]), `${b.id}: somebody speaks`); }
-    if (b.type === 'write') for (const c of b.checks ?? []) assert.ok(c.name && (c.min ?? c.max ?? c.has ?? c.not) != null, b.id);
+    if (b.type === 'write') {
+      for (const c of b.checks ?? []) { assert.ok(c.name && (c.min ?? c.max ?? c.has ?? c.not) != null, b.id); for (const r of [c.has, c.not]) if (r) assert.doesNotThrow(() => new RegExp(r, 'i'), `${b.id}: ${c.name}`); }
+      const t = b.outline ?? '', n = (t.match(/\S+/g) ?? []).length; if (t) assert.ok((b.checks ?? []).some((c) => (c.min != null && n < c.min) || (c.has && !new RegExp(c.has, 'i').test(t))), `${b.id}: the empty outline does not pass by itself`);
+    }
     if (b.type === 'talk') { const p = b.client.people.find((y) => y.id === b.person); for (const g of b.goals) { const f = p.facts.find((y) => y.id === g.fact); assert.ok(f, g.fact); } const eng = newEngagement(b.client, { id: 't' }); for (const s of ['What happens when Abe has finished a bike?', 'What makes a Friday so busy?', 'What do people ring you about?']) ask(b.client, eng, b.person, s, {}); assert.ok(b.goals.every((g) => eng.facts[g.fact]), `${b.id}: three good questions are enough`); }
     if (b.type === 'lab') await t.test(`lab: ${b.id}`, async () => {
       const host = await python(), run = (source) => host.exercise({ source, check: b.check, data: b.data }), first = await run(b.starter), best = await run(b.solution);

@@ -53,7 +53,7 @@ Only this one counts as proof. The other two are practice, very good practice.`,
     { type: 'order', id: 'whole', ask: 'Put the whole job in order.', items: ['Talk to the people who do the work', 'Check what they said against the records', 'Say what is wrong and what it costs a month', 'Agree on one small fix and a price', 'Build it, and test it with cases that go wrong', 'Run it next to the old way, then on its own', 'Compare with what would have happened anyway', 'Hand it over, with an owner and a runbook'], why: 'Building is step five of eight. If somebody asks what you do for a living, this is the answer.' },
     `## What is still missing?
 
-Open [your progress](#progress) and look at the two weakest competencies. Do not practise what you are already good at. Then plan the next thirty days: with dates, and with names of real people.`,
+Open [your progress](#portfolio) and look at the two weakest competencies. Do not practise what you are already good at. Then plan the next thirty days: with dates, and with names of real people.`,
     { type: 'write', id: 'thirty', title: 'The next thirty days', keep: 'Thirty-day plan', rows: 10, ask: 'Write your plan. Every line has a date and a verb in it.', outline: `This week I will talk to: 
 
 The real project, and when it is finished: 

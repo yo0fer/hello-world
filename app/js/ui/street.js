@@ -47,7 +47,7 @@ ${(PROPS[look.prop] ?? (() => ''))(accent)}`;
 }
 export const shop = (look, o = {}) => drawing(`<svg viewBox="0 ${topOf(look) - (ridge[look.roof] ?? 14) - 12} 240 ${326 - topOf(look) + (ridge[look.roof] ?? 14)}" role="img" aria-label="${esc(o.label ?? 'Storefront')}" class="shopfront">${building(look, o)}</svg>`);
 
-const HAIR = { black: '#23201f', brown: '#5b3a26', grey: '#9aa0a3', white: '#e8e6e1', blond: '#d8ae62', red: '#a8482a' };
+const HAIR = { black: '#23201f', dark: '#3a2b22', brown: '#5b3a26', copper: '#b4602f', grey: '#9aa0a3', white: '#e8e6e1', blond: '#d8ae62', red: '#a8482a' };
 /** A person, shoulders up. mood 0 to 10: their face shows how the conversation is going. */
 export function portrait(look = {}, { mood = 5, ground = '#c9d6d2', label = '' } = {}) {
   const skin = hex(look.skin, '#d9a57c'), hair = hex(HAIR[look.hair] ?? look.hair, '#3a2b22'), top = hex(look.top, '#3b6c8c'), s = look.style ?? 'short', x = String(look.extra ?? ''), low = dark(skin, 0.18), id = 'p' + ++n;

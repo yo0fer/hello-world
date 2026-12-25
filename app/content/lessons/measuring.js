@@ -106,6 +106,6 @@ What went wrong:
 
 What I am not sure about: 
 
-What I suggest: `, checks: [{ name: 'At least 110 words', min: 110 }, { name: 'Has a before and an after', has: 'before: *\\n? *\\S[\\s\\S]*after: *\\n? *\\S' }, { name: 'Says what went wrong', has: 'went wrong: *\\n? *\\S' }, { name: 'Gives a range', has: '\\d+[^\\n]{0,20}\\b(to|and|or|–|-)\\b? ?\\$?\\d+' }, { name: 'No big words', not: 'amazing|incredible|massive|huge success|transform|revolution' }], own: ['It would hold up if Rosa’s accountant read it', 'I say what I do not know'], looks: ['Starts with the answer, not with the method', 'Keeps one-time gains apart from monthly ones'] },
+What I suggest: `, checks: [{ name: 'At least 110 words', min: 110 }, { name: 'Has a before and an after', has: 'before: *\\n? *\\S[\\s\\S]*after: *\\n? *\\S' }, { name: 'Says what went wrong', has: 'went wrong: *\\n? *\\S' }, { name: 'Gives a range', has: '\\d[^\\n]{0,24}(\\bto\\b|\\band\\b|\\bor\\b|–|-) ?\\$?\\d' }, { name: 'No big words', not: 'amazing|incredible|massive|huge success|transform|revolution' }], own: ['It would hold up if Rosa’s accountant read it', 'I say what I do not know'], looks: ['Starts with the answer, not with the method', 'Keeps one-time gains apart from monthly ones'] },
   ],
 };
