@@ -24,6 +24,7 @@ export async function startPython({ python = process.env.PYTHON ?? 'python3', li
         send(m.shop ? shop(m.shop) : await ai(m.ai));
       }
     },
+    async exercise({ source, check, data = {} }) { send({ exercise: { source, check, data } }); return (await next()).done; },
     stop() { child.kill(); },
   };
 }

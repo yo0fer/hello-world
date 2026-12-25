@@ -148,4 +148,108 @@ async def run_solution(entry, args_json, shop_send, ai_send):
         sys.stdout = keep
     result["printed"] = "".join(out.parts)
     return json.dumps(result)
+
+# ---- Lesson labs: the learner's file, then small checks against it.
+
+class Fake:
+    """A stand-in for a client's systems. fails: {"reply": 2} makes reply time out twice before it works."""
+    def __init__(self, fails=None, **methods):
+        self.calls, self.fails, self._methods = [], dict(fails or {}), methods
+    def __getattr__(self, name):
+        if name.startswith("_"):
+            raise AttributeError(name)
+        if name not in self._methods:
+            raise ShopError("unknown", f"shop has no '{name}'. It can do: {', '.join(self._methods)}.")
+        def method(*args, **kwargs):
+            if self.fails.get(name, 0) > 0:
+                self.fails[name] -= 1
+                raise ShopError("timeout", "The other system did not answer. It may or may not have done what you asked.")
+            self.calls.append((name, args, kwargs))
+            found = self._methods[name]
+            return found(*args, **kwargs) if callable(found) else found
+        method.__name__ = name
+        return method
+    def did(self, name):
+        return [(a, k) for n, a, k in self.calls if n == name]
+
+class FakeAI:
+    """A model with planned answers. Each of classify, extract, write, answer is a function, or a dict of text -> answer."""
+    def __init__(self, **plans):
+        self.plans, self.asked = plans, []
+    async def _go(self, name, key, *rest):
+        self.asked.append((name, key, rest))
+        plan = self.plans.get(name)
+        if plan is None:
+            raise RuntimeError(f"This exercise does not need ai.{name}().")
+        if callable(plan):
+            return plan(key, *rest)
+        for part, value in plan.items():
+            if part.lower() in str(key).lower():
+                return value
+        return plan.get("*")
+    async def classify(self, text, labels, instructions=""):
+        return await self._go("classify", text, labels, instructions)
+    async def extract(self, text, fields, context=""):
+        got = await self._go("extract", text, fields, context) or {}
+        return {f: got.get(f) for f in fields}
+    async def write(self, instructions, facts=None, language="en"):
+        return await self._go("write", instructions, facts, language)
+    async def answer(self, question, sources, instructions=""):
+        return await self._go("answer", question, sources, instructions) or {"answer": "", "source": None, "found": False}
+
+def _show(value, most=160):
+    text = repr(value)
+    return text if len(text) <= most else text[:most] + "…"
+
+def same(got, want, close=None):
+    """True, or a sentence saying what was expected."""
+    if close is not None and isinstance(got, (int, float)) and not isinstance(got, bool) and abs(got - want) <= close:
+        return True
+    return True if got == want else f"Expected {_show(want)}, and got {_show(got)}."
+
+class _Mine:
+    """The learner's names, with a kind message when one is missing."""
+    def __init__(self, space):
+        object.__setattr__(self, "_space", space)
+    def __getattr__(self, name):
+        if name not in self._space:
+            raise NameError(f"There is nothing called '{name}' in your code yet.")
+        return self._space[name]
+
+async def run_exercise(source, check_source, data_json):
+    """Run a lesson lab. Returns JSON: {error?, printed, results: [{name, ok, message}]}."""
+    out, keep = _Out(), sys.stdout
+    result, checks = {"results": []}, []
+    data = json.loads(data_json or "{}")
+    space = {"__name__": "solution", "ShopError": ShopError, "json": json, **json.loads(json.dumps(data))}
+    sys.stdout = out
+    try:
+        try:
+            made = eval(compile(source, "<solution>", "exec", flags=ast.PyCF_ALLOW_TOP_LEVEL_AWAIT), space)
+            if inspect.isawaitable(made):
+                await made
+        except BaseException as error:
+            result["error"] = _report(error, source)
+        result["printed"] = "".join(out.parts)
+        if "error" not in result:
+            def check(name):
+                def keep_it(fn):
+                    checks.append((name, fn))
+                    return fn
+                return keep_it
+            exec(compile(check_source, "<checks>", "exec"), {"__name__": "checks", "m": _Mine(space), "check": check, "same": same, "Fake": Fake, "FakeAI": FakeAI, "ShopError": ShopError, "json": json, "printed": result["printed"], "SOURCE": source, **data})
+            for name, fn in checks:
+                try:
+                    got = fn()
+                    if inspect.isawaitable(got):
+                        got = await got
+                    ok = got is None or got is True
+                    result["results"].append({"name": name, "ok": ok, "message": "" if ok else got if isinstance(got, str) else "Not yet."})
+                except BaseException as error:
+                    r = _report(error, source)
+                    where = f" (line {r['line']}: {r['code']})" if r["line"] else ""
+                    result["results"].append({"name": name, "ok": False, "message": f"{r['type']}: {r['message']}{where} {r['hint']}".strip()})
+    finally:
+        sys.stdout = keep
+    return json.dumps(result)
 `;

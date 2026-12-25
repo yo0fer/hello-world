@@ -39,7 +39,7 @@ export default function records(ctx) {
   return [h('h1', null, 'Records'), shelf, questions(ctx, table, mem), sheet(ctx, table, mem)];
 }
 
-function sheet({ app, client }, t, mem) {
+export function sheet({ app, client }, t, mem) {
   const pages = Math.max(1, Math.ceil(t.rows.length / PAGE)), at = Math.min(mem.page ?? 0, pages - 1), rows = t.rows.slice(at * PAGE, (at + 1) * PAGE), to = (p) => { mem.page = p; app.refresh(); };
   return h('section', { class: 'stack' }, h('h2', null, t.title), h('p', { class: 'soft' }, t.about),
     h('div', { class: 'sheet', tabindex: '0', role: 'region', 'aria-label': t.title }, h('table', null, h('thead', null, h('tr', null, t.columns.map((c) => h('th', { class: isNum(c) ? 'num' : null }, c.label)))), h('tbody', null, rows.map((r) => h('tr', null, t.columns.map((c) => ((v) => h('td', { class: isNum(c) ? 'num' : c.type !== 'text' || v.length < 22 ? 'one' : null }, v))(cell(c, r[c.key])))))))),
@@ -47,7 +47,7 @@ function sheet({ app, client }, t, mem) {
 }
 
 /** The question builder. Every choice reads as part of one sentence. */
-function questions({ app, client, eng, save }, t, mem) {
+export function questions({ app, client, eng, save }, t, mem, { notes = true } = {}) {
   const spec = (mem.spec ??= { op: 'count', by: '', where: [] }), again = () => { mem.asked = null; app.refresh(); }, set = (k, v) => { spec[k] = v; again(); };
   const values = (key) => { const c = column(t, key); if (key.includes(':') || !isNum(c)) { const m = new Map(); for (const r of t.rows) { const v = value(r, key) ?? ''; m.set(v, (m.get(v) ?? 0) + 1); } return [...m].sort((a, b) => b[1] - a[1]).slice(0, 60).map(([v]) => v); } return null; };
   const parts = t.columns.flatMap((c) => (isDate(c) ? Object.entries(DATE_PARTS).filter(([p]) => p !== 'hour' || c.type === 'datetime').map(([p, name]) => ({ id: `${c.key}:${p}`, name: `${c.label}, ${name}` })) : c.type === 'id' ? [] : [{ id: c.key, name: c.label }]));
@@ -75,5 +75,5 @@ function questions({ app, client, eng, save }, t, mem) {
     h('div', { class: 'stack tight' }, spec.where.length ? h('strong', null, 'Only count rows where') : null, spec.where.map((f, i) => filter(f, i, spec.where, 'where')), h('div', null, h('button', { type: 'button', class: 'plain small', id: 'add-filter', onclick: () => { spec.where.push(start(groups[0].id)); again(); } }, spec.where.length ? 'Add another condition' : 'Only look at some of the rows'))),
     h('div', { class: 'stack tight' }, h('p', null, h('span', { class: 'big' }, Number.isFinite(r.all.value) ? figure(r.type, r.all.value) : 'No data')), h('p', { class: 'soft' }, r.title + (r.all.n !== t.rows.length || spec.op !== 'count' ? `. From ${num(r.all.n)} ${t.noun}.` : '.'))),
     answerChart(t, r, { onPick: spec.by && r.rows[0]?.filter ? (x) => { spec.where.push(x.filter); spec.by = ''; again(); } : null }), r.rows.length ? h('small', null, 'Pick a bar to look only at those rows.') : null,
-    h('div', { class: 'row' }, h('button', { type: 'button', id: 'pin', disabled: pinned, onclick: () => { pin(eng, { kind: 'data', spec: ready, table: t.id, title: r.sentence }); save(); app.toast('Added to your notes.'); app.refresh(); } }, pinned ? 'In your notes' : 'Add to your notes'), spec.where.length || spec.by || spec.op !== 'count' ? h('button', { type: 'button', class: 'plain', onclick: () => { mem.spec = null; again(); } }, 'Start over') : null));
+    h('div', { class: 'row' }, !notes ? null : h('button', { type: 'button', id: 'pin', disabled: pinned, onclick: () => { pin(eng, { kind: 'data', spec: ready, table: t.id, title: r.sentence }); save(); app.toast('Added to your notes.'); app.refresh(); } }, pinned ? 'In your notes' : 'Add to your notes'), spec.where.length || spec.by || spec.op !== 'count' ? h('button', { type: 'button', class: 'plain', onclick: () => { mem.spec = null; again(); } }, 'Start over') : null));
 }

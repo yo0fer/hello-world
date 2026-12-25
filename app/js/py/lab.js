@@ -25,6 +25,11 @@ export class Lab {
       this.start().postMessage({ type: 'run', id, client, surface, options, source, live: !!model, only });
     });
   }
+  /** Run a lesson lab: the learner's file, then its checks. */
+  exercise({ source, check, data = {}, limit = 8000 }, { onReady } = {}) {
+    this.stop('Stopped because something else was started.');
+    return new Promise((resolve, reject) => { const id = ++this.count; this.job = { id, resolve, reject, onReady, limit, asking: 0 }; this.watch(45000); this.start().postMessage({ type: 'exercise', id, source, check, data }); });
+  }
   stop(message = 'Stopped.') { if (this.job) { this.fail(message); } }
   fail(message) { const j = this.job; this.job = null; clearTimeout(this.timer); this.reset(); j?.reject(new Error(message)); }
   watch(ms) { clearTimeout(this.timer); this.timer = setTimeout(() => this.fail('Your code ran for too long and was stopped. Look for a loop that never ends.'), ms); }

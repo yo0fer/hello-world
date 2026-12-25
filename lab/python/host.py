@@ -1,6 +1,6 @@
 """Runs a learner's solution in a separate Python process, one JSON message per line.
 
-Used by the local lab and the automated tests. The parent sends {"load": {...}} or {"call": {...}}, and answers the
+Used by the local lab and the automated tests. The parent sends {"load": {...}}, {"call": {...}} or {"exercise": {...}}, and answers the
 {"shop": ...} and {"ai": ...} requests that come back while a call is running.
 """
 import asyncio
@@ -32,6 +32,9 @@ def main():
         message = json.loads(line)
         if "load" in message:
             say({"done": space["load_solution"](message["load"]["source"], message["load"]["entry"])})
+        elif "exercise" in message:
+            x = message["exercise"]
+            say({"done": json.loads(asyncio.run(space["run_exercise"](x["source"], x["check"], json.dumps(x.get("data") or {}))))})
         elif "call" in message:
             call = message["call"]
             out = asyncio.run(space["run_solution"](call["entry"], json.dumps(call["args"]), ask("shop"), ask("ai")))

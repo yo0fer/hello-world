@@ -20,8 +20,8 @@ export const COMPETENCIES = [
 ];
 export const LEVELS = [
   { n: 0, name: 'Not shown yet', need: '' },
-  { n: 1, name: 'Beginning', need: 'Shown once, at any level' },
-  { n: 2, name: 'Developing', need: 'Shown well twice' },
+  { n: 1, name: 'Beginning', need: 'Shown once, in a lesson or with a client' },
+  { n: 2, name: 'Developing', need: 'Shown well twice, at least once with a client' },
   { n: 3, name: 'Competent', need: 'Shown well on two different clients, one of them difficulty 2 or higher' },
   { n: 4, name: 'Professional', need: 'Shown well on three clients, one of them difficulty 3 or higher, and once with a real business' },
 ];
@@ -31,7 +31,7 @@ export function level(entries) {
   const good = entries.filter((e) => e.score >= 0.7), solid = good.filter((e) => e.source), clients = new Set(solid.map((e) => e.source)), top = Math.max(0, ...good.map((e) => e.tier ?? 0)), real = good.some((e) => e.real);
   if (clients.size >= 3 && top >= 3 && real) return 4;
   if (clients.size >= 2 && (top >= 2 || real)) return 3;
-  if (good.length >= 2) return 2;
+  if (solid.length && good.length >= 2) return 2; // lessons alone only ever show a beginning
   return entries.some((e) => e.score >= 0.4) ? 1 : 0;
 }
 export function profile(entries) {
