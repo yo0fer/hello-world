@@ -26,8 +26,8 @@ Nothing that anybody has to wait for. Ideas for later: saving slides for PowerPo
 
 ```
 npm run setup      # once: Python for the browser, 6 MB
-npm test           # everything, about 40 seconds. For the lab's exercises 3 to 5, first see lab/README.md
-npm run browser    # every page and every client in a real browser, about 65 seconds. Needs Playwright with Chromium
+npm test           # everything, about a minute. For the lab's exercises 3 to 5, first see lab/README.md
+npm run browser    # every page and every client in a real browser, a good minute. Needs Playwright with Chromium
 npm run validate   # the fairness rules for clients
 ```
 

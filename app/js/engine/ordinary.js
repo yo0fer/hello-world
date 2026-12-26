@@ -121,6 +121,9 @@ export const ORDINARY = [
     What happened here today?
     Who did you talk to yesterday, and about what?
     When you think back to last week, what did you do?
+    How did your last day of work go?
+    How did your last working day go?
+    How did it go yesterday?
     What did you get up to yesterday?
     how was this week for you
     Friday, what you did?
