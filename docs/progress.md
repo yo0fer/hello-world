@@ -5,7 +5,7 @@ A note for whoever continues, including an assistant that has never seen this pr
 ## Working and tested
 
 - The simulator: six written clients, and a generator for clients nobody has seen, in 24 trades.
-- Interviews in the learner's own words. Measured on 361 questions from somebody who had not seen the examples: people answer two in three right at once, ask back with the right subject in about one in six, and miss the point in one in twenty. Small talk, greetings and typing errors are understood too.
+- Interviews in the learner's own words. Measured on 361 questions from somebody who had not seen the examples: people answer two in three right at once, ask back with the right subject in about one in six, and miss the point in one in twenty. Small talk, greetings and typing errors are understood too, and "And then?" goes on with the story. The people of invented clients have questions and small talk of their own as well.
 - Records, findings, proposals with negotiation, building in real Python, automatic tests, a pilot with a true before-and-after comparison, the report and the debrief.
 - 32 lessons with 26 coding exercises and well over 100 smaller ones, checked automatically. One of them sets up an assistant in ChatGPT without code, and tests it. Another is about where a finished program lives, with two scripts for a client's own Google account.
 - The mentor, spoken conversations, skills assessment, portfolio, and the page for real clients, workshops and the application.
@@ -14,8 +14,7 @@ A note for whoever continues, including an assistant that has never seen this pr
 
 ## Still to do
 
-1. What a first-time learner stumbled over in the first client. Done: the build page; the pilot, results and debrief pages, which explain their numbers and scores; the exercises, where arguable answers count and an order says what has to move and why; and the records and findings pages, with sentences that can be read aloud, the months a record covers, and the learner’s own words; and the interviews with the six written clients and in the lesson. In progress: the same questions and small talk for generated clients.
-2. A last run from start to finish, then publishing the hosted page.
+Nothing that anybody has to wait for. Ideas for later: saving slides for PowerPoint, shortcuts in the query builder, and more written clients.
 
 ## Not checked, because it was not possible here
 

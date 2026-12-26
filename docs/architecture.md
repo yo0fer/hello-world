@@ -109,7 +109,7 @@ A lesson is a list of blocks: text, and exercises such as `quiz`, `number`, `ord
 
 Clients and solutions are stored as base64, and solutions have names that say nothing. This is a curtain, not a lock: it keeps honest people from reading an answer by accident. The authors' readable files live in `authoring/`, which Git ignores. `tools/sources.sealed.txt` is the packed copy.
 
-The questions for the interviews have files of their own in `authoring/like/`, and `seal.mjs` puts them together with the client: `<client>.mjs` with five examples or more for each fact, `<client>.more.mjs` with small talk, and `<client>.every.mjs`, which says who answers which everyday subject with what. `node authoring/like/check.mjs <client>` says what is missing.
+The questions for the interviews have files of their own in `authoring/like/`, and `seal.mjs` puts them together with the client: `<client>.mjs` with five examples or more for each fact, `<client>.more.mjs` with small talk, and `<client>.every.mjs`, which says who answers which everyday subject with what. `node authoring/like/check.mjs <client>` says what is missing. Invented clients get theirs from `makers/questions.js` and `makers/smalltalk.js`, put together in `makers/talk.js`. `node authoring/like/makers.mjs` checks those in every trade.
 
 ```
 node tools/seal.mjs restore     unpack them into authoring/ (spoils every client)
