@@ -33,7 +33,7 @@ export function canvass(client, world, { own = false } = {}) {
       say(person, 'Thank you for making time. That sounds like a lot to carry.');
       // Somebody who is asked back picks the subject that comes closest.
       for (const q of QUESTIONS) { const turn = say(person, q, { shown }); if (turn.kind === 'unclear') say(person, `I mean ${turn.others[0].label}.`, { about: turn.others[0].id, picked: true, shown }); }
-      if (own) for (const f of person.facts) if (!f.optional && !knows(eng, f.id)) for (const q of f.like ?? []) say(person, q, { shown });
+      if (own) for (const f of person.facts) if (!f.optional) for (const q of f.like ?? []) { if (knows(eng, f.id)) break; say(person, q, { shown }); }
     }
     for (const s of client.shadow ?? []) shadow(client, eng, s.id);
   }

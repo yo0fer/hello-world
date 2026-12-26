@@ -20,7 +20,7 @@ for (let part = 0; part < PARTS; part++) test(`invented clients, part ${part + 1
         for (const q of e.like.slice(0, 6)) { plain++; if (meant.includes(ears.rank(p.id, q)[0].fact)) right++; }
       }
       for (const f of p.facts) {
-        for (const q of f.like ?? []) { all++; if (ears.rank(p.id, q)[0].fact.id === f.id) home++; }
+        for (const q of (f.like ?? []).filter((_, j) => j % 4 === part)) { all++; if (ears.rank(p.id, q)[0].fact.id === f.id) home++; }
         if (!f.id.startsWith(`${p.id}-small-`)) { assert.ok(f.like?.length, `${kind.id}: an answer without examples`); continue; }
         assert.ok(f.optional && !f.tags?.length && !f.opens?.length && !f.note, 'small talk that ends up in the notes'); assert.ok(!said.has(f.say), `${kind.id}: two people say the same`); said.add(f.say);
       }

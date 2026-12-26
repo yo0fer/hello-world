@@ -2,7 +2,7 @@
 //
 // If you are learning with these clients, stop reading here: these lists say what there is to find.
 
-/** 'name', 'family/name' or 'family/seat/name', the finest one wins: five questions that a beginner would ask and that this fact answers. */
+/** 'name', 'family/name' or 'family/seat/name', the finest one wins: at least five questions that a beginner would ask and that this fact answers. */
 export const LIKE = {
   // ---- Everywhere: the owner
   goal: [
@@ -380,8 +380,6 @@ export const LIKE = {
     'Who is involved in the decision?',
     'Tell me about the last big thing you bought. Who decided that?',
     'Walk me through how you decide on something like this.',
-    'Who has the last word when money gets spent?',
-    'Who is the boss of the money here?',
     'When did you last say no to somebody like me?',
   ],
   belief: [
@@ -3852,7 +3850,6 @@ export const EVERY = {
   'kitchen/maker/sheet': ['next', 'role'],
   'kitchen/maker/slip': ['next'],
   'kitchen/maker/knows': ['annoy'],
-  'kitchen/maker/last': ['decide'],
   'kitchen/counter/log': ['tools'],
   'kitchen/counter/gone': ['customers', 'wrong', 'annoy'],
   'kitchen/counter/drive': ['wrong', 'annoy', 'drop'],

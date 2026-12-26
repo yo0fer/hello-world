@@ -179,11 +179,11 @@ export function listener(client) {
   const alike = (q, { at, n }) => { const s = new Float64Array(n); if (q.size) for (const [k, x] of q.v) { const list = at.get(k); if (list) for (let i = 0; i < list.length; i += 2) s[list[i]] += x * list[i + 1] / q.size; } return s; };
   /** How typical the words of a question are for a group of examples, compared with all the examples there are. Above 0: more than usual. */
   const typical = (words, group) => { let sum = 0, all = 0; for (const [k, w] of words) { const p = ex.get(k) / examples; sum += w * Math.log((group.has.get(k) ?? 0) / (group.n + SMOOTH) / p + SMOOTH / (group.n + SMOOTH)); all += w; } return all ? sum / Math.sqrt(all) : 0; };
-  /** Which part of a question's content, from 0 to 1, is made of words like these. */
-  const share = (content, like) => { let some = 0, all = 0; for (const t of content) { all += t[1]; if (like(t)) some += t[1]; } return all ? some / all : 0; };
+  /** Which part of a question's content, from 0 to 1, is made of words that no example has. Small words, pairs and names do not count. */
+  const unheard = (words) => { let some = 0, all = 0; for (const [k, w] of words) if (!/^[=@]| /.test(k)) { all += w; if (!df.has(k)) some += w; } return all ? some / all : 0; };
   /** What speaks for each fact of a person. without: leave one example out, to find out how much depends on it. */
   const signals = (personId, text, without) => {
-    const own = others.get(personId), asked = sentences(text).map((s) => { const q = heard(s, own); return { ...q, near: alike(q, places.get(personId)) }; }), { topics } = read(text), line = straight(text), content = [...terms(text, own)], strange = share(content, ([k]) => !df.has(k)), all = content.reduce((s, [k, w]) => s + w * rare(said, k), 0), words = asked.map((q) => [...q.m].filter(([k]) => ex.has(k)));
+    const own = others.get(personId), asked = sentences(text).map((s) => { const q = heard(s, own); return { ...q, near: alike(q, places.get(personId)) }; }), { topics } = read(text), line = straight(text), content = [...terms(text, own)], strange = unheard(asked[0].m), all = content.reduce((s, [k, w]) => s + w * rare(said, k), 0), words = asked.map((q) => [...q.m].filter(([k]) => ex.has(k)));
     return index.get(personId).map(({ fact, like, answer, from, groups }) => {
       let best = [0, 0, 0], same = 0;
       for (const q of asked) {

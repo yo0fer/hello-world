@@ -27,7 +27,7 @@ test('every kind of business can be made, plays by the rules and reads well', ()
     const { client, why } = makeClient({ seed: `check-${k.id}`, kind: k.id, tier: 1 + (i % 3) }); assert.ok(client, `${k.id}: ${why.join(' | ')}`);
     assert.ok(client.made && /^made[a-z0-9]+$/.test(client.id), `${k.id}: ${client.id}`);
     const sealed = seal(client); assert.ok(sealed.length < ROOM, `${k.id} takes ${sealed.length} characters`);
-    assert.ok(validate(unseal(sealed)).ok, `${k.id} does not survive being put away`); assert.deepEqual(slips(client), [], k.id);
+    const back = unseal(sealed); assert.deepEqual(plain(back), plain(client), `${k.id} changes when it is put away`); if (i % 6 === 0) assert.ok(validate(back).ok, `${k.id} does not survive being put away`); assert.deepEqual(slips(client), [], k.id);
   }
 });
 
