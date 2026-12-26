@@ -40,7 +40,9 @@ export const ORDINARY = [
     What kind of work do you do?
     run me through your day
     What all do you do here?
-    So what's your job here?`),
+    So what's your job here?
+    What should I know?
+    What should I know about this place?`),
   E('yesterday', 'yesterday', `
     Tell me about yesterday, from when you got in.
     How was yesterday?
@@ -183,7 +185,9 @@ export const ORDINARY = [
     What are the pain points?
     What's the most boring thing you have to do?
     What is difficult about your work?
-    What is the hardest part of your job?`),
+    What is the hardest part of your job?
+    What is on your mind?
+    What bothers you these days?`),
   E('drop', 'what they would hand over', `
     If one thing could come off your plate tomorrow, what would it be?
     What would you love to never do again?
@@ -212,7 +216,15 @@ export const ORDINARY = [
     Which part of your job could somebody else do?
     What do you do that feels like a waste of time?
     what would you stop doing tomorrow
-    What could be easier?`),
+    What could be easier?
+    What would help you?
+    What do you need?
+    What do you need help with?
+    What can I help you with?
+    How can I help?
+    What can I do for you?
+    What do you think I should look at?
+    Where would you start if you were me?`),
   E('next', 'where their work comes from', `
     How do you find out what to do next? Where does your work come from?
     How do you know what to do next?
@@ -577,7 +589,14 @@ export const ORDINARY = [
     What do you want to achieve this year?
     What are you trying to achieve?
     What is most important to you?
-    If you had one wish for the business, what would it be?`, true),
+    If you had one wish for the business, what would it be?
+    Where should I start?
+    Where would you start if you were me?
+    What do you think I should look at?
+    What do you need help with?
+    What can I help you with?
+    How can I help?
+    What can I do for you?`, true),
   E('tried', 'what has been tried', `
     What happened with things you tried before?
     What have you tried so far?
@@ -649,7 +668,13 @@ export const ORDINARY = [
     When do you have the most work?
     How does business change over the year?
     What time of year is hard for you?
-    Is summer busy for you?`, true),
+    Is summer busy for you?
+    How's business?
+    How is business going?
+    How is the business doing?
+    How has business been lately?
+    How is the shop doing these days?
+    Is business good?`, true),
   E('rivals', 'their competition', `
     Who do you compete with?
     Who are your competitors?
@@ -694,6 +719,7 @@ export const ORDINARY = [
     What could hurt the business?
     What would happen if nothing changed?
     What are your concerns?
-    What is the worst that could happen?`, true),
+    What is the worst that could happen?
+    What is on your mind these days?`, true),
 ];
 export const ordinaryLabel = (id) => ORDINARY.find((e) => e.id === id)?.label ?? id;

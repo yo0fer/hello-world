@@ -27,6 +27,7 @@ function discovery({ client, eng, tell }) {
   if (talk.pitches) tell('Keep your ideas for later', `You have offered a fix ${plural(talk.pitches, 'time')} already. People stop explaining once they feel sold to. Ask what they have tried before.`, 'people');
   if (met.length < Math.min(3, client.people.length)) tell('Talk to somebody who does the work', `So far you have the view of ${few(met)}. ${few(rest)} ${rest.length === 1 ? 'sees' : 'see'} the same days from another side. Ask each of them about the same thing and compare.`, 'people');
   if (talk.questions >= 5 && talk.open < 0.5) tell('Ask fewer yes-or-no questions', `${pct(talk.open)} of your questions were open. “Tell me about the last time that happened” brings a story, and stories bring causes.`, 'people');
+  if (talk.questions >= 6 && !talk.further) tell('Stay with what they say', 'You go from one question to the next. When an answer has something in it, go on from there: “And then?”, “Why is that?”, “How often does that happen?”', 'people');
   if (met.length >= 2 && !eng.shadowed.length && client.shadow.length) tell('Go and watch the work', 'You only have what people say about it. Standing next to somebody for half an hour shows what they no longer notice.', 'people');
   if (heard.length >= 2 && !hard.length) tell('Look for a number', `You have ${plural(heard.length, 'thing')} that people told you, and no record that shows any of them. Pick the one that matters most, and count it.`, 'records');
   const f = eng.findings;

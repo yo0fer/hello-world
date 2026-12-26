@@ -38,14 +38,14 @@ Three phrases do most of the work: **“Walk me through…”**, **“Tell me ab
     ], why: 'Two or three open questions about real days will teach you more than twenty about opinions.' },
     `## Four habits
 
-**Wait.** After an answer, count to three. The second sentence is where the good part is.
+**Wait.** After an answer, count to three. The second sentence is where the good part is. Nobody in this simulator can hear you wait, so type “go on”, “and then?” or “why is that?” instead.
 
 **Follow the thing, not your list.** If somebody says “I ring people when it goes quiet”, your next question is about quiet, whatever your notes say.
 
 **Go up, down and across.** The owner knows the goals. The people at the desk know what happens. The bookkeeper knows what it costs. Ask all three about the same thing and listen for where the stories differ. The difference is usually the finding.
 
 **Do not solve anything yet.** The first idea you say out loud ends the interview. Write it down and ask another question.`,
-    { type: 'talk', id: 'nell', title: 'Your turn: talk to Nell', client: PEDAL, person: 'nell', limit: 10, ask: `Rosa, who owns Pedal & Post, wants an AI booking assistant. Before you say anything about that, you have a few minutes with Nell at the front desk. She answers what you ask, the way real people do. Type your own questions.`, goals: [
+    { type: 'talk', id: 'nell', title: 'Your turn: talk to Nell', client: PEDAL, person: 'nell', limit: 10, ask: `Rosa, who owns Pedal & Post, wants an AI booking assistant. Before you say anything about that, you have a few minutes with Nell at the front desk. She answers what you ask, the way real people do. Type your own questions, and stay with an answer when there is more in it.`, goals: [
       { fact: 'n-ready', ask: 'How does a customer find out that their bike is ready?', found: 'Nell rings when it goes quiet. That can take days.' },
       { fact: 'n-full', ask: 'What happens on the busiest days?', found: 'The hooks are full and people are sent away.' },
       { fact: 'n-rings', ask: 'What do people ring the shop about?', found: 'Half the calls are “is my bike ready?”' },

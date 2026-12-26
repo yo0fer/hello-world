@@ -8,7 +8,7 @@ import { read } from '../app/js/engine/topics.js';
 import { listener } from '../app/js/engine/listen.js';
 import { ORDINARY, ordinaryLabel } from '../app/js/engine/ordinary.js';
 import { newEngagement, learn } from '../app/js/engine/engagement.js';
-import { ask, doubts } from '../app/js/engine/interview.js';
+import { ask, doubts, interviewReview } from '../app/js/engine/interview.js';
 import { choose } from '../app/js/ai/prompts.js';
 
 const talk = (client, who = client.people[0].id) => { const eng = newEngagement(client); return { eng, say: (text, extra) => ask(client, eng, who, text, extra) }; };
@@ -21,6 +21,44 @@ test('a greeting is a greeting, and a question after it is a question', () => {
   assert.equal(t.kind, 'hello'); assert.equal(t.minutes, 1); assert.equal(t.facts.length, 0); assert.equal(Object.keys(eng.facts).length, 0); assert.ok(t.text.length > 5);
 });
 
+test('small words are told apart from questions', () => {
+  const kind = (q) => { const r = read(q); return r.hello ? 'hello' : r.bye ? 'bye' : r.thanks ? 'thanks' : r.more ?? 'question'; };
+  const said = {
+    hello: ['How are things going?', "How's everything going?", 'How have things been lately?', "How's work?", 'What is new?', "What's going on here?", 'How are things at the shop?', 'Good morning! How are things going today?', 'Do you have a minute?', 'Got a minute?', 'Hi, do you have time for a few questions?', 'Is this a good time?', 'Can I ask you a few questions?', 'May I ask you something?', 'Could I ask you a couple of quick questions about your work?', 'Sorry to bother you. Do you have a minute?', 'I have a few questions for you.', 'Hi! I am Sam. Can we talk for a minute?'],
+    bye: ['Bye', 'See you tomorrow.', 'Thanks, bye!', 'Thank you for your time. See you later.', "That's all for now.", 'Have a good day!', "I'll let you get back to work.", 'Great, thanks. That is all for today.'],
+    thanks: ['Thanks!', 'Thanks, that helps.', 'OK, thank you so much.', 'Great, thank you. That is very helpful.', 'Thanks for explaining that.'],
+    nod: ['OK', 'Interesting.', 'Really?', 'I see.', 'Right, got it.', 'Hmm...', 'Good to know.', "That's interesting!"],
+    more: ['Why?', 'Why is that?', 'But why?', 'How come?', 'Tell me more.', 'Can you tell me a bit more about that?', 'Go on.', 'And then?', 'Then what?', 'What happened next?', 'What do you mean by that?', 'Can you give me an example?', 'Like what?', 'What else?', 'Is there anything else I should know?', 'Interesting. Why is that?', 'Thank you. Why is that?', 'So why does that happen?', 'What did you do then?'],
+    number: ['How often?', 'How often does that happen?', 'How many?', 'How much is that?', 'How long does that take?', 'And how much does it cost?', 'Roughly how often does this happen in a week?'],
+    question: ['How is business?', 'Why do customers leave?', 'What happens when the phone rings?', 'Tell me more about the phone calls.', 'How long have you worked here?', 'How often do people cancel?', 'What do you do then with the bikes?', 'Who else should I talk to?', 'Why did you call me?', 'Can I ask you how you plan the jobs?', 'Do you have time to do the invoices?', 'What is an example of a bad day?', 'Is there anything you hate about your job?', 'Can we talk about the budget?', 'Thanks. How do you take orders?', 'That sounds hard. How do you deal with it?'],
+  };
+  for (const [want, list] of Object.entries(said)) for (const q of list) assert.equal(kind(q), want, q);
+});
+
+test('“and then?” goes on with the story', () => {
+  const { say, eng } = talk(PEDAL, 'nell'); let t;
+  assert.equal(say('Tell me more.').kind, 'nod', 'there is nothing to go on with yet'); assert.equal(say('Do you have a minute?').kind, 'hello'); assert.equal(eng.people.nell.asked, 1, 'a greeting is no question');
+  assert.deepEqual(ids(say('What does a normal day look like for you?')), ['n-day']);
+  t = say('And then?'); assert.equal(t.kind, 'fact'); assert.deepEqual(ids(t), ['n-ready']); assert.equal(t.others.length, 0, 'nobody asks what was meant');
+  t = say('Why is that?'); assert.deepEqual(ids(t), ['n-rings']);
+  t = say('Go on.'); assert.equal(t.kind, 'done'); assert.equal(t.minutes, 1); assert.equal(t.facts.length, 0, 'after a while they wait for a question');
+  t = say('How often does that happen?'); assert.equal(t.kind, 'number'); assert.equal(t.minutes, 1);
+  assert.deepEqual(ids(say('What happens when it gets busy?')), ['n-full']); assert.equal(say('OK').facts.length, 0); assert.equal(say('See you tomorrow.').kind, 'bye');
+  const r = interviewReview(PEDAL, eng); assert.equal(r.questions, 7, 'greetings, nods and goodbyes are not counted'); assert.equal(r.further, 5); assert.equal(r.open, 1);
+  assert.deepEqual(ids(ask(PEDAL, newEngagement(PEDAL), 'nell', 'Why?')), []);
+});
+
+test('asking further does not open what somebody is not ready to say', () => {
+  // A made-up locksmith. The second story follows the first, and wants some trust. The third is a chat about nothing.
+  const kim = (trust) => ({ id: 'lock' + trust, name: 'Locksmith', brief: { from: 'kim' }, shadow: [], people: [{ id: 'kim', name: 'Kim Doe', role: 'Locksmith', facts: [
+    { id: 'kim-keys', topics: ['jobs'], like: ['How do you cut a key?', 'How are keys made?'], say: 'I cut keys on the old machine in the back.' },
+    { id: 'kim-machine', topics: ['quality'], when: { trust, after: ['kim-keys'] }, hint: 'The machine has its moods.', like: ['What is wrong with the machine?', 'How often does the machine break?'], say: 'The machine slips. One key in five comes back.' },
+    { id: 'kim-radio', optional: true, like: ['What do you listen to in the back?', 'What is on the radio, with the machine running and the keys to cut?'], say: 'Old songs, in the back, while I cut keys on the machine.' }] }] });
+  const shy = talk(kim(9), 'kim'); shy.say('How do you cut a key?'); let t = shy.say('Tell me more about that.'); assert.equal(t.kind, 'held'); assert.equal(t.text, 'The machine has its moods.'); assert.equal(t.facts.length, 0);
+  t = shy.say('Why?'); assert.equal(t.facts.length, 0); shy.eng.people.kim.trust = 9.5; shy.say('How do you cut a key?'); assert.deepEqual(ids(shy.say('And then?')), ['kim-machine'], 'with some trust the same question brings it');
+  const open = talk(kim(1), 'kim'); open.say('How do you cut a key?'); assert.deepEqual(ids(open.say('How often does that happen?')), ['kim-machine'], 'a number they know is a number they give'); assert.equal(open.say('And then?').kind, 'done', 'small talk is not part of the story');
+});
+
 test('a polite question is not taken for one that wants a yes', () => {
   for (const q of ['Could you tell me how a repair starts?', 'Can you walk me through a normal day?', 'Would you mind telling me what happens after that?', 'Do you mind if I ask how you keep track of the bikes?', 'Can you give me an example of a bad day?']) assert.ok(!read(q).closed, q);
   for (const q of ['Do you miss calls?', 'Is it always this busy?', 'Are customers happy?', 'Have you tried software?']) assert.ok(read(q).closed, q);
@@ -28,7 +66,7 @@ test('a polite question is not taken for one that wants a yes', () => {
 });
 
 test('strange input is answered at once', () => {
-  const odd = ['hi '.repeat(1000), 'so um well '.repeat(400), '?!'.repeat(1500), 'a'.repeat(3000), 'could you please '.repeat(300), 'What? '.repeat(500), '\n'.repeat(2000), '🙂'.repeat(500), 'hello, '.repeat(600) + 'how do you do it'];
+  const odd = ['hi '.repeat(1000), 'so um well '.repeat(400), '?!'.repeat(1500), 'a'.repeat(3000), 'could you please '.repeat(300), 'What? '.repeat(500), '\n'.repeat(2000), '🙂'.repeat(500), 'hello, '.repeat(600) + 'how do you do it', 'ok '.repeat(900), 'and then '.repeat(300), 'why is that so '.repeat(8), 'thanks '.repeat(400), 'tell me a little bit '.repeat(5), 'do you have a minute '.repeat(7), 'how much time money '.repeat(6)];
   listener(PEDAL); // getting ready takes a moment, and happens once
   for (const text of odd) { const { say } = talk(PEDAL), from = performance.now(), t = say(text), took = performance.now() - from; assert.ok(t.text.length > 0); assert.ok(took < 1000, `${JSON.stringify(text.slice(0, 12))} took ${Math.round(took)} ms`); }
 });
@@ -86,6 +124,16 @@ test('an AI that helps to understand sees questions, never answers', async () =>
 test('everyday subjects have a name that can stand on a button', () => { for (const e of ORDINARY) { const label = ordinaryLabel(e.id); assert.ok(label && label.length < 45 && !/[.?!—]$/.test(label), e.id); assert.ok(e.like.length >= 12, e.id); } });
 
 for (const client of clients) {
+  test(`${client.name}: people go on with their story, and only with what they are ready to say`, () => {
+    let on = 0, all = 0; for (const p of client.people) for (const f of p.facts) { if (f.optional || f.when) continue; const { say } = talk(client, p.id); if (!ids(say(f.like[0])).includes(f.id)) continue; const t = say('And then?'); all++; if (t.facts.length) on++; assert.ok(['fact', 'held', 'done', 'redirect'].includes(t.kind), t.kind); }
+    assert.ok(all > 30 && on > all * 0.25 && on < all * 0.75, `${on} of ${all} stories go on`);
+    for (const p of client.people) for (const start of ['What do you do here?', 'What takes up most of your time?', 'Tell me about yesterday.', 'What is the most annoying part of your day?']) {
+      const { say, eng } = talk(client, p.id); say(start); let row = 0;
+      for (const q of ['And then?', 'Why is that?', 'Tell me more.', 'OK', 'How often does that happen?']) { const trust = eng.people[p.id].trust, knew = new Set(Object.keys(eng.facts)), t = say(q); assert.ok(t.text.length > 1); assert.ok(!['unclear', 'unsure', 'lost'].includes(t.kind), `${q}: ${t.kind}`); assert.equal(t.others.length, 0); if (t.facts.length) row++; else assert.ok(t.kind === 'held' || t.minutes === 1, t.kind);
+        for (const f of t.facts) { assert.ok(!f.optional && !knew.has(f.id)); assert.ok(!f.when?.trust || trust >= f.when.trust); assert.ok(!f.when?.shown); assert.ok((f.when?.after ?? []).every((id) => knew.has(id))); } }
+      assert.ok(row <= 2, 'nobody tells everything just because somebody nods');
+    }
+  });
   test(`${client.name}: everybody has an answer to the everyday questions`, () => {
     const ears = listener(client); let all = 0, home = 0;
     for (const p of client.people) for (const e of ORDINARY) {
