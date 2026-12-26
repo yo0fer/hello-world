@@ -6,14 +6,14 @@ import { say as word, cap } from './kit.js';
 const JOB = {
   service: { owner: 'owns the place', desk: 'runs the office', field: 'leads the crew', books: 'does the books two days a week' },
   visits: { owner: 'owns the place', desk: 'runs the front desk', pro: (c) => `is one of the ${c.t.pros}`, manager: 'keeps the office in order' },
-  kitchen: { owner: 'owns the place', maker: 'is in the back before anybody else is up', counter: 'runs the counter', sales: 'looks after the orders and the van' },
+  kitchen: { owner: 'owns the place', maker: 'is in the back before anybody else is up', counter: 'runs the counter', sales: 'takes care of the orders and the van' },
   shop: { owner: 'owns the place', store: 'runs the store from day to day', senior: 'knows every shelf by heart', promo: 'does the marketing three days a week' },
 };
 /** What people say about their own work, in half a sentence that is true at every client of the family. */
 const ME = {
-  service: { owner: 'It is my company, and I still go out on jobs', desk: 'I look after the office: the phone, the calendar and whoever walks in', field: 'I go out to the jobs, and I look after the rest of the crew', books: 'I do the books, two days a week' },
-  visits: { owner: (c) => `I own the place, and I still see ${c.t.clients} myself`, desk: 'I run the front desk, so I am the first face that people see', pro: (c) => `I am one of the ${c.t.pros}, and I see the ${c.t.clients} who are booked with me`, manager: 'I look after the office: orders, papers, people and plants' },
-  kitchen: { owner: 'I own the place, and I do whatever nobody else has a hand free for', maker: (c) => `I ${c.t.make} what we sell, and I look after the others in the back`, counter: 'I run the counter: I sell, I wrap, I sweep', sales: 'I look after the orders from other businesses, and I drive most of them out' },
+  service: { owner: 'It is my company, and I still go out on jobs', desk: 'I run the office: the phone, the calendar and whoever walks in', field: 'I go out to the jobs, and I keep an eye on the rest of the crew', books: 'I do the books, two days a week' },
+  visits: { owner: (c) => `I own the place, and I still see ${c.t.clients} myself`, desk: 'I run the front desk, so I am the first face that people see', pro: (c) => `I am one of the ${c.t.pros}, and I see the ${c.t.clients} who are booked with me`, manager: 'I take care of the office: orders, papers, people and plants' },
+  kitchen: { owner: 'I own the place, and I do whatever nobody else has a hand free for', maker: (c) => `I ${c.t.make} what we sell, and I keep an eye on the others in the back`, counter: 'I run the counter: I sell, I wrap, I sweep', sales: 'I take care of the orders from other businesses, and I drive most of them out' },
   shop: { owner: 'I own the place, and I stand behind the counter whenever I can', store: 'I run the store: the register, the schedule and the keys', senior: 'I work on the floor, and I know every shelf', promo: 'I do the marketing, three days a week' },
 };
 /** What they look at first in the morning. */
@@ -32,7 +32,7 @@ const THEN = {
   service: { desk: (c) => `Then ${c.w.field} and the crew take over`, field: (c) => `Then it is back to ${c.w.desk} in the office`, books: 'Then it goes to the customer' },
   visits: { desk: (c) => `Then ${c.w.pro} or ${c.w.owner} takes over`, pro: (c) => `Then ${c.w.desk} takes over at the front`, manager: (c) => `Then ${c.w.owner} gets it, or the filing cabinet does` },
   kitchen: { maker: (c) => `Then ${c.w.counter} sells it, and ${c.w.sales} drives the rest of it out`, counter: 'Then somebody carries it home in a paper bag', sales: (c) => `Then ${c.w.maker} gets the slip, and later it all goes into the van` },
-  shop: { store: 'Then somebody carries it home in a paper bag', senior: (c) => `Then ${c.w.store} rings it up`, promo: (c) => `Then ${c.w.owner} has a look at it, and out it goes` },
+  shop: { store: 'Then somebody carries it home in a paper bag', senior: (c) => `Then ${c.w.store} rings it up`, promo: (c) => `Then ${c.w.owner} takes a look at it, and out it goes` },
 };
 const TOOLS = {
   service: { desk: 'The calendar on the computer, the phone system and a pad of paper', field: 'A good flashlight and the van', books: 'The accounting software and a calculator with big buttons' },
@@ -71,20 +71,20 @@ export const SMALL = {
     (x, c) => `${me(x, c)}. If you want a title, the others have a few for me.`,
   ] },
   yesterday: { topics: ['day'], staff: [
-    () => 'My last day in? I came in early, had my coffee, and found my glasses in the refrigerator. After that it was a normal day.',
+    () => 'The last day I was here? I came in early, had my coffee, and found my glasses in the refrigerator. After that it was a normal day.',
     () => 'The last day I worked was a good one. Somebody brought cinnamon rolls, and nobody admitted to eating two.',
     () => 'Nothing you would put in a newspaper. I came in, I did my work, and on the way home I bought a lamp.',
-    () => 'On my last day in, the radio got stuck between two stations. We had opera and baseball at the same time until lunch.',
-    () => 'Quite normal. I only remember it because I wore two different socks, and nobody said a word until four.',
+    () => 'The last day I was here, the radio got stuck between two stations. We had opera and baseball at the same time until lunch.',
+    () => 'Pretty normal. I only remember it because I wore two different socks, and nobody said a word until four.',
     () => 'I came in, hung up my coat, and the hook came off the wall. That was the big news of the day. The hook is back up.',
-    () => 'The last time I was in, somebody had a birthday. There was one candle, and a song in three different keys.',
-    () => 'The usual, from the first coffee to the coat at the end. In between I finally put labels on the light switches, so nobody has to guess any more.',
+    () => 'The last time I was at work, somebody had a birthday. There was one candle, and a song in three different keys.',
+    () => 'The usual, from the first coffee to the coat at the end. In between I finally put labels on the light switches, so nobody has to guess anymore.',
     () => 'A normal day, and a good one. I won a bet about how many steps it is from here to the parking lot.',
   ], owner: [
     () => 'My last working day? I came in with a plan, I got into a conversation next to the coat rack, and I went home with another plan. That is a normal day.',
-    () => 'The last day we were open I was here from the first coffee until the lights went out. In between I repaired a shelf, and I am rather proud of that shelf.',
+    () => 'The last day we were open I was here from the first coffee until the lights went out. In between I repaired a shelf, and I am pretty proud of that shelf.',
     () => 'I walked around, I said good morning, and I signed a few papers. Then I had lunch at my desk and got mustard on one of them.',
-    () => 'Quite ordinary. I looked for a key for half an hour, and it was in the door.',
+    () => 'Pretty ordinary. I looked for a key for half an hour, and it was in the door.',
     () => 'A normal one. The best part was a neighbor who came in to show me photos of a new puppy.',
   ] },
   morning: { topics: ['day'], staff: [
@@ -113,7 +113,7 @@ export const SMALL = {
     (x) => `I started ${years(x)} ago. My last job was in an office without windows, and here I can at least see the street.`,
     (x, c) => `${Years(x)}. I moved to ${c.town} for love. The love moved on, and I stayed for the job.`,
     (x) => `For ${years(x)}, and before that I did something similar somewhere bigger. I like it better when people know my name.`,
-    (x) => `${Years(x)}, and I still have the pen from my first day. It does not write any more.`,
+    (x) => `${Years(x)}, and I still have the pen from my first day. It does not write anymore.`,
   ], owner: [
     (x) => `${Years(x)}. If somebody had told me at the beginning, I would have bought better shoes.`,
     (x) => `I have done this for ${years(x)}. Ask me anything, except how much I knew when I started.`,
@@ -144,7 +144,7 @@ export const SMALL = {
     () => 'Somebody puts the empty milk carton back into the refrigerator. I know who it is, and I say nothing.',
     () => 'The radio. We cannot agree on a station, so we listen to the one that nobody likes.',
     () => 'The light in the hallway. It flickers. We have changed the bulb twice, and it still flickers.',
-    () => 'Cold feet in the winter. The heating warms the ceiling very nicely.',
+    () => 'Cold feet in the winter. The heater does a fine job on the ceiling.',
     () => 'The step by the back door. Everybody trips over it, everybody says so, and it is still there.',
     () => 'Songs that get stuck in your head. Somebody hums one in the morning, and by noon we all have it.',
   ], owner: [
@@ -190,11 +190,11 @@ export const SMALL = {
     (x, c) => `${then(x, c)}. I say “yours now”, and we both pretend that it is a ceremony.`,
     (x, c) => `${then(x, c)}. And I wipe the table and start over.`,
     (x, c) => `${then(x, c)}. That is my favorite moment of the day, to be honest.`,
-    (x, c) => `${then(x, c)}. I look after it for a second, like a parent at the school bus.`,
+    (x, c) => `${then(x, c)}. I watch it go for a second, like a parent at the school bus.`,
     (x, c) => `${then(x, c)}. After that I stretch my back and have a mint.`,
     (x, c) => `${then(x, c)}. My part is the quiet one in the middle.`,
-    (x, c) => `${then(x, c)}. And I go and see whether there is any coffee left.`,
-    (x, c) => `${then(x, c)}. It is a bit like a relay race, only with more talking.`,
+    (x, c) => `${then(x, c)}. And I go see whether there is any coffee left.`,
+    (x, c) => `${then(x, c)}. It is a little like a relay race, only with more talking.`,
     (x, c) => `${then(x, c)}. I get a thumbs up, and that is all I need.`,
   ], owner: [
     () => 'Nobody gets it after me. That is the good part and the bad part of owning a place.',
@@ -239,7 +239,7 @@ export const SMALL = {
     () => 'A good week ends with pie on a Friday. We have done that twice, and I vote for doing it more often.',
     () => 'When we laugh so much that somebody has to sit down. That happens here more often than you would think.',
     () => 'When I drive home, the radio plays something good, and I notice that I am singing along.',
-    () => 'A bit of sun through the window, nobody looking for the scissors, and somebody says thank you on the way out.',
+    () => 'A little sun through the window, nobody looking for the scissors, and somebody says thank you on the way out.',
     () => 'If I had my lunch on the bench outside at least once, it was a good week.',
     (x, c) => `A week when ${boss(c)} whistles. You can hear it in the whole building.`,
     () => 'When I get home and my feet do not hurt. New shoes help. I am not joking.',
@@ -269,16 +269,16 @@ export const SMALL = {
   away: { topics: ['staff'], staff: [
     (x, c) => `${boss(c)} fills in. The first hour after that I spend looking for my scissors.`,
     (x, c) => `${boss(c)} does it then, and says that it is easy. The others tell me about the sighing.`,
-    (x, c) => `When I am off, I am off. I go fishing, and ${boss(c)} holds the fort.`,
+    (x, c) => `When I am off, I am off. I go fishing, and ${boss(c)} holds down the fort.`,
     () => 'Somebody always covers. We write each other little notes, and mine have drawings on them.',
     (x, c) => `The last time I was sick, they sent soup, and ${boss(c)} took my place. I was almost sorry to get better.`,
     () => 'We split it up between us. I go to my parents’ house and paint a fence, and I come back here to rest.',
-    (x, c) => `Then ${boss(c)} steps in. Afterwards there is always a new coffee ring on my things. I have learned to see it as a greeting.`,
+    (x, c) => `Then ${boss(c)} steps in. Afterward there is always a new coffee ring on my things. I have learned to see it as a greeting.`,
     () => 'It goes on without me for a few days. I was a little offended when I found out.',
     (x, c) => `I was away for a week in the spring, to see my sister. ${boss(c)} stepped in, and the place was still standing when I came back.`,
   ], owner: [
     () => 'I have not been away for more than four days in years. My suitcase still has the price tag on it.',
-    () => 'The others manage. I call in from the lake, and they tell me to go and look at the lake.',
+    () => 'The others manage. I call in from the lake, and they tell me to go look at the lake.',
     () => 'I was sick for three days in the spring. They sent me a card and asked where the ladder was.',
     () => 'Long weekends, that is what I take. Two days of doing nothing, and on the third I clean out the garage.',
   ] },
@@ -347,21 +347,21 @@ export const SMALL = {
   ] },
   // ---- Only the owner is asked these
   why: { topics: ['goals'], owner: [
-    () => 'You were recommended to me, and I was in a good mood that day. Let us see where it goes.',
-    () => 'I read something in a magazine at the barber’s, and I thought, why not ask somebody who knows.',
+    () => 'You were recommended to me, and I was in a good mood that day. We will see where it goes.',
+    () => 'I read something in a magazine at the barber shop, and I thought, why not ask somebody who knows.',
     () => 'My sister said that I should stop talking about it and call somebody. So I called somebody.',
-    () => 'I wanted a fresh pair of eyes. I have looked at these walls for so long that I do not see them any more.',
+    () => 'I wanted a fresh pair of eyes. I have looked at these walls for so long that I do not see them anymore.',
   ] },
   worth: { topics: ['goals'], owner: [
     () => 'If my people say that it was worth it before I do.',
     () => 'If I catch myself telling a friend about it at the grill.',
-    () => 'If I forget that you were ever here, and things are simply a bit easier. I mean that as a compliment.',
+    () => 'If I forget that you were ever here, and things are simply a little easier. I mean that as a compliment.',
     () => 'I will know it when I whistle in the car on the way home.',
   ] },
   fix: { topics: ['goals'], owner: [
     () => 'The back door. I know that it is not what you mean. It has been sticking since the summer, and I think about it every day.',
-    () => 'The sign. One letter does not light up any more, and strangers like to tell me about it.',
-    () => 'My desk chair. After that, let us talk about the rest.',
+    () => 'The sign. One letter does not light up anymore, and strangers like to tell me about it.',
+    () => 'My desk chair. After that we can talk about the rest.',
     () => 'The parking lot. Somebody painted the lines for very small cars.',
   ] },
   tried: { topics: ['tried'], owner: [
@@ -374,7 +374,7 @@ export const SMALL = {
     () => 'I would like to know what it is before I talk about what it costs.',
     () => 'Ask me again when there is something on the table. I do not buy a car by the color, either.',
     () => 'I am careful with money. I turn the envelopes around and use them twice.',
-    () => 'Let us get to that later. I think better about money after lunch.',
+    () => 'We can get to that later. I think better about money after lunch.',
   ] },
   seasons: { topics: ['workload'], owner: [
     (x, c) => `${season(x, c)}. In the quiet weeks I paint something. Last year it was the hallway.`,

@@ -43,7 +43,7 @@ test('“and then?” goes on with the story', () => {
   t = say('Why is that?'); assert.deepEqual(ids(t), ['n-rings']);
   t = say('Go on.'); assert.equal(t.kind, 'done'); assert.equal(t.minutes, 1); assert.equal(t.facts.length, 0, 'after a while they wait for a question');
   t = say('How often does that happen?'); assert.equal(t.kind, 'number'); assert.equal(t.minutes, 1);
-  assert.deepEqual(ids(say('What happens when it gets busy?')), ['n-full']); assert.equal(say('OK').facts.length, 0); assert.equal(say('See you tomorrow.').kind, 'bye');
+  assert.deepEqual(ids(say('What happens when it gets busy?')), ['n-full']); assert.equal(say('OK').facts.length, 0); assert.match(say('Thanks, that helps.').text, /^(Sure|You are welcome|No problem)\.$/); assert.equal(say('See you tomorrow.').kind, 'bye');
   const r = interviewReview(PEDAL, eng); assert.equal(r.questions, 7, 'greetings, nods and goodbyes are not counted'); assert.equal(r.further, 5); assert.equal(r.open, 1);
   assert.deepEqual(ids(ask(PEDAL, newEngagement(PEDAL), 'nell', 'Why?')), []);
 });

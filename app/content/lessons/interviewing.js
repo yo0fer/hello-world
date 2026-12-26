@@ -48,7 +48,7 @@ Three phrases do most of the work: **“Walk me through…”**, **“Tell me ab
     { type: 'talk', id: 'nell', title: 'Your turn: talk to Nell', client: PEDAL, person: 'nell', limit: 10, ask: `Rosa, who owns Pedal & Post, wants an AI booking assistant. Before you say anything about that, you have a few minutes with Nell at the front desk. She answers what you ask, the way real people do. Type your own questions, and stay with an answer when there is more in it.`, goals: [
       { fact: 'n-ready', ask: 'How does a customer find out that their bike is ready?', found: 'Nell calls when it gets quiet. That can take days.' },
       { fact: 'n-full', ask: 'What happens on the busiest days?', found: 'The hooks are full and people are sent away.' },
-      { fact: 'n-rings', ask: 'What do people ring the shop about?', found: 'Half the calls are “is my bike ready?”' },
+      { fact: 'n-rings', ask: 'What do people call the shop about?', found: 'Half the calls are “is my bike ready?”' },
     ], after: `Look at what you have now. The owner asked for help with booking. Nell has just told you that booking is not the problem: finished bikes stand on hooks because nobody has told the customer, so there is no room for the next one.
 
 She did not say it like that. She said she calls people when it gets quiet. **Joining the sentences is your job.**` },

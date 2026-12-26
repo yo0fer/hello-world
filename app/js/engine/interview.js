@@ -123,7 +123,8 @@ export function ask(client, eng, personId, said, extra = {}) {
     if (reading.hello) reply('hello', turnOf(reading.may ? ['Sure. What would you like to know?', 'Go ahead.', 'Sure. Ask away.'] : lines.hello ?? ['Good, thanks. What would you like to know?', 'Not bad, thanks. What can I tell you?', 'Fine, thank you. So, where do we start?'], n + client.people.indexOf(person)));
     else if (reading.bye) reply('bye', turnOf(lines.bye ?? ['All right. See you.', 'Sure. You know where to find me.', 'See you.'], n));
     else if (tease) reply('held', tease.f.hint, false);
-    else if (reading.thanks || (reading.empathy && !reading.asks)) reply('warm', turnOf(lines.warm, state.warmth) || 'Thanks. I appreciate that.');
+    else if (reading.thanks) reply('warm', turnOf(['Sure.', 'You are welcome.', 'No problem.'], n));
+    else if (reading.empathy && !reading.asks) reply('warm', turnOf(lines.warm, state.warmth) || 'Thanks. I appreciate that.');
     else if (again) reply('again', `${turnOf(lines.again, n) || 'Like I said:'} ${again.f.again ?? again.f.say}`);
     else if (reading.closed && top) reply('closed', turnOf(lines.closed, n) || 'More or less, yes.');
     else if (on && reading.more === 'number' && on.told.length) reply('number', turnOf(['I could not give you a number.', 'Hard to say. I never counted.', 'I would only be guessing.'], n));
