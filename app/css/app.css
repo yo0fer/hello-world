@@ -27,6 +27,8 @@ blockquote { margin: 0; padding: 14px 18px; background: var(--well); border-radi
 hr { border: 0; border-top: 1px solid var(--line); margin: 0; }
 img, svg { max-width: 100%; } svg { display: block; } [hidden] { display: none !important; }
 :focus-visible { outline: 3px solid var(--caution); outline-offset: 2px; box-shadow: 0 0 0 2px #000; }
+/* The heading of a new page takes the focus so that screen readers begin there. It cannot be used, so it needs no ring. */
+h1:focus-visible { outline: none; box-shadow: none; }
 ::selection { background: var(--caution); color: #000; }
 
 /* Controls */
