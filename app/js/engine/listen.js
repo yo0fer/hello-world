@@ -143,47 +143,59 @@ function near(a, b) {
 /** The terms, and on top of them every word as it stands and every pair of neighbors, which say something about the order. */
 const spread = (text, names) => { const m = terms(text, names), w = plain(text).split(' ').filter(Boolean); w.forEach((x, i) => { if (!m.has(x)) m.set('=' + x, 0.2); if (i) m.set(w[i - 1] + ' ' + x, 0.4); }); return m; };
 
-const EVERYDAY = new Map(ORDINARY.map((e) => [e.id, e.like])), patterns = new Map();
+const EVERYDAY = new Map(ORDINARY.map((e) => [e.id, e.like])), patterns = new Map(), prepared = new Map();
+/** The everyday questions are the same for everybody, so they are prepared only once. Unless a word in them is somebody's name. */
+const everyday = (q, names) => { if (!prepared.has(q)) prepared.set(q, { plain: plain(q), m: spread(q, []) }); const x = prepared.get(q); return names.some((name) => x.m.has(name) || x.m.has('=' + name)) ? { plain: x.plain, m: spread(q, names) } : x; };
 const pattern = (source) => { if (!patterns.has(source)) patterns.set(source, new RegExp(source, 'i')); return patterns.get(source); };
 
 /** What speaks for a fact, in this order, and how much it counts. */
-export const SIGNALS = ['the closest example', 'the second closest', 'the five closest', 'words of the answer', 'patterns', 'any pattern', 'subjects', 'share of the subjects', 'small talk', 'a pattern was needed', 'word for word'];
-export const WEIGHTS = [4.2, 3.4, 3.2, 2, 1.7, 1.3, 1, 0.8, -0.9, -0.6, 6];
+export const SIGNALS = ['the closest example', 'the second closest', 'the five closest', 'words of the answer', 'patterns', 'any pattern', 'subjects', 'share of the subjects', 'small talk', 'a pattern was needed', 'word for word', 'typical words'];
+export const WEIGHTS = [4, 1.9, 1.4, 0.6, 1.5, 1.4, 1.1, 0.1, -0.2, -0.7, 6, 0.85];
+/** How many examples it takes before a missing word speaks against a group. */
+const SMOOTH = 8;
+/** A word that no example has says little about how far away a question is. But a question full of them is probably about something else. */
+const UNKNOWN = 0.3, STRANGE = 4;
 
 const listeners = new WeakMap();
 /** The ears of a client's people. Prepared once, because there are thousands of examples. */
 export function listener(client) {
   if (listeners.has(client)) return listeners.get(client);
   const first = (p) => p.name.toLowerCase().split(' ')[0], names = client.people.map(first), others = new Map(client.people.map((p) => [p.id, names.filter((x) => x !== first(p))]));
-  const df = new Map(), said = new Map(), index = new Map(); let n = 0;
+  const df = new Map(), said = new Map(), ex = new Map(), index = new Map(); let n = 0, examples = 0;
   const count = (where, keys) => { for (const k of keys) where.set(k, (where.get(k) ?? 0) + 1); };
   for (const p of client.people) index.set(p.id, p.facts.map((fact) => {
-    const own = others.get(p.id), like = [...(fact.like ?? []).map((q, i) => [q, `${fact.id}/${i}`]), ...(fact.every ?? []).flatMap((e) => (EVERYDAY.get(e) ?? []).map((q) => [q, e]))].map(([q, key]) => ({ key, plain: plain(q), m: spread(q, own) })), answer = terms(`${fact.say ?? ''} ${fact.note ?? ''}`);
-    n++; count(df, new Set(like.flatMap((x) => [...x.m.keys()]))); count(said, answer.keys()); return { fact, like, answer };
+    const own = others.get(p.id), like = [...(fact.like ?? []).map((q, i) => ({ key: `${fact.id}/${i}`, plain: plain(q), m: spread(q, own) })), ...(fact.every ?? []).flatMap((e) => (EVERYDAY.get(e) ?? []).map((q) => ({ key: e, ...everyday(q, own) })))], answer = terms(`${fact.say ?? ''} ${fact.note ?? ''}`);
+    // The examples in groups, one of the fact's own and one per everyday subject: how many of them have each word.
+    const groups = new Map(); for (const x of like) { const g = x.key.split('/')[0]; if (!groups.has(g)) groups.set(g, { n: 0, has: new Map() }); const group = groups.get(g); group.n++; count(group.has, x.m.keys()); count(ex, x.m.keys()); examples++; }
+    n++; count(df, new Set(like.flatMap((x) => [...x.m.keys()]))); count(said, answer.keys()); return { fact, like, answer, groups: [...groups.values()] };
   }));
   const rare = (where, k) => Math.log(1 + n / (0.5 + (where.get(k) ?? 0))), words = [...df.keys()].filter((k) => /^[a-z]{5,}$/.test(k));
-  const measured = (m) => { let sum = 0; const v = new Map(); for (const [k, w] of m) { const x = w * rare(df, k); v.set(k, x); sum += x * x; } return { v, size: Math.sqrt(sum) }; };
+  const measured = (m) => { let sum = 0; const v = new Map(); for (const [k, w] of m) { const x = w * rare(df, k) * (df.has(k) ? 1 : UNKNOWN); v.set(k, x); sum += x * x; } return { v, size: Math.sqrt(sum) }; };
   // For each person: which examples a word occurs in. A question then only looks at the words that it has.
   const places = new Map(); for (const [id, facts] of index) { const at = new Map(); let i = 0; for (const f of facts) { f.from = i; for (const x of f.like) { const { v, size } = measured(x.m); delete x.m; for (const [k, y] of v) { if (!at.has(k)) at.set(k, []); at.get(k).push(i, y / size); } i++; } } places.set(id, { at, n: i }); }
   /** Typing errors are put right where only one word can be meant. */
-  const heard = (q, own) => { const m = spread(q, own); for (const [k, w] of [...m]) if (/^[a-z]{5,}$/.test(k) && !df.has(k)) { const fit = words.filter((x) => near(k, x)); if (fit.length === 1) { m.delete(k); m.set(fit[0], w); const g = GROUP.get(fit[0]); if (g) m.set(g, w * 0.8); } } return { ...measured(m), plain: plain(q) }; };
+  const heard = (q, own) => { const m = spread(q, own); for (const [k, w] of [...m]) if (/^[a-z]{5,}$/.test(k) && !df.has(k)) { const fit = words.filter((x) => near(k, x)); if (fit.length === 1) { m.delete(k); m.set(fit[0], w); const g = GROUP.get(fit[0]); if (g) m.set(g, w * 0.8); } } return { ...measured(m), m, plain: plain(q) }; };
   /** How close a question is to each example of a person, from 0 to 1. */
   const alike = (q, { at, n }) => { const s = new Float64Array(n); if (q.size) for (const [k, x] of q.v) { const list = at.get(k); if (list) for (let i = 0; i < list.length; i += 2) s[list[i]] += x * list[i + 1] / q.size; } return s; };
+  /** How typical the words of a question are for a group of examples, compared with all the examples there are. Above 0: more than usual. */
+  const typical = (words, group) => { let sum = 0, all = 0; for (const [k, w] of words) { const p = ex.get(k) / examples; sum += w * Math.log((group.has.get(k) ?? 0) / (group.n + SMOOTH) / p + SMOOTH / (group.n + SMOOTH)); all += w; } return all ? sum / Math.sqrt(all) : 0; };
+  /** Which part of a question's content, from 0 to 1, is made of words like these. */
+  const share = (content, like) => { let some = 0, all = 0; for (const t of content) { all += t[1]; if (like(t)) some += t[1]; } return all ? some / all : 0; };
   /** What speaks for each fact of a person. without: leave one example out, to find out how much depends on it. */
   const signals = (personId, text, without) => {
-    const own = others.get(personId), asked = sentences(text).map((s) => { const q = heard(s, own); return { ...q, near: alike(q, places.get(personId)) }; }), { topics } = read(text), line = straight(text), content = [...terms(text, own)], all = content.reduce((s, [k, w]) => s + w * rare(said, k), 0);
-    return index.get(personId).map(({ fact, like, answer, from }) => {
+    const own = others.get(personId), asked = sentences(text).map((s) => { const q = heard(s, own); return { ...q, near: alike(q, places.get(personId)) }; }), { topics } = read(text), line = straight(text), content = [...terms(text, own)], strange = share(content, ([k]) => !df.has(k)), all = content.reduce((s, [k, w]) => s + w * rare(said, k), 0), words = asked.map((q) => [...q.m].filter(([k]) => ex.has(k)));
+    return index.get(personId).map(({ fact, like, answer, from, groups }) => {
       let best = [0, 0, 0], same = 0;
       for (const q of asked) {
         const five = [0, 0, 0, 0, 0]; like.forEach((x, i) => { if (without && (x.key === without || x.plain === q.plain)) return; if (x.plain === q.plain) same = 1; const s = x.plain === q.plain ? 1 : q.near[from + i]; if (s > five[4]) { let k = 4; while (k && five[k - 1] < s) { five[k] = five[k - 1]; k--; } five[k] = s; } });
         if (five[0] > best[0]) best = [five[0], five[1], five.reduce((a, b) => a + b, 0) / 5];
       }
       const hits = (fact.ask ?? []).filter((a) => pattern(a).test(line)).length, shared = (fact.topics ?? []).filter((t) => topics.includes(t)).length, over = content.reduce((s, [k, w]) => s + (answer.has(k) ? w * rare(said, k) : 0), 0);
-      return { fact, x: [...best, all ? over / all : 0, Math.min(3, hits), hits ? 1 : 0, Math.min(3, shared), topics.length ? shared / topics.length : 0, fact.optional && !fact.ask ? 1 : 0, fact.strict && !hits ? 1 : 0, same] };
+      return { fact, strange, x: [...best, all ? over / all : 0, Math.min(3, hits), hits ? 1 : 0, Math.min(3, shared), topics.length ? shared / topics.length : 0, fact.optional && !fact.ask ? 1 : 0, fact.strict && !hits ? 1 : 0, same, Math.max(0, ...words.map((w) => Math.max(0, ...groups.map((g) => typical(w, g)))))] };
     });
   };
   const known = new Map();
-  /** The facts of a person that could answer this, best first: [{ fact, score }]. Below about 4 it is a guess. */
-  const rank = (personId, text) => { const key = personId + '\n' + text; if (!known.has(key)) { if (known.size > 2000) known.clear(); known.set(key, signals(personId, text).map(({ fact, x }) => ({ fact, score: x.reduce((s, v, i) => s + v * WEIGHTS[i], 0) })).sort((a, b) => b.score - a.score)); } return known.get(key); };
+  /** The facts of a person that could answer this, best first: [{ fact, score }]. Below about 5 it is a guess. */
+  const rank = (personId, text) => { const key = personId + '\n' + text; if (!known.has(key)) { if (known.size > 2000) known.clear(); known.set(key, signals(personId, text).map(({ fact, strange, x }) => ({ fact, score: x.reduce((s, v, i) => s + v * WEIGHTS[i], -STRANGE * strange) })).sort((a, b) => b.score - a.score)); } return known.get(key); };
   const ears = { signals, rank }; listeners.set(client, ears); return ears;
 }

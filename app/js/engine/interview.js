@@ -10,10 +10,10 @@ import { listener } from './listen.js';
 import { learn, knows, personOf, spend, allFacts } from './engagement.js';
 import { clamp } from './rng.js';
 
-/** From here on a match is good enough to answer. Below it, a person answers only when nothing else comes close. */
-const SURE = 4, ALONE = 0.75;
+/** From SURE on, a match is good enough to answer. From LIKELY on, a person answers only when nothing else comes close, with this share of the odds. MAYBE is worth a mention, and down to FAR it is offered to somebody who was not understood. */
+const SURE = 5.5, LIKELY = 3, MAYBE = 2, FAR = -2, ALONE = 0.7;
 /** A second fact this close to the first belongs to the same story. */
-const NEAR = 2;
+const NEAR = 2.4;
 /** So close has something to be to what was said last that people add it when they are asked to go on. And so many times in a row they do. */
 const STORY = 3, GOES_ON = 2;
 /** A number, in digits or in words. */
@@ -35,7 +35,7 @@ export function gate(eng, fact, reading, shown = []) {
 const small = (reading) => reading.hello || reading.bye || reading.thanks || reading.more === 'nod';
 const turnOf = (list, n) => (list?.length ? list[n % list.length] : ''), onTable = (pins) => (pins ?? []).map((p) => p.table ?? p.fact ?? p.doc).filter(Boolean);
 const alone = (list) => (list.length ? 1 / list.reduce((s, x) => s + Math.exp(x.score - list[0].score), 0) : 0);
-const certain = (list) => !!list.length && (list[0].score >= SURE || (list[0].score >= SURE / 2 && alone(list) >= ALONE));
+const certain = (list) => !!list.length && (list[0].score >= SURE || (list[0].score >= LIKELY && alone(list) >= ALONE));
 
 /** What the question could be about, best first. Something that people keep quiet about altogether is not even hinted at. */
 function meant(client, eng, personId, text, reading, shown) {
@@ -44,7 +44,7 @@ function meant(client, eng, personId, text, reading, shown) {
 }
 /** “And then?”, “why?”, “how often?”: what this person could add to what they said last, best first. told: whether there is anything to add to. */
 function onward(client, eng, personId, reading, shown) {
-  const person = personOf(client, personId), log = eng.people[personId].log, ears = listener(client); let ids = [], times = 0;
+  const person = personOf(client, personId), log = eng.people[personId].log, ears = listener(client), hinted = new Set(log.map((x) => x.held)); let ids = [], times = 0;
   for (let i = log.length - 1; i > 0; i -= 2) {
     const before = read(log[i - 1].text), said = log[i].facts ?? []; if (!ids.length) ids = said;
     if (before.more) { if (said.length) times++; continue; }
@@ -54,7 +54,7 @@ function onward(client, eng, personId, reading, shown) {
   const told = ids.map((id) => person.facts.find((f) => f.id === id)).filter(Boolean), close = new Map(), list = [];
   for (const t of told) { const asked = new Map(ears.rank(personId, t.like?.[0] ?? t.say).map((x) => [x.fact.id, x.score])); for (const { fact, score } of ears.rank(personId, t.say)) close.set(fact.id, Math.max(close.get(fact.id) ?? 0, (score + asked.get(fact.id)) / 2)); }
   if (told.length && times < GOES_ON) for (const fact of person.facts) {
-    const f = { ...fact, person: personId }, why = gate(eng, f, reading, shown); if (knows(eng, f.id) || f.optional || (why && !f.hint) || (reading.more === 'number' && !NUMBER.test(f.say))) continue;
+    const f = { ...fact, person: personId }, why = gate(eng, f, reading, shown); if (knows(eng, f.id) || f.optional || (why && (!f.hint || hinted.has(f.id))) || (reading.more === 'number' && !NUMBER.test(f.say))) continue;
     const score = ids.includes(f.id) ? 10 : [...(f.when?.after ?? []), ...(f.when?.any ?? [])].some((id) => ids.includes(id)) ? 9 : close.get(f.id); if (score >= STORY) list.push({ f, known: false, why, score });
   }
   return { told, list: list.sort((a, b) => b.score - a.score) };
@@ -92,16 +92,16 @@ export function ask(client, eng, personId, said, extra = {}) {
 
   const on = reading.more && !extra.about ? onward(client, eng, personId, reading, shown) : null, list = on?.list ?? meant(client, eng, personId, text, reading, shown); if (extra.about) list.sort((a, b) => (b.f.id === extra.about) - (a.f.id === extra.about));
   // Something they have told already is easier to recognize than something new.
-  const clear = extra.about ? list[0]?.f.id === extra.about : on ? !!list.length : certain(list) || (!!list[0]?.known && list[0].score >= SURE / 2), top = clear && !(reading.inject || reading.hello || reading.bye || reading.thanks || (reading.short && !on) || (reading.pitch && early)) ? list[0] : null;
+  const clear = extra.about ? list[0]?.f.id === extra.about : on ? !!list.length : certain(list) || (!!list[0]?.known && list[0].score >= MAYBE), top = clear && !(reading.inject || reading.hello || reading.bye || reading.thanks || (reading.short && !on) || (reading.pitch && early)) ? list[0] : null;
   const within = (gap) => list.filter((x) => !x.known && !x.why && x.score >= top.score - gap);
 
   // Open questions get stories. Closed ones get a yes. What was told before is told again only when nothing new is close.
   let pick = [], tease = null, again = null;
   if (top) {
-    const lead = top.known || top.why ? within(top.known ? NEAR * 0.75 : NEAR / 2).find((x) => x.score >= SURE - 1) : top;
+    const lead = top.known || top.why ? within(top.known ? NEAR * 0.75 : NEAR / 2).find((x) => x.score >= LIKELY) : top;
     if (top.why) tease = top; else if (!lead) again = top;
     if (lead && !(reading.closed && !extra.about && lead.score < SURE + 1)) pick = [lead];
-    if (pick.length && reading.open && !reading.multi && !extra.about && !on) { const more = within(NEAR).find((x) => x !== lead && x.score >= SURE - 1); if (more) pick.push(more); }
+    if (pick.length && reading.open && !reading.multi && !extra.about && !on) { const more = within(NEAR).find((x) => x !== lead && x.score >= LIKELY); if (more) pick.push(more); }
     if (!tease && pick.length) tease = list.find((x) => x.why && x.score > pick[0].score) ?? null;
   }
   for (const { f } of pick) { learn(eng, f); move(f.trust ?? 0.25); }
@@ -129,17 +129,17 @@ export function ask(client, eng, personId, said, extra = {}) {
     else if (reading.closed && top) reply('closed', turnOf(lines.closed, n) || 'More or less, yes.');
     else if (on && reading.more === 'number' && on.told.length) reply('number', turnOf(['I could not give you a number.', 'Hard to say. I never counted.', 'I would only be guessing.'], n));
     else if (on && !other) reply(reading.more === 'nod' || !on.told.length ? 'nod' : 'done', turnOf(!on.told.length ? ['Go ahead. What do you want to know?', 'About what?'] : reading.more === 'nod' ? ['What else would you like to know?', 'So, what else?'] : ['That is all I can tell you about it.', 'That is about it.', 'There is not much more to it.'], n));
-    else if (other) { options = others(list, [], SURE / 2); reply('redirect', (turnOf(lines.redirect, n) || 'You would want to ask {name} about that.').replaceAll('{name}', other.name.split(' ')[0])); }
-    else { options = others(list, [], 1); reply(options.length ? 'unclear' : 'unsure', turnOf(lines.unsure, n) || 'I am not sure what to tell you there.'); }
+    else if (other) { options = others(list, [], MAYBE); reply('redirect', (turnOf(lines.redirect, n) || 'You would want to ask {name} about that.').replaceAll('{name}', other.name.split(' ')[0])); }
+    else { options = others(list, [], FAR); reply(options.length ? 'unclear' : 'unsure', turnOf(lines.unsure, n) || 'I am not sure what to tell you there.'); }
   } else if (tease && pick.length) parts.push(tease.f.hint);
-  if (!extra.about && !on && (kind === 'fact' || kind === 'again')) options = others(list, pick.map((x) => x.f), SURE / 2);
+  if (!extra.about && !on && (kind === 'fact' || kind === 'again')) options = others(list, pick.map((x) => x.f), MAYBE);
 
   state.today += minutes; spend(eng, minutes);
   const turn = {
-    kind, reading, minutes, facts: pick.map((x) => x.f), held: tease ? { id: tease.f.id, why: tease.why } : null, near: list.filter((x) => x.why && x.score >= SURE / 2).map((x) => x.f.id),
+    kind, reading, minutes, facts: pick.map((x) => x.f), held: tease ? { id: tease.f.id, why: tease.why } : null, near: list.filter((x) => x.why && x.score >= MAYBE).map((x) => x.f.id),
     others: options, doubt: options.length > 0 && alone(list) < ALONE, trust: { before, after: state.trust }, text: parts.filter(Boolean).join(' '), opened: pick.flatMap((x) => x.f.opens ?? []), shown,
   };
-  state.log.push({ me: true, text: said, shown: (extra.shown ?? []).map((p) => p.title), ...(extra.picked ? { picked: true } : {}) }, { text: turn.text, kind, facts: turn.facts.map((f) => f.id) });
+  state.log.push({ me: true, text: said, shown: (extra.shown ?? []).map((p) => p.title), ...(extra.picked ? { picked: true } : {}) }, { text: turn.text, kind, facts: turn.facts.map((f) => f.id), ...(tease ? { held: tease.f.id } : {}) });
   return turn;
 }
 

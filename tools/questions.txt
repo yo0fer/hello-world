@@ -1,0 +1,104 @@
+role: so what's your job here
+role: you do what?
+role: What falls on your plate around here?
+role: How would you explain your work to a kid?
+yesterday: Walk me through your last shift, if you don't mind.
+yesterday: Anything interesting happen since Monday?
+yesterday: Think back to the last day you were in. What kept you busy?
+yesterday: Give me a rundown of the past few days.
+morning: how your day begin?
+morning: Coffee first, or straight into it?
+morning: Is there a routine before customers arrive?
+morning: Once you clock in, where do you head?
+past: So how'd you end up in this place?
+past: Did you know the owner before you started?
+past: I'm curious what brought you through that door originally.
+past: Have things changed much since you hired on?
+time: Where do the hours go?
+time: If you timed everything, which thing would win?
+time: Which task takes way longer than it should?
+time: Are there chores that just swallow the whole afternoon?
+annoy: Any pet peeves about how things go here?
+annoy: When do you catch yourself sighing?
+annoy: What makes you want to pull your hair out?
+annoy: you don't like what part?
+drop: What would you love to never do again?
+drop: Is there a chore you wish would just disappear?
+drop: what do you want stop doing
+drop: Anything you're sick of handling yourself?
+next: Who tells you what to work on?
+next: When you have ten things going, how do you not lose one?
+next: What do you check to see what's still waiting?
+next: Do you just remember it all in your head?
+after: Who picks it up after you?
+after: Do you hand things off to anybody?
+after: Who is waiting on you to wrap up?
+after: What happens to a job when it leaves your hands?
+tools: paper or computer?
+tools: Can you show me the stuff you work from, like spreadsheets or notebooks?
+tools: Is there a whiteboard or calendar everyone looks at?
+tools: Which system is that on your screen?
+wrong: Any recent mess-ups you can tell me about?
+wrong: Have you had to redo anything lately?
+wrong: oops moments?
+wrong: Has a customer ever been let down because something got missed?
+week: If next week went perfectly, what happened?
+week: Picture things running smooth. What's different?
+week: When was the last time you left thinking, that was a good one?
+week: What are you hoping your workdays could feel like?
+works: Anything you'd hate to see changed?
+works: If it ain't broke, don't fix it. What ain't broke?
+works: what is good here, keep same
+works: Is there something you'd fight to hold on to?
+away: Who covers when you're off?
+away: If you won the lottery and didn't show, who'd figure it out?
+away: you sick, who do work?
+away: Are there things that just pile up until you're back?
+customers: Heard any nice feedback from people who come in?
+customers: Is there a thing people keep wishing you offered?
+customers: any grumbling from patrons?
+customers: When someone leaves happy, what do they usually mention?
+ai: ever used ChatGPT?
+ai: What's your take on computers doing some of this?
+ai: Have you played around with any of those chatbot things?
+ai: Are you open to trying smart tools, or not your cup of tea?
+team: Who should I talk to next?
+team: How many people work here, counting part-timers?
+team: What's it like working with everyone?
+team: Any friction between the folks up front and in back?
+decide: Do you need permission to give a discount?
+decide: If you wanted to change how something's done, who'd sign off?
+decide: who says yes or no here
+decide: How big does a purchase get before someone has to okay it?
+why: So why did you want a consultant?
+why: Was there a last straw?
+why: why now?
+why: What were you hoping I could do for you?
+worth: What would success look like to you at the end?
+worth: what result make you happy
+worth: When would you say, yep, money well spent?
+worth: What's the bar here?
+fix: what first
+fix: Where should we start, in your opinion?
+fix: What's your top priority to repair?
+fix: If I only had a day, what should I tackle?
+tried: What didn't work last time?
+tried: Did you ever buy a program that ended up collecting dust?
+tried: What have you done about it so far?
+tried: Is this your first go at it?
+money: How much are you willing to spend?
+money: Could you swing a monthly fee, and how big?
+money: how much dollar you can pay
+money: Are there funds set aside for improvements?
+seasons: How's business been?
+seasons: Does it die down after the holidays?
+seasons: when you are most busy
+seasons: Keeping your head above water these days?
+rivals: Why do people pick you?
+rivals: When a customer goes elsewhere, where do they go and why?
+rivals: what you do better than other shop
+rivals: What would make somebody drive past you to the next place?
+worry: Anything about the business that scares you?
+worry: Where do you see trouble coming from?
+worry: If things went south, what would be the reason?
+worry: How worried are you about the next year or two?

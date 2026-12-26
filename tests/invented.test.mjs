@@ -7,6 +7,7 @@ import { listener } from '../app/js/engine/listen.js';
 import { ORDINARY } from '../app/js/engine/ordinary.js';
 import { newEngagement } from '../app/js/engine/engagement.js';
 import { ask } from '../app/js/engine/interview.js';
+import { fresh } from '../tools/fresh.mjs';
 
 const PARTS = 4, size = Math.ceil(KINDS.length / PARTS);
 for (let part = 0; part < PARTS; part++) test(`invented clients, part ${part + 1} of ${PARTS}: people understand ordinary questions, and their own`, () => {
@@ -38,4 +39,9 @@ test('a chat with the people of an invented client', () => {
       assert.ok(['fact', 'held', 'done', 'redirect'].includes(say('And then?').kind)); assert.equal(say('Thanks, that helps.').kind, 'warm'); assert.equal(say('See you tomorrow.').kind, 'bye');
     }
   }
+});
+
+test('ordinary questions in new words: mostly answered or asked back, hardly ever answered wrongly', () => {
+  const n = fresh(KINDS.filter((_, i) => i % 5 === 0)), share = (x) => x / n.all, say = JSON.stringify(n);
+  assert.ok(share(n.right) > 0.36, say); assert.ok(share(n.right + n.back) > 0.7, say); assert.ok(share(n.wrong) < 0.06, say);
 });

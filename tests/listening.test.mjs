@@ -128,8 +128,8 @@ for (const client of clients) {
     let on = 0, all = 0; for (const p of client.people) for (const f of p.facts) { if (f.optional || f.when) continue; const { say } = talk(client, p.id); if (!ids(say(f.like[0])).includes(f.id)) continue; const t = say('And then?'); all++; if (t.facts.length) on++; assert.ok(['fact', 'held', 'done', 'redirect'].includes(t.kind), t.kind); }
     assert.ok(all > 30 && on > all * 0.25 && on < all * 0.75, `${on} of ${all} stories go on`);
     for (const p of client.people) for (const start of ['What do you do here?', 'What takes up most of your time?', 'Tell me about yesterday.', 'What is the most annoying part of your day?']) {
-      const { say, eng } = talk(client, p.id); say(start); let row = 0;
-      for (const q of ['And then?', 'Why is that?', 'Tell me more.', 'OK', 'How often does that happen?']) { const trust = eng.people[p.id].trust, knew = new Set(Object.keys(eng.facts)), t = say(q); assert.ok(t.text.length > 1); assert.ok(!['unclear', 'unsure', 'lost'].includes(t.kind), `${q}: ${t.kind}`); assert.equal(t.others.length, 0); if (t.facts.length) row++; else assert.ok(t.kind === 'held' || t.minutes === 1, t.kind);
+      const { say, eng } = talk(client, p.id), hints = new Set([say(start).held?.id]); let row = 0;
+      for (const q of ['And then?', 'Why is that?', 'Tell me more.', 'OK', 'How often does that happen?']) { const trust = eng.people[p.id].trust, knew = new Set(Object.keys(eng.facts)), t = say(q); if (t.over) break; assert.ok(t.text.length > 1); if (t.held) { assert.ok(!hints.has(t.held.id), 'the same hint again'); hints.add(t.held.id); } assert.ok(!['unclear', 'unsure', 'lost'].includes(t.kind), `${q}: ${t.kind}`); assert.equal(t.others.length, 0); if (t.facts.length) row++; else assert.ok(t.kind === 'held' || t.minutes === 1, t.kind);
         for (const f of t.facts) { assert.ok(!f.optional && !knew.has(f.id)); assert.ok(!f.when?.trust || trust >= f.when.trust); assert.ok(!f.when?.shown); assert.ok((f.when?.after ?? []).every((id) => knew.has(id))); } }
       assert.ok(row <= 2, 'nobody tells everything just because somebody nods');
     }

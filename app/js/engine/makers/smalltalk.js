@@ -49,7 +49,7 @@ const pickFrom = (map) => (x, c) => { const v = map[c.family.id][x.slot]; return
 const job = pickFrom(JOB), me = pickFrom(ME), first = pickFrom(FIRST), source = pickFrom(SOURCE), then = pickFrom(THEN), tools = pickFrom(TOOLS), season = pickFrom(SEASON), does = (p, c) => `${p} ${job(p, c)}`;
 /** The colleagues of somebody, without the owner. */
 const mates = (x, c) => Object.values(c.w).filter((p) => p.temper && p !== x && p !== c.w.owner);
-const boss = (c) => c.w.owner, years = (x) => (x.years === 1 ? 'a year' : `${word(x.years)} years`), Years = (x) => cap(years(x));
+const boss = (c) => c.w.owner, years = (x) => (x.years === 1 ? 'a year' : `${word(x.years)} years`), Years = (x) => (/^\d/.test(years(x)) ? `For ${years(x)}` : cap(years(x)));
 
 /** subject: { topics, staff: [(x, c) => line or null], owner: [(x, c) => line or null] }. x is the person, c the draft of the client. */
 export const SMALL = {

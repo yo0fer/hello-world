@@ -1,7 +1,9 @@
 // How well do the simulated people understand a question?
 //   node tools/listening.mjs          measure, on questions from somebody who had not seen the examples
+// First ordinary questions to invented clients, from tools/questions.txt. Never add those to the examples: then they measure nothing.
+// Then questions to the written clients. Those need authoring/ (see tools/seal.mjs restore, which spoils the clients for you).
 //   node tools/listening.mjs learn    also find out how much each signal should count, for WEIGHTS in app/js/engine/listen.js
-// Needs authoring/ (see tools/seal.mjs restore, which spoils the clients for you). Prints numbers only.
+// Prints numbers only.
 import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
@@ -9,9 +11,11 @@ import { unseal } from '../app/js/engine/sealed.js';
 import { listener, SIGNALS, WEIGHTS } from '../app/js/engine/listen.js';
 import { newEngagement } from '../app/js/engine/engagement.js';
 import { ask } from '../app/js/engine/interview.js';
+import { fresh } from './fresh.mjs';
 
 const root = fileURLToPath(new URL('..', import.meta.url)), held = join(root, 'authoring/like/held'), learn = process.argv[2] === 'learn', F = SIGNALS.length;
-if (!existsSync(held)) { console.log('There is no authoring/ folder here, and the questions are in it.'); process.exit(0); }
+const n = fresh(), pc = (x) => `${Math.round(100 * x / n.all)}%`; console.log(`Ordinary questions to invented clients: ${pc(n.right)} answered, ${pc(n.back)} asked back with the right subject, ${pc(n.wrong)} answered wrongly, ${pc(n.nothing)} not understood, of ${n.all}.`);
+if (!existsSync(held)) { console.log('There is no authoring/ folder here, and the questions to the written clients are in it.'); process.exit(0); }
 const sets = []; for (const file of readdirSync(held).filter((f) => f.endsWith('.mjs'))) { const id = file.slice(0, -4); sets.push({ id, client: unseal(readFileSync(join(root, `app/content/clients/${id}.sealed.txt`), 'utf8')), questions: (await import(pathToFileURL(join(held, file)))).default }); }
 const share = (n, of) => `${Math.round(n / Math.max(1, of) * 100)}%`.padStart(4), total = (row, w) => row.reduce((s, v, i) => s + v * w[i], 0);
 
