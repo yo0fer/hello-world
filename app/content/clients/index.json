@@ -1,0 +1,120 @@
+[
+ {
+  "id": "okafor",
+  "name": "Okafor & Daughters Heating & Air",
+  "short": "Okafor Heating & Air",
+  "industry": "Heating and cooling",
+  "place": "Round Rock, Texas",
+  "tier": 1,
+  "look": {
+   "wall": "#c65a3a",
+   "trim": "#f0e6d2",
+   "awning": "flat",
+   "door": "left",
+   "roof": "flat",
+   "sign": "Okafor Heating & Air",
+   "prop": "van"
+  },
+  "people": 5
+ },
+ {
+  "id": "lakeline",
+  "name": "Lakeline Physical Therapy",
+  "short": "Lakeline PT",
+  "industry": "Physical therapy clinic",
+  "place": "Madison, Wisconsin",
+  "tier": 2,
+  "look": {
+   "wall": "#8fb0ac",
+   "trim": "#f4efe2",
+   "accent": "#22566e",
+   "awning": "none",
+   "door": "center",
+   "roof": "gable",
+   "floors": 2,
+   "sign": "Lakeline PT",
+   "prop": "bike"
+  },
+  "people": 6
+ },
+ {
+  "id": "brightcrumb",
+  "name": "Bright Crumb Bakery",
+  "short": "Bright Crumb",
+  "industry": "Bakery",
+  "place": "Kansas City, Missouri",
+  "tier": 2,
+  "look": {
+   "wall": "#e8b76b",
+   "trim": "#fff4e0",
+   "accent": "#b3472f",
+   "awning": "scallop",
+   "door": "center",
+   "roof": "parapet",
+   "floors": 2,
+   "sign": "Bright Crumb",
+   "prop": "bread"
+  },
+  "people": 6
+ },
+ {
+  "id": "juniper",
+  "name": "Juniper Row Property Management",
+  "short": "Juniper Row",
+  "industry": "Property management",
+  "place": "Cleveland, Ohio",
+  "tier": 3,
+  "look": {
+   "wall": "#8c5b4a",
+   "trim": "#efe6d4",
+   "accent": "#2f5d50",
+   "awning": "scallop",
+   "door": "right",
+   "roof": "parapet",
+   "floors": 3,
+   "sign": "Juniper Row",
+   "prop": "keys"
+  },
+  "people": 6
+ },
+ {
+  "id": "ironwood",
+  "name": "Ironwood Fence & Gate",
+  "short": "Ironwood Fence",
+  "industry": "Fencing contractor",
+  "place": "Oklahoma City, Oklahoma",
+  "tier": 3,
+  "look": {
+   "wall": "#66756a",
+   "trim": "#e9dfca",
+   "accent": "#9c4f26",
+   "awning": "none",
+   "door": "right",
+   "roof": "sawtooth",
+   "floors": 1,
+   "sign": "Ironwood Fence & Gate",
+   "prop": "fence"
+  },
+  "people": 6
+ },
+ {
+  "id": "harbor",
+  "name": "Harbor Hound Pet Supply",
+  "short": "Harbor Hound",
+  "industry": "Pet supply shop",
+  "place": "Charleston, South Carolina",
+  "tier": 4,
+  "look": {
+   "wall": "#9cc3b9",
+   "trim": "#fbf3e3",
+   "accent": "#20405c",
+   "awning": "striped",
+   "door": "center",
+   "roof": "gable",
+   "floors": 2,
+   "sign": "Harbor Hound",
+   "prop": "dog"
+  },
+  "people": 6
+ }
+]
