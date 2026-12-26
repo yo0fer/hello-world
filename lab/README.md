@@ -30,7 +30,7 @@ Leave the lab running, and open a second terminal in the folder `lab/python`:
 ```
 python3 academy.py GET /hours
 python3 academy.py GET /repairs/R1046
-python3 academy.py POST /repairs/R1046/notes text="Rang, no answer."
+python3 academy.py POST /repairs/R1046/notes text="Called, no answer."
 ```
 
 The shop is called Pedal & Post, and it is always Tuesday, August 18, 2026 there. `python3 academy.py GET /` lists everything that its service can do. The same list for other tools, such as Postman, is at <http://localhost:4173/v1/openapi.json>.
@@ -63,7 +63,7 @@ Each one is a small program that already works on a good day. Open it in your ed
 | An agent that asks first | `agent.py` | `python3 check.py agent` | Agents and tools |
 | A writer and a checker | `team.py` | `python3 check.py team` | More than one agent |
 
-No check needs an AI or costs money. For the last two, a script plays the model, sometimes a bad one. What you pass counts towards the skills on the academy's Portfolio page, and your program is kept there, marked as practice.
+No check needs an AI or costs money. For the last two, a script plays the model, sometimes a bad one. What you pass counts toward the skills on the academy's Portfolio page, and your program is kept there, marked as practice.
 
 Exercises 3 to 5 need two libraries. Do this once, in `lab/python`:
 

@@ -31,13 +31,13 @@ What helps:
 - **Give her the last word.** She can stop it, change the wording, and mark a mistake with one click.
 - **Say out loud what happens to her job**, and get the owner to say it, not you.`,
     { type: 'scene', id: 'nell', title: 'Monday morning, week one', who: 'nell', people: FACES, ask: 'The program is live, and Nell approves each text. It is ten past nine.', steps: [
-      { say: '“I had fourteen of these to click this morning. It would have been quicker to ring them.”', options: [
+      { say: '“I had fourteen of these to click this morning. It would have been quicker to call them.”', options: [
         { t: '“Show me. Which of the fourteen did you change?” … “None? Then from tomorrow those can go by themselves, and you only see the unusual ones.”', ok: 1, back: '“Oh. Yes, that would be better.”', why: 'You looked at the facts together and took work off her the same day.' },
         { t: '“It is only for two weeks.”', ok: 0.3, why: 'True. She hears that her time does not matter.' },
         { t: '“You will get used to it.”', ok: 0.1, why: 'People do get used to things. Mostly to not using them.' },
       ] },
       { say: '“It texted Mrs Alvarez that her bike is ready. It is not. The saddle is still missing.”', options: [
-        { t: '“Thank you for catching it. I will ring her myself now. Then can you show me how you knew about the saddle?”', ok: 1, back: '“Abe writes it on the ticket. In pencil.”', why: 'First the customer, then the cause. And the cause is a real one: the program does not know what Abe writes in pencil.' },
+        { t: '“Thank you for catching it. I will call her myself now. Then can you show me how you knew about the saddle?”', ok: 1, back: '“Abe writes it on the ticket. In pencil.”', why: 'First the customer, then the cause. And the cause is a real one: the program does not know what Abe writes in pencil.' },
         { t: '“That should not happen. Are you sure?”', ok: 0.1, why: 'She has just told you about a mistake. Do this once and she will never do it again.' },
         { t: '“I will look into it.”', ok: 0.4, why: 'And Mrs Alvarez is already on her bus to the shop.' },
       ] },
@@ -46,7 +46,7 @@ What helps:
         { t: '“Do not worry, your job is safe.”', ok: 0.2, why: 'You cannot know that. If it turns out to be wrong, you lied to her.' },
         { t: '“That is between you and Rosa.”', ok: 0.4, why: 'Correct, and cold. You are part of the reason for the question.' },
       ] },
-      { say: '“A man rang. He never gave us permission to text him, he says.”', options: [
+      { say: '“A man called. He never gave us permission to text him, he says.”', options: [
         { t: '“Then we stop, for him, right now. Here is the button. And let us check what the ticket says about texting.”', ok: 1, why: 'Stop first. Then look at the cause: does every ticket ask whether texting is all right?' },
         { t: '“It is only about his own bike, that is allowed.”', ok: 0.3, why: 'You may even be right. He asked you to stop, and that settles it.' },
         { t: '“Tell him it was a mistake.”', ok: 0.2, why: 'It was not a mistake. It was a missing question on the ticket, and it will happen again tomorrow.' },
@@ -55,7 +55,7 @@ What helps:
     `## The first week on a card
 
 - **Who** looks at the list every day, and when. One name.
-- **What to do** when something looks wrong: stop it, then ring this number.
+- **What to do** when something looks wrong: stop it, then call this number.
 - **One number** on the wall: bikes texted the same day.
 - **Two short visits**, on day two and day five. Stand next to the person, and do not touch the mouse.
 - **One improvement** by Friday that came from them. Tell everybody whose idea it was.`,

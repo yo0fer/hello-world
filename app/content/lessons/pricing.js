@@ -57,6 +57,6 @@ What it costs, once and per month:
 
 What it should bring in per month, and when it has paid for itself: 
 
-How we will know that it works: `, checks: [{ name: 'At least 110 words', min: 110 }, { name: 'Has at least three dollar figures', has: '\\$[\\s\\S]*\\$[\\s\\S]*\\$' }, { name: 'Says what is not included', has: 'not included: *\\n? *\\S' }, { name: 'No jargon', not: 'synerg|leverage|optimi[sz]|end-to-end|robust|seamless|cutting' }], own: ['Rosa could read this at the till, between two customers', 'Every number has a source I could show her'] },
+How we will know that it works: `, checks: [{ name: 'At least 110 words', min: 110 }, { name: 'Has at least three dollar figures', has: '\\$[\\s\\S]*\\$[\\s\\S]*\\$' }, { name: 'Says what is not included', has: 'not included: *\\n? *\\S' }, { name: 'No jargon', not: 'synerg|leverage|optimi[sz]|end-to-end|robust|seamless|cutting' }], own: ['Rosa could read this at the register, between two customers', 'Every number has a source I could show her'] },
   ],
 };

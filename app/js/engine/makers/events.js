@@ -27,7 +27,7 @@ export function intakeEvents(c) {
       E(1, 'surge', desk, t.surge[0], t.surge[1], [
         C('watch', 1, 1, { [field.id]: 0.7, [desk.id]: 0.5 }, `Sit with ${desk} and ${field} on the first evening, and read the urgent ones as they come in`, 'One message was urgent and did not sound like it. You add it to the tests the same night.'),
         C('trust', 0.4, 0.92, {}, 'Let it run. It was built for a week like this', 'Mostly it holds. On Monday you find out where it did not.'),
-        C('off', 0.1, 0.35, down(owner, 1), 'Switch it off until the worst is over', 'The phones ring out for three days, in the best week of the year.'),
+        C('off', 0.1, 0.35, down(owner, 1), 'Switch it off until the worst is over', 'The phones ring and ring for three days, in the best week of the year.'),
       ], 'A tool earns its money in the strangest week of the year. That is also when it breaks. Be there.', { surge: 1.6 }),
       E(1, 'fall', field, `One ${t.pro} fewer`, `${c.crew[1]} fell off a ladder. Nothing terrible, a wrist, but the calendar has far fewer free times for the next weeks. The assistant keeps promising “tomorrow”.`, [
         C('honest', 1, 1, up(field), 'Check that it only offers times that are really free, and that it says so when the first one is days away', 'Some people do not want to wait and say so at once. Everybody else gets a time that is true.'),

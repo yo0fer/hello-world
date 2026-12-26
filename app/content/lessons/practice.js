@@ -12,7 +12,7 @@ export default {
 Not from cold emails. From being useful in public, where owners already are:
 
 - **The last client.** “Who do you know with the same problem?” Ask on the day when they are happiest.
-- **Your workshop.** Every month a few people see that you can explain things and do not push. One of them will ring you.
+- **Your workshop.** Every month a few people see that you can explain things and do not push. One of them will call you.
 - **The people they already trust.** Bookkeepers, web designers, the chamber of commerce, the local SBDC. A bookkeeper knows twenty shops that are drowning in paper.
 - **One kind of business.** After three dentists, the fourth has heard of you, and you know their problems before they tell you. You do not have to decide this today. Watch where you are asked twice.`,
     { type: 'quiz', id: 'next', ask: 'You have one free afternoon a week for finding new clients. What do you do with it?', options: [

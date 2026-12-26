@@ -41,7 +41,7 @@ export function inquiryDay(ctx, p, date) {
   return out.sort((a, b) => (a.at < b.at ? -1 : 1));
 }
 
-/** Nobody rings back at two in the morning: anything outside the office day waits for the next one. */
+/** Nobody calls back at two in the morning: anything outside the office day waits for the next one. */
 function inOfficeHours(s, key, when) {
   const hour = +when.slice(11, 13), day = dateOf(when), morning = (d) => at(dow(d) === 0 ? addDays(d, 1) : d, 485 + Math.floor(u(s, key, 'open') * 110));
   if (dow(day) === 0 || hour >= 18) return morning(addDays(day, 1));
@@ -132,7 +132,7 @@ export function history(ctx, p) {
   const log = calls.filter((c) => c.at < ctx.today).sort((a, b) => (a.at < b.at ? -1 : 1));
   log.forEach((c, i) => { c.id = 'C' + (10001 + i); if (c.called_back >= ctx.today) c.called_back = ''; });
   addTable(ctx, {
-    id: 'calls', title: 'Phone log', noun: 'calls', system: p.phoneSystem ?? 'Phone system', about: 'Every incoming call. A reason is only recorded when somebody spoke to the caller. Reached later says whether a missed caller and the office ever spoke afterwards, because either side rang back.',
+    id: 'calls', title: 'Phone log', noun: 'calls', system: p.phoneSystem ?? 'Phone system', about: 'Every incoming call. A reason is only recorded when somebody spoke to the caller. Reached later says whether a missed caller and the office ever spoke afterwards, because either side called back.',
     columns: ['id|Call|id', 'at|When|datetime', 'caller|Caller|text', 'outcome|Outcome|category', 'taken_by|Taken by|category', 'seconds|Length (sec)|number', 'reason|Reason|category', 'called_back|We called back|datetime', 'reached|Reached later|category', `booked|${bookedLabel}|category`],
   }, log);
   if (messages.length) addTable(ctx, {

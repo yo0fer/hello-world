@@ -8,7 +8,7 @@
 You can also ask from the terminal, without writing a program:
 
     python3 academy.py GET /repairs/R1046
-    python3 academy.py POST /repairs/R1046/notes text="Rang, no answer."
+    python3 academy.py POST /repairs/R1046/notes text="Called, no answer."
 """
 import json
 import os
@@ -106,7 +106,7 @@ def _read(status, response):
 
 
 def _from_words(words):
-    """text="Rang, no answer." fail=2   becomes   {"text": "Rang, no answer.", "fail": 2}. JSON is fine too."""
+    """text="Called, no answer." fail=2   becomes   {"text": "Called, no answer.", "fail": 2}. JSON is fine too."""
     words = list(takewhile(lambda word: not word.startswith("#"), words))  # not every terminal leaves out what comes after a #
     if not words:
         return None
@@ -130,7 +130,7 @@ if __name__ == "__main__":
     try:
         reply = request(sys.argv[1].upper(), LAB + "/" + sys.argv[2].lstrip("/"), _from_words(sys.argv[3:]), key=setting("LAB_KEY"))
     except ValueError as problem:
-        raise SystemExit(f"{problem}.\nAn example: python3 academy.py POST /repairs/R1046/notes text=\"Rang, no answer.\"")
+        raise SystemExit(f"{problem}.\nAn example: python3 academy.py POST /repairs/R1046/notes text=\"Called, no answer.\"")
     except NoAnswer as problem:
         raise SystemExit(str(problem))
     print(reply.status, f"  Retry-After: {reply.headers['Retry-After']}" if reply.headers["Retry-After"] else "")

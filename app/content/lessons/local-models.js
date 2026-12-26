@@ -70,11 +70,11 @@ def _():
     return sorted(found.values()) == ["Abe", "Dolores Alvarez"] or f"It remembers {found}."
 @check("The numbers in the text and in the list belong together")
 def _():
-    text, found = m.hide("Abe rang Dolores.", N)
+    text, found = m.hide("Abe called Dolores.", N)
     back = text
     for mark, name in found.items():
         back = back.replace(mark, name)
-    return same(back, "Abe rang Dolores.")
+    return same(back, "Abe called Dolores.")
 @check("The order of the list does not matter")
 def _():
     text, found = m.hide("Dolores Alvarez was here.", ["Dolores", "Dolores Alvarez"])

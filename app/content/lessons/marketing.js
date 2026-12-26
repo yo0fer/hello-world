@@ -10,7 +10,7 @@ export default {
   body: [
     `## Before you write one word
 
-Ask three questions. The answers are in the records, or in the head of whoever stands at the till.
+Ask three questions. The answers are in the records, or in the head of whoever stands at the register.
 
 1. **Who are the twenty best customers of the last year?** By profit, not by noise.
 2. **How did each of them find us?** Ask them. Most owners guess, and most guess wrong.
@@ -80,7 +80,7 @@ A good message passes four tests:
 
 Give the model only facts from the record, and tell it to leave out whatever it does not know. Then read what it wrote. If you would be embarrassed to say it to the customer’s face, do not send it.`,
     { type: 'sort', id: 'send', ask: 'Would you send it?', bins: [{ id: 'yes', name: 'Send it' }, { id: 'no', name: 'Do not send it' }], items: [
-      { t: '“Hi Ana, Pedal & Post here. We replaced your brake pads last July, and they usually last about a year. Want us to have a look? Reply STOP for no more messages.”', bin: 'yes', why: 'A reason, a fact, one small question, and a way out.' },
+      { t: '“Hi Ana, Pedal & Post here. We replaced your brake pads last July, and they usually last about a year. Want us to take a look? Reply STOP for no more messages.”', bin: 'yes', why: 'A reason, a fact, one small question, and a way out.' },
       { t: '“LAST CHANCE!!! Bikes are DYING without a tune-up! 24 HOURS ONLY”', bin: 'no', why: 'Not true, and it sounds like everybody else.', no: 'Is it true?' },
       { t: '“Hi Ben, we noticed you ride past our shop every morning.”', bin: 'no', why: 'Perhaps you did notice. It is still creepy.', no: 'How would you feel?' },
       { t: '“Hi Iris, it is Rosa from Pedal & Post. We keep a slot free on Saturday mornings for people who need the bike for work. Shall I put you down for one? STOP ends these.”', bin: 'yes', why: 'Useful, personal, easy to answer. Make sure that Rosa really does keep the slot free.' },

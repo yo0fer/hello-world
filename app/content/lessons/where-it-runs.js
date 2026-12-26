@@ -104,7 +104,7 @@ Begin at the top, and stop at the first one that can do the job. Whichever it is
       { t: 'The dentist’s booking software can text reminders. Nobody has switched it on.', bin: 'setting', why: 'Ten minutes, and there is nothing for you to look after.', no: 'Read the first sentence again.' },
       { t: 'Now and then, Nell wants help with the answer to an angry email.', bin: 'assistant', why: 'It happens at odd times, and a person asks for it and reads it.', no: 'Does this happen by itself, or because a person asks?' },
       { t: 'Each order in the online shop should become an entry in the bookkeeping software. A service has a connector for both.', bin: 'service', why: 'Somebody else has built both ends and keeps them working. That is worth the monthly fee.', no: 'What does the last sentence offer you?' },
-      { t: 'A texting service rings an address on the internet whenever a customer writes, and wants an answer within seconds.', bin: 'host', why: 'Something has to be awake, day and night, at a public address.', no: 'Who picks up when it rings at 3 in the morning?' },
+      { t: 'A texting service calls an address on the internet whenever a customer writes, and wants an answer within seconds.', bin: 'host', why: 'Something has to be awake, day and night, at a public address.', no: 'Who picks up when it rings at 3 in the morning?' },
       { t: 'Every night, somebody should be told which rows of a Google spreadsheet have no phone number.', bin: 'script', why: 'A few lines in the spreadsheet itself, started by a clock.' },
     ] },
     `## A script inside a spreadsheet

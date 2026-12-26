@@ -16,7 +16,7 @@ const MEANS = {
     handed: 'Fewer is not better by itself. Unusual work belongs with a person.',
   },
   reminders: {
-    empty: 'Missed, or cancelled too late for anybody else to come.',
+    empty: 'Missed, or canceled too late for anybody else to come.',
     texts: 'What your program sent. It shows work, not success.',
     filled: 'Each of these would have been an empty hour.',
   },

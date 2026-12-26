@@ -56,7 +56,7 @@ def tell_customer(ticket, event_id):
     text = f"Hello {customer['name'].split()[0]}, this is Pedal & Post. Your {repair['bike']} is ready. We are open until 6 pm."
     sent = patiently("POST", "/messages", {"customer_id": customer["id"], "ticket": ticket, "text": text}, once=f"ready-{event_id}")
     if sent.status == 403 and sent.data["error"]["code"] == "opted_out":
-        about = f"Ring {customer['name']}: the {repair['bike']} is ready ({ticket}). They do not want texts."
+        about = f"Call {customer['name']}: the {repair['bike']} is ready ({ticket}). They do not want texts."
         patiently("POST", "/tasks", {"for": "Nell", "about": about, "ticket": ticket}, once=f"ring-{event_id}")
     elif not sent.ok:
         raise RuntimeError(f"The text was refused: {sent.data}")

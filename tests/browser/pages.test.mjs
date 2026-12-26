@@ -220,6 +220,15 @@ test('a page that comes without Python: added once, kept, and taken away again',
     await w.go('help'); await page.click('#drop-python'); await page.click('dialog[open] .row button:not(.second)'); await page.locator('#help-python .addpython').waitFor(); await w.go('lesson-' + first.lesson); await box.waitFor(); assert.deepEqual(w.wrong, []);
   } finally { await w.close(); }
 });
+test('an old address leads somewhere, and says what is missing', { skip, timeout: 60000 }, async () => {
+  const w = await open({}, { size: [360, 740] }); try {
+    for (const [hash, says] of [['client-gone', 'This client is not here'], ['client-gone-people', 'This client is not here'], ['real-gone', 'This project is not here'], ['case-gone', 'Nothing to show here yet'], ['lesson-gone', 'Your route'], ['nowhere', 'Learn to fix']]) {
+      await w.go(hash); await w.calm(); const main = w.page.locator('main'); assert.match(await main.locator('h1').first().innerText(), new RegExp(says), hash);
+      const way = main.locator('a[href^="#"]').first(); assert.ok(await way.isVisible(), `${hash}: no way on`); assert.deepEqual(w.wrong.splice(0), [], hash);
+    }
+  } finally { await w.close(); }
+});
+
 test('a copy of the progress can be saved, loaded and deleted', { skip, timeout: 60000 }, async () => {
   const { id, docs } = begun(), w = await open(docs), { page } = w, yes = () => page.click('dialog[open] .row button:not(.second)'), ids = () => page.evaluate(() => Object.keys(localStorage).filter((k) => k.startsWith('academy:')).sort());
   try {

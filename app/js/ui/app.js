@@ -65,7 +65,7 @@ export const app = {
 const label = () => { const el = $('saved'), text = app.store.label(); if (el.textContent !== text) el.textContent = text; };
 app.store.on((what) => { label(); if (what === 'loaded') app.refresh(); });
 
-async function news() { if (await takeOver(app, app.desk).catch(() => false)) app.toast('The lab says that you have passed an exercise. It counts towards your skills.'); }
+async function news() { if (await takeOver(app, app.desk).catch(() => false)) app.toast('The lab says that you have passed an exercise. It counts toward your skills.'); }
 function start(kept = {}) {
   app.theme();
   app.memory = kept?.memory ?? {};

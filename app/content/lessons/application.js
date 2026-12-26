@@ -61,8 +61,8 @@ Leave out the names of the models, unless they matter. Nobody has ever been help
 
 Never write it for them, and never polish it until it sounds like you. If they say “it is a bit ugly, but it works”, use it. People believe that one.`,
     { type: 'quiz', id: 'testimonial', ask: 'Dana says: “You write something nice and put my name under it. I have no time.” What do you do?', options: [
-      { t: 'Ring her, ask the three questions, write down her own words, and have her confirm them by text', ok: true, why: 'Four minutes of her time. Her words, her approval, and you have it in writing.' },
-      { t: 'Write it. She said that I may', why: 'She agreed, but it is still your opinion with her name on it. If somebody rings her, she will not know what she said.' },
+      { t: 'Call her, ask the three questions, write down her own words, and have her confirm them by text', ok: true, why: 'Four minutes of her time. Her words, her approval, and you have it in writing.' },
+      { t: 'Write it. She said that I may', why: 'She agreed, but it is still your opinion with her name on it. If somebody calls her, she will not know what she said.' },
       { t: 'Leave it out', why: 'A pity. She would like to help. Make it easier for her.' },
     ] },
     `## What else helps
@@ -74,7 +74,7 @@ None of this is asked for. It helps because it brings you closer to owners, or g
 - **Take OpenAI’s own free courses** at OpenAI Academy. Finish a pathway with at least 80 percent on each assessment, and you get a certificate of completion. OpenAI says that it is not a certification. It shows that you know their tools, not that you have helped anybody.
 
 If you have time for only one of these, take the first.`,
-    `## Send it, and carry on
+    `## Send it, and keep going
 
 There is no known deadline. So do not wait until you feel ready. Wait until **one real story is true and measured**. Then send it, and go on working: another small project, another workshop. If they come back to you in two months, you will have more to tell. If they never do, you will have three clients, a workshop and a portfolio, and that was the point in the first place.`,
   ],

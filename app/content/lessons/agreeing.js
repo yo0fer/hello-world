@@ -38,7 +38,7 @@ A small business has been burned before. Give them a way to say yes without bein
 - **An off switch.** Show them how to turn it off, in the first meeting.
 - **A person in the middle.** For the first two weeks, Nell sees every message before it goes out.
 - **No lock-in.** Their account, their data, and a page that explains how it works.`,
-    { type: 'scene', id: 'talk', title: 'At the till with Rosa', who: 'rosa', people: FACES, ask: 'It is Thursday, four o’clock. You have ten minutes. You have offered to build the texts for $1,600.', steps: [
+    { type: 'scene', id: 'talk', title: 'At the register with Rosa', who: 'rosa', people: FACES, ask: 'It is Thursday, four o’clock. You have ten minutes. You have offered to build the texts for $1,600.', steps: [
       { say: '“Sixteen hundred dollars. For text messages. My phone sends text messages for free.”', options: [
         { t: '“You are losing about $900 a month to bikes that have no hook. This should win back around $600 of it. What part of that sounds wrong to you?”', ok: 1, why: 'You moved from what it is to what it is worth, and you invited her to check your numbers.' },
         { t: '“It is really a very complex system with several parts.”', ok: 0.1, why: 'She does not care how hard it is for you. Complicated sounds expensive and fragile.' },

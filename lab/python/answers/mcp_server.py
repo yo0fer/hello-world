@@ -16,7 +16,7 @@ def shop(method, path, data=None, query=None):
     try:
         answer = request(method, LAB + path, data, query=query, key=KEY)
     except NoAnswer:
-        raise ToolError("The shop's system is not answering at the moment. Say so, and offer that somebody rings back.")
+        raise ToolError("The shop's system is not answering at the moment. Say so, and offer that somebody calls back.")
     if answer.status in (429, 503):
         raise ToolError("The shop's system is busy. Try once more in a few seconds.")
     if not answer.ok:

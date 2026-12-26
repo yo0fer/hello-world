@@ -17,7 +17,7 @@ Use a workflow whenever you can write the steps down. It is cheaper, faster, and
     ], why: 'Many products sold as agents are workflows with a good name. That is fine. Workflows are what small businesses mostly need.' },
     `## The loop
 
-Under the bonnet every agent is the same small loop:
+Under the hood every agent is the same small loop:
 
 1. Show the model the goal, the tools, and everything that has happened so far.
 2. It answers with either **a tool it wants to use** or **a final answer**.

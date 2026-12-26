@@ -17,7 +17,7 @@ import { say, tick } from '../parts.js';
 /** Why a score is not a hundred. The low ones first, and open. */
 function missing(shown) {
   const row = (e) => h('div', { class: 'stack tight' }, h('h4', null, `${COMPETENCIES.find((c) => c.id === e.c)?.name ?? e.c}: ${Math.round(100 * e.score)} of 100`), h('ul', null, e.why.map((x) => h('li', null, `${x.text} (${x.points} points)`)))), all = shown.filter((e) => e.why?.length).sort((a, b) => a.score - b.score), low = all.filter((e) => e.score < 0.7), rest = all.filter((e) => e.score >= 0.7);
-  return all.length ? h('div', { class: 'stack', id: 'missing' }, low.length ? [h('h3', null, 'What is missing where it is grey'), low.map(row)] : null, rest.length ? h('details', null, h('summary', null, low.length ? 'And in the others' : 'What cost points'), h('div', { class: 'stack' }, rest.map(row))) : null) : null;
+  return all.length ? h('div', { class: 'stack', id: 'missing' }, low.length ? [h('h3', null, 'What is missing where it is gray'), low.map(row)] : null, rest.length ? h('details', null, h('summary', null, low.length ? 'And in the others' : 'What cost points'), h('div', { class: 'stack' }, rest.map(row))) : null) : null;
 }
 
 /** The way from the weeks to the true gain, and the way a consultant would have had to go. */

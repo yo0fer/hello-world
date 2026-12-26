@@ -8,7 +8,7 @@ const S = (id, name, solves, more) => ({ id, name, solves, surface: id, build: t
 export const SOLUTIONS = [
   S('intake', 'An assistant that answers missed calls, web forms and texts', { 'unanswered-demand': 0.6, 'service-overload': 0.5 }, { days: 6, run: 90, about: 'Replies within a minute when nobody can, books simple jobs, and passes anything urgent or unusual to a person.' }),
   S('collections', 'A billing assistant that invoices finished work and follows up', { 'late-billing': 0.75, 'slow-collections': 0.5 }, { days: 4, run: 40, about: 'Finds finished work without an invoice, sends invoices the same day, and reminds late payers politely.' }),
-  S('reminders', 'Reminders that also fill cancelled slots', { 'no-shows': 0.35 }, { days: 4, run: 60, about: 'Confirms visits by text and offers freed time to people who asked for it.' }),
+  S('reminders', 'Reminders that also fill canceled slots', { 'no-shows': 0.35 }, { days: 4, run: 60, about: 'Confirms visits by text and offers freed time to people who asked for it.' }),
   S('quotes', 'A quoting assistant that drafts prices from the price book', { 'slow-quotes': 0.6, 'inaccurate-quotes': 0.5 }, { days: 8, run: 70, about: 'Reads a request, works out materials and labor, and leaves a draft for the estimator to approve.' }),
   S('orders', 'An assistant that turns messy orders into clean ones', { 'order-errors': 0.7, 'duplicate-entry': 0.6 }, { days: 5, run: 50, about: 'Reads texts and emails, matches them to the catalog, and asks when something is unclear.' }),
   S('forecast', 'A daily forecast of what to make', { overproduction: 0.55 }, { days: 5, run: 25, about: 'Suggests quantities from past sales, the weather, the weekday and local events.' }),

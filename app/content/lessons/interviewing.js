@@ -40,18 +40,18 @@ Three phrases do most of the work: **“Walk me through…”**, **“Tell me ab
 
 **Wait.** After an answer, count to three. The second sentence is where the good part is. Nobody in this simulator can hear you wait, so type “go on”, “and then?” or “why is that?” instead.
 
-**Follow the thing, not your list.** If somebody says “I ring people when it goes quiet”, your next question is about quiet, whatever your notes say.
+**Follow the thing, not your list.** If somebody says “I call people when it gets quiet”, your next question is about quiet, whatever your notes say.
 
 **Go up, down and across.** The owner knows the goals. The people at the desk know what happens. The bookkeeper knows what it costs. Ask all three about the same thing and listen for where the stories differ. The difference is usually the finding.
 
 **Do not solve anything yet.** The first idea you say out loud ends the interview. Write it down and ask another question.`,
     { type: 'talk', id: 'nell', title: 'Your turn: talk to Nell', client: PEDAL, person: 'nell', limit: 10, ask: `Rosa, who owns Pedal & Post, wants an AI booking assistant. Before you say anything about that, you have a few minutes with Nell at the front desk. She answers what you ask, the way real people do. Type your own questions, and stay with an answer when there is more in it.`, goals: [
-      { fact: 'n-ready', ask: 'How does a customer find out that their bike is ready?', found: 'Nell rings when it goes quiet. That can take days.' },
+      { fact: 'n-ready', ask: 'How does a customer find out that their bike is ready?', found: 'Nell calls when it gets quiet. That can take days.' },
       { fact: 'n-full', ask: 'What happens on the busiest days?', found: 'The hooks are full and people are sent away.' },
       { fact: 'n-rings', ask: 'What do people ring the shop about?', found: 'Half the calls are “is my bike ready?”' },
     ], after: `Look at what you have now. The owner asked for help with booking. Nell has just told you that booking is not the problem: finished bikes stand on hooks because nobody has told the customer, so there is no room for the next one.
 
-She did not say it like that. She said she rings people when it goes quiet. **Joining the sentences is your job.**` },
+She did not say it like that. She said she calls people when it gets quiet. **Joining the sentences is your job.**` },
     `## What to do with what you hear
 
 Write down the exact words, and who said them. Then sort each note into one of three piles:

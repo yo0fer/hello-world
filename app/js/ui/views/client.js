@@ -1,7 +1,7 @@
 // One client, from the first letter to the debrief. This file draws the frame; each stop on the way has its own file.
 import { h } from '../dom.js';
 import { shop } from '../street.js';
-import { openClient } from '../../content.js';
+import { openClient, streetIndex } from '../../content.js';
 import { newEngagement } from '../../engine/engagement.js';
 import { solution } from '../../engine/proposal.js';
 import { WEEKS } from '../../engine/pilot.js';
@@ -27,6 +27,7 @@ export function route(eng, project) {
 export default async function view(app, parts) {
   const [id, want = 'brief'] = parts;
   if (id === 'new') return (await import('./make.js')).default(app, parts.slice(1));
+  if (!(await streetIndex(app.store)).some((c) => c.id === id)) return h('div', { class: 'band' }, h('div', { class: 'in stack' }, h('h1', null, 'This client is not here'), h('p', null, 'It may have been deleted, or it was made in another browser.'), h('div', null, h('a', { class: 'button', href: '#home' }, 'Back to the street'))));
   const { client, world } = await openClient(id, app.store), key = 'eng-' + id;
   let eng = app.store.get(key); if (!eng) { eng = newEngagement(client, { at: app.now() }); app.store.put(key, eng); }
   const project = eng.projects[eng.current ?? eng.projects.length - 1] ?? null, stops = route(eng, project), stop = stops[want]?.open ? want : 'brief';

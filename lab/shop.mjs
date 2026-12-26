@@ -61,7 +61,7 @@ export function addNote(shop, ticket, { text, by }) {
 export function sendMessage(shop, { customer_id, text, ticket }) {
   const who = customer(shop, customer_id), said = words(text, 'text', 320), r = ticket ? repair(shop, ticket) : null;
   if (r && r.customer.id !== who.id) no(400, 'bad_request', `${ticket} belongs to somebody else.`);
-  if (!who.texts) no(403, 'opted_out', `${who.name} does not want to get texts. Somebody has to ring.`);
+  if (!who.texts) no(403, 'opted_out', `${who.name} does not want to get texts. Somebody has to call.`);
   const m = { id: `m_${shop.next.message++}`, customer_id: who.id, ticket: ticket ?? null, text: said, at: shop.today };
   shop.messages.push(m); if (r && r.status === 'ready') r.told ??= shop.today;
   return m;

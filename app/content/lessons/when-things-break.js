@@ -81,7 +81,7 @@ An empty \`except: pass\` is the most expensive line in small-business software.
     { type: 'lab', id: 'whole', title: 'The whole thing', task: `\`patiently\` is ready to use. Write \`tell_customer(ticket, shop)\`:
 
 - Send \`shop.text(phone, message, key=...)\` with a key that belongs to this ticket.
-- If it cannot be sent, call \`shop.add_to_list(ticket_id, reason)\`, so Nell can ring.
+- If it cannot be sent, call \`shop.add_to_list(ticket_id, reason)\`, so Nell can call.
 - It must be safe to run it twice for the same ticket: the customer gets one text.`, starter: `def patiently(action, *args, **kwargs):
     for attempt in range(4):
         try:
@@ -149,7 +149,7 @@ def tell_customer(ticket, shop):
     try:
         patiently(shop.text, ticket["phone"], message, key=f"ready-{ticket['id']}")
     except ShopError as error:
-        shop.add_to_list(ticket["id"], f"Please ring {ticket['name']}: the text did not go out ({error.message})")`, hints: ['`patiently(shop.text, phone, message, key=f"ready-{ticket[\'id\']}")`', 'Put that inside `try:` and catch `ShopError`. In the except part, call `shop.add_to_list(...)`.'], after: 'You have just written the most valuable twelve lines in this course. Every client on the street has a system that goes silent sooner or later.' },
+        shop.add_to_list(ticket["id"], f"Please call {ticket['name']}: the text did not go out ({error.message})")`, hints: ['`patiently(shop.text, phone, message, key=f"ready-{ticket[\'id\']}")`', 'Put that inside `try:` and catch `ShopError`. In the except part, call `shop.add_to_list(...)`.'], after: 'You have just written the most valuable twelve lines in this course. Every client on the street has a system that goes silent sooner or later.' },
     { type: 'quiz', id: 'model-down', ask: 'The AI service itself is down for an hour on a Saturday. What should your program do with the messages that come in?', options: [
       { t: 'Put them in front of a person, and say plainly that they have not been read', ok: true, why: 'That is how the shop worked before you came. Falling back to the old way is a good plan, as long as people know that it has happened.' },
       { t: 'Wait until it is back, then answer them all', why: 'Perhaps for a newsletter. Not for somebody who smells gas.' },

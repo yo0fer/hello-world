@@ -129,7 +129,7 @@ If you have no account, take the practice assistant. It is a small program, not 
       { say: '“So this thing knows everything about our shop now?”', options: [
         { t: '“It knows what is in this handbook, and nothing else. If something is not in there, it should tell you so.”', ok: 1, back: '“Good. Then it is like the student.”', why: 'Now she knows what to expect, and where to look when an answer is odd.' },
         { t: '“Pretty much, yes. Just ask it anything.”', ok: 0, back: '“Anything? Does it know where Abe put the blue bike?”', why: 'On the first wrong answer, she will stop believing the right ones too.' },
-        { t: '“It is a large language model with access to your files.”', ok: 0.3, back: '“Uh-huh.”', why: 'True, and no help to anybody with a queue in front of them.' },
+        { t: '“It is a large language model with access to your files.”', ok: 0.3, back: '“Uh-huh.”', why: 'True, and no help to anybody with a line in front of them.' },
       ] },
       { say: '“And I just read out what it says?”', options: [
         { t: '“Read it yourself first. Prices, days and names, always. If it is wrong, tell me the question, and I will make sure that it is right the next time.”', ok: 1, back: '“That I can do.”', why: 'She stays in charge, and her mistakes become your tests.' },

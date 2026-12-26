@@ -17,7 +17,7 @@ Four things have to be in the client’s hands before you leave:
     { type: 'sort', id: 'who-holds', ask: 'You are about to leave. Is this ready?', bins: [{ id: 'ok', name: 'Ready' }, { id: 'fix', name: 'Fix it first' }], items: [
       { t: 'The texting account is registered with your email address', bin: 'fix', why: 'If you lose interest, or your laptop, they lose their texts.', no: 'Who gets the warning when the card expires?' },
       { t: 'Nell knows where the off switch is, and has used it once', bin: 'ok', why: 'Having done it is better than having been told.' },
-      { t: 'The password is on a yellow note behind the till', bin: 'fix', why: 'Use a password manager, with a login for each person.', no: 'Who else stands behind the till?' },
+      { t: 'The password is on a yellow note behind the register', bin: 'fix', why: 'Use a password manager, with a login for each person.', no: 'Who else stands behind the register?' },
       { t: '“If something is wrong, just call me.”', bin: 'fix', why: 'What if you do not pick up? Write down what they can do themselves first.', no: 'And when you are on vacation?' },
       { t: 'The runbook has a list of the services, what each costs a month, and where to cancel', bin: 'ok', why: 'Whoever pays the bills will be grateful for years.' },
     ] },
@@ -26,7 +26,7 @@ Four things have to be in the client’s hands before you leave:
 Nobody reads documentation. People read it **when something is wrong**, in a hurry, with a customer waiting. So begin with that:
 
 - **It has stopped.** How do I notice, what do I check, how do I work without it today?
-- **It did something wrong.** How do I switch it off, whom do I ring, what do I say to the customer?
+- **It did something wrong.** How do I switch it off, whom do I call, what do I say to the customer?
 - **What it does**, in five lines, and what it leaves for people.
 - **What it depends on**: services, accounts, costs, renewal dates.
 - **How to change it**: the wording, the opening hours, the prices.
@@ -40,7 +40,7 @@ How to work without it today:
 
 IT DID SOMETHING WRONG
 How to switch it off: 
-Whom to ring: 
+Whom to call: 
 
 WHAT IT DOES
 It does: 

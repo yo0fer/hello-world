@@ -16,9 +16,9 @@ At every step write down four things: **who** has it, **what** they do, **where*
       { t: 'A customer brings in a bike', why: 'Nothing can happen before this.' },
       { t: 'Nell writes a ticket and hangs the bike on a hook', why: 'Abe works from the ticket, so it has to be there first.' },
       { t: 'Abe repairs it', why: 'He takes the next bike from its hook.' },
-      { t: 'Abe turns the ticket round and hangs the bike at the back', why: 'A ticket that is turned round means: finished.' },
-      { t: 'The finished bike waits for a quiet moment at the desk', why: 'Nell rings when it goes quiet, not when the bike is finished.' },
-      { t: 'Nell rings the customer', why: 'Until she does, the customer does not know.' },
+      { t: 'Abe turns the ticket around and hangs the bike at the back', why: 'A ticket that is turned round means: finished.' },
+      { t: 'The finished bike waits for a quiet moment at the desk', why: 'Nell calls when it gets quiet, not when the bike is finished.' },
+      { t: 'Nell calls the customer', why: 'Until she does, the customer does not know.' },
       { t: 'The customer collects it and pays', why: 'Nobody comes before they have been told.' },
     ], why: 'Did you see it? One of these steps has nobody’s name in it. **The finished bike waits.** That is the step to look at.' },
     `## Working time and waiting time
@@ -41,7 +41,7 @@ Look at your map for the places where work changes hands. Then ask three questio
 2. **What if they are busy, ill or on holiday?**
 3. **Who would notice if it got lost?** If the answer is “the customer”, you have found something expensive.
 
-At Pedal & Post, Abe believes that turning the ticket round tells Nell. Nell believes she will see it when she goes to the back. Neither of them is wrong, and nobody owns telling the customer.`,
+At Pedal & Post, Abe believes that turning the ticket around tells Nell. Nell believes she will see it when she goes to the back. Neither of them is wrong, and nobody owns telling the customer.`,
     { type: 'sort', id: 'handover', ask: 'Which of these handovers will lose things?', bins: [{ id: 'safe', name: 'Probably safe' }, { id: 'leaks', name: 'Will leak' }], items: [
       { t: 'The driver drops the signed paperwork in a tray when he passes the office.', bin: 'leaks', why: 'It depends on somebody passing by, and nobody would notice a missing one.' },
       { t: 'When an order is marked as packed, the system prints the label and the next desk cannot start without it.', bin: 'safe', why: 'The next step cannot happen without the handover. It checks itself.' },

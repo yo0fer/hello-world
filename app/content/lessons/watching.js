@@ -119,8 +119,8 @@ It will. How you behave in the first hour counts for more than the mistake itsel
     { type: 'order', id: 'first-hour', ask: 'Forty customers have been texted that their bike is ready. It is not true. Put your next steps in order.', items: [
       { t: 'Switch off the sending', why: 'Every minute could add another customer to the list.' },
       { t: 'Take the list of the forty from the log', why: 'You have to know who is affected before you can tell anybody.' },
-      { t: 'Ring Rosa and tell her what has happened', why: 'It is her name on the text. She should not hear of it from a customer.' },
-      { t: 'Text the forty that it was a mistake, and ring those who are probably on their way', why: 'Rosa knows now. Some of the forty are already putting on their shoes.' },
+      { t: 'Call Rosa and tell her what has happened', why: 'It is her name on the text. She should not hear of it from a customer.' },
+      { t: 'Text the forty that it was a mistake, and call those who are probably on their way', why: 'Rosa knows now. Some of the forty are already putting on their shoes.' },
       { t: 'Find the cause, and add a test for it', why: 'People first. The cause will still be there in an hour.' },
       { t: 'Switch it on again, with Nell approving each text for a week', why: 'Not before the cause has been found and has a test.' },
     ], why: 'Rosa comes before the customers, because it is her name on the text. And it goes back on slowly.' },

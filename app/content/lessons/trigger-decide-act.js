@@ -15,7 +15,7 @@ The first line is the **trigger**, the second the **decision**, the third the **
     { type: 'flow', label: 'The shape of an automation', steps: [{ name: 'Trigger', who: 'A bike is marked as finished' }, { name: 'Decide', who: 'Not told yet, and we have a number?' }, { name: 'Act', who: 'Send a text, write it down' }, { name: 'Otherwise', who: 'Put it on Nell’s list', wait: true }] },
     `## Choose the trigger with care
 
-The best trigger is something that already happens. Abe already turns the ticket round, so pressing a button next to the hook costs him nothing. A trigger that depends on somebody remembering is the old problem again, with a computer in it.
+The best trigger is something that already happens. Abe already turns the ticket around, so pressing a button next to the hook costs him nothing. A trigger that depends on somebody remembering is the old problem again, with a computer in it.
 
 There are three kinds. **An event**: a form arrives, a call is missed, a status changes. **A clock**: every weekday at eight. **A person**: somebody presses a button. Prefer them in that order.`,
     `## Rule, model or person?

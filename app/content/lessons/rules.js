@@ -57,7 +57,7 @@ def _():
 def _():
     if m.may_text(c(stopped=True, wants_offers=True), "offer", 10):
         return "They said stop, and they get an offer."
-    return not m.may_text(c(stopped=True), "service", 10) or "They said stop. Ring them instead, if it matters."
+    return not m.may_text(c(stopped=True), "service", 10) or "They said stop. Call them instead, if it matters."
 @check("No advertising without permission")
 def _():
     if m.may_text(c(), "offer", 10):
@@ -147,7 +147,7 @@ def _():
     return "AB negative" not in got or "Build a new dictionary with the three things you need."
 @check("Phone and card numbers in a message are hidden")
 def _():
-    got = m.without_numbers("Ring me on (555) 201-0142, my card is 4111 1111 1111 1111 thanks")
+    got = m.without_numbers("Call me at (555) 201-0142, my card is 4111 1111 1111 1111 thanks")
     if any(p in got for p in ("0142", "4111", "1111")):
         return f"It still says {got!r}."
     return got.count("[number]") == 2 or f"It says {got!r}."
@@ -184,7 +184,7 @@ def without_numbers(text):
     ] },
     `## Protect the obvious things
 
-You do not need to be a security expert to be better than most. Switch on two-step login everywhere. Give every person their own login, and take it away when they leave. Give the program only the rights it needs. Know where the copies are. And agree beforehand who rings whom if something leaks. Every state has a law about telling the people affected, often with a deadline.`,
+You do not need to be a security expert to be better than most. Switch on two-step login everywhere. Give every person their own login, and take it away when they leave. Give the program only the rights it needs. Know where the copies are. And agree beforehand who calls whom if something leaks. Every state has a law about telling the people affected, often with a deadline.`,
     { type: 'write', id: 'data-note', title: 'What happens to your data', keep: 'Data and privacy note', rows: 10, ask: 'Write the page that you will give to every client, using the “your bike is ready” texts as the example. No legal language. An owner should be able to read it out to a worried customer.', outline: `What it uses: 
 
 What it never sees: 
@@ -195,7 +195,7 @@ Who can look at it, and how long it is kept:
 
 How a customer says stop: 
 
-Who to ring if something goes wrong: `, checks: [{ name: 'At least 90 words', min: 90 }, { name: 'Says how somebody can stop it', has: 'stop' }, { name: 'Says how long things are kept', has: 'day|week|month|year|delete' }, { name: 'No legal language', not: 'hereby|pursuant|herein|notwithstanding|aforementioned' }], own: ['Every sentence is true for the services I really use', 'I know where I read what each company does with the data'] },
+Who to call if something goes wrong: `, checks: [{ name: 'At least 90 words', min: 90 }, { name: 'Says how somebody can stop it', has: 'stop' }, { name: 'Says how long things are kept', has: 'day|week|month|year|delete' }, { name: 'No legal language', not: 'hereby|pursuant|herein|notwithstanding|aforementioned' }], own: ['Every sentence is true for the services I really use', 'I know where I read what each company does with the data'] },
   ],
   sources: [
     'Texts and calls: [47 CFR 64.1200](https://www.ecfr.gov/current/title-47/chapter-I/subchapter-B/part-64/subpart-L/section-64.1200), and [the FCC’s changes to it of October 2026](https://www.federalregister.gov/documents/2026/10/26/2026-21821/enhancing-the-ability-of-consumers-to-control-the-robocalls), in force since November 25, 2026',
