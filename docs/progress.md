@@ -11,6 +11,7 @@ A note for whoever continues, including an assistant that has never seen this pr
 - The mentor, spoken conversations, skills assessment, portfolio, and the page for real clients, workshops and the application.
 - The help page: settings, AI, backup, and Python for the browser. A published page comes without Python, and the learner adds the official package once.
 - The local lab (`lab/`): the academy on your own computer, an AI of your choice, a practice web service, five exercises with automatic checks, and programs from the page as ordinary Python files. `lab/README.md` explains it.
+- The same files also run as a private page on claude.ai, checked in its viewer: people answer with and without the AI, Python is added once and stays, and progress is kept. The page holds everything in `app/` except `app/vendor/`, as of commit `c27ebec`. Its address is not written here, because this repository is public.
 
 ## Still to do
 
@@ -30,5 +31,7 @@ npm test           # everything, about a minute. For the lab's exercises 3 to 5,
 npm run browser    # every page and every client in a real browser, a good minute. Needs Playwright with Chromium
 npm run validate   # the fairness rules for clients
 ```
+
+To bring the page on claude.ai up to date, send only what has changed in `app/` since the commit above, never `app/vendor/`. Then change the commit above.
 
 The readable client files are not in Git, because they contain the answers. `node tools/seal.mjs restore` unpacks them into `authoring/` for people who write clients. **If you are here to learn, leave them alone.** After a change: `node tools/seal.mjs` and `node tools/seal.mjs keep`.

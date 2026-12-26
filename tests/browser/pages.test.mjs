@@ -13,7 +13,9 @@ import { buildWorld } from '../../app/js/engine/world.js';
 import { period } from '../../app/js/engine/explore.js';
 import { PEDAL } from '../../app/content/lessons/pedal.js';
 import { clients, clone } from '../helpers.mjs';
-import { open, skip, start, stop } from './window.mjs';
+import { KINDS, makeClient } from '../../app/js/engine/generator.js';
+import { keepClient } from '../../app/js/content.js';
+import { lab, open, skip, start, stop } from './window.mjs';
 
 before(start); after(stop);
 const LESSONS = ITEMS.filter((i) => i.kind === 'lesson');
@@ -171,6 +173,22 @@ test('documents can be changed, shown as slides and looked at before sending', {
     // what others will see
     await w.go('portfolio'); await page.fill('#me-name', 'Sam <i>Example</i>'); await page.fill('#me-link', 'javascript:alert(1)'); await page.click('#preview'); const frame = page.frameLocator('dialog iframe'); await frame.locator('h1').first().waitFor(); assert.equal(await frame.locator('h1').first().innerText(), 'Sam <i>Example</i>'); assert.equal(await frame.locator('a[href^="javascript"]').count(), 0);
     assert.match(await frame.locator('body').innerText(), /not real|invented/); if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/preview.png` }); await page.click('dialog >> text=Close'); assert.deepEqual(w.wrong, []);
+  } finally { await w.close(); }
+});
+
+test('whatever somebody typed, or a loaded file says, stays text', { skip, timeout: 100000 }, async () => {
+  const BAD = ' <img src=x onerror="window.bad=1"><svg onload="window.bad=1"></svg>', spoil = (x) => typeof x === 'string' ? (/\S \S/.test(x) ? x + BAD : x) : Array.isArray(x) ? x.map(spoil) : x && typeof x === 'object' ? Object.fromEntries(Object.entries(x).map(([k, v]) => [k, spoil(v)])) : x;
+  const { id, docs } = await finished(), made = makeClient({ seed: 'bad words', kind: KINDS[0].id, tier: 1 }).client, w = await open(docs, { size: [390, 844] }), { page } = w;
+  for (const x of [made, ...made.people]) x.name += BAD; made.short += BAD; for (const p of made.people) { p.role += BAD; for (const f of p.facts) f.say += BAD; }
+  const clean = async (where) => { await w.drawn(); assert.deepEqual(await page.evaluate(() => [window.bad ?? 0, document.querySelectorAll('img, [onload], [onerror], a[href^="javascript"]').length]), [0, 0], where); }, file = async (button) => { const [f] = await Promise.all([page.waitForEvent('download'), page.click(button)]), html = readFileSync(await f.path(), 'utf8'); assert.ok(!/<img|<svg onload/.test(html), 'markup in a saved file'); return html; };
+  try {
+    await w.go('ready'); await page.click('#add-project'); await page.waitForSelector('#r-name'); for (const k of ['name', 'who', 'metric', 'before', 'beforeHow', 'did', 'after', 'changed']) { await page.fill('#r-' + k, k === 'before' ? '20' : k === 'after' ? '3' : 'Some words'); await page.dispatchEvent('#r-' + k, 'change'); } await page.selectOption('#r-named', 'yes'); await page.waitForTimeout(900);
+    await w.go('ready'); await page.click('#add-workshop'); await page.locator('[id^=w-][id$=-place]').fill('Some words'); await page.locator('[id^=w-][id$=-place]').dispatchEvent('change'); await page.waitForTimeout(900);
+    const kept = await page.evaluate(() => Object.fromEntries(Object.entries(localStorage).filter(([k]) => k.startsWith('academy:')).map(([k, v]) => [k.slice(8), JSON.parse(v)]))), real = Object.keys(kept).find((k) => k.startsWith('real-')); assert.ok(real);
+    const all = { ...spoil(kept) }; all.profile.about = { name: 'Sam' + BAD, line: 'Some words' + BAD, place: 'Fargo' + BAD, link: 'javascript:window.bad=1', reach: 'sam' + BAD }; keepClient({ put: (k, d) => { all[k] = d; } }, made, '2026-12-01');
+    await page.evaluate((docs) => { for (const [k, d] of Object.entries(docs)) localStorage.setItem('academy:' + k, JSON.stringify(d)); }, all); await page.reload(); await page.waitForSelector('main h1');
+    for (const hash of ['home', 'learn', 'ready', real, 'help', ...['', '-people', '-records', '-findings', '-proposal', '-build', '-pilot', '-report', '-debrief'].map((x) => `client-${id}${x}`), ...['', '-proposal', '-how', '-slides'].map((x) => `case-${id}${x}`), ...['', '-people', '-records', '-findings'].map((x) => `client-${made.id}${x}`)]) { await page.goto(`${lab.url}/#${hash}`); await page.waitForFunction((h) => location.hash === '#' + h, hash); await clean(hash); }
+    await page.goto(`${lab.url}/#portfolio`); await clean('portfolio'); const html = await file('#save-portfolio'); assert.match(html, /Some words &lt;img src=x/); assert.deepEqual(w.wrong, []);
   } finally { await w.close(); }
 });
 
